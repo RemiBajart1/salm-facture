@@ -210,6 +210,14 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->assertArrayNotHasKey( 'locataire_nom_snapshot', $this->service->masquer_non_confirme( $sejour ) );
     }
 
+    public function test_une_demande_annulee_ne_revient_pas_sans_confirmation(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'ANNULE', 'annule_non_confirme' => '1' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( \Locagest\Utils\Exceptions\InvalidInputException::class );
+        $this->service->update_horaires( 1, [ 'statut' => 'PLANIFIE' ] );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {

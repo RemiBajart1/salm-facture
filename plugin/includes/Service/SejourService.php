@@ -267,6 +267,10 @@ class SejourService {
         if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'] ?: null;
         if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'] ?: null;
         if ( isset( $data['statut'] ) ) {
+            // Annulée sans avoir été confirmée : elle ne revient pas par un changement de statut.
+            if ( ! empty( $sejour['annule_non_confirme'] ) ) {
+                throw new InvalidInputException( 'Cette demande a été annulée sans être confirmée.' );
+            }
             // La confirmation passe uniquement par confirmer() ; une demande en attente peut être annulée.
             if ( $data['statut'] === 'NON_CONFIRME' || ( $sejour['statut'] === 'NON_CONFIRME' && $data['statut'] !== 'ANNULE' ) ) {
                 throw new InvalidInputException( 'Changement de statut non autorisé.' );
