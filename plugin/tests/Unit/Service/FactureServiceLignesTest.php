@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Locagest\Tests\Unit\Service;
+
+use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Repository\FactureRepository;
+use Locagest\Repository\LigneSejourRepository;
+use Locagest\Repository\LocataireRepository;
+use Locagest\Repository\PaiementRepository;
+use Locagest\Service\EmailService;
+use Locagest\Service\FactureCalculService;
+use Locagest\Service\FactureService;
+use Locagest\Service\FileService;
+use Locagest\Service\PdfService;
+use Locagest\Service\SejourService;
+use Locagest\Tests\Unit\LocagestUnitTestCase;
+use Mockery;
+
+class FactureServiceLignesTest extends LocagestUnitTestCase {
+
+    private const EN_BASE = [
+        [ 'type_ligne' => 'HEBERGEMENT', 'prix_total' => 999 ],
+        [ 'type_ligne' => 'LIBRE', 'prix_total' => 10 ],
+    ];
+
+    private function lignes( ?array $facture ): array {
+        $facture_repo = Mockery::mock( FactureRepository::class );
+        $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( $facture );
+        $ligne_repo = Mockery::mock( LigneSejourRepository::class );
+        $ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( self::EN_BASE );
+        $config = Mockery::mock( ConfigSiteRepository::class );
+        $config->shouldReceive( 'get_all' )->andReturn( [] );
+        $sejour = Mockery::mock( SejourService::class );
+        $sejour->shouldReceive( 'get_detail' )->andReturn( [
+            'id' => 1, 'nb_nuits' => 2, 'min_personnes_total' => 40, 'tarif_forfait_categorie_id' => 1, 'nb_adultes' => 0,
+            'categories' => [ [ 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => 18, 'nb_previsionnel' => 10, 'nb_reelles' => 10 ] ],
+        ] );
+
+        return ( new FactureService(
+            $facture_repo, $ligne_repo, Mockery::mock( PaiementRepository::class ), $config,
+            Mockery::mock( LocataireRepository::class ), new FactureCalculService(), Mockery::mock( PdfService::class ),
+            Mockery::mock( FileService::class ), Mockery::mock( EmailService::class ), $sejour,
+        ) )->lignes( 1 );
+    }
+
+    public function test_facture_emise_renvoie_les_lignes_enregistrees(): void {
+        $this->assertSame( self::EN_BASE, $this->lignes( [ 'statut' => 'EMISE', 'numero' => 'FAC-1' ] ) );
+    }
+
+    public function test_sans_facture_recalcule_et_garde_les_supplements(): void {
+        $lignes = $this->lignes( null );
+        $totaux = array_column( $lignes, 'prix_total', 'type_ligne' );
+
+        $this->assertEquals( 40 * 18 * 2, $totaux['HEBERGEMENT'] );
+        $this->assertEquals( 10, $totaux['LIBRE'] );
+    }
+}

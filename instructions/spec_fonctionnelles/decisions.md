@@ -30,6 +30,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 
 ## Écarts connus entre code et specs
 
+- Séjour annulé : le serveur refuse la fiche, le bon de réservation et la checklist ; l'API accepte encore effectifs, horaires (statut compris : le resp. location peut désannuler), suppléments et facture (frais d'annulation ?). À arbitrer.
 - Après invalidation puis nouvelle facture, les paiements déjà encaissés restent liés au séjour mais la nouvelle facture est `EMISE` (pas `PAYEE`) et son PDF ne les liste pas. À arbitrer.
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
 - [supplements_catalogue.md](supplements_catalogue.md) : les suppléments obligatoires doivent être ajoutés à la création du séjour. Le code ne crée la ligne que pour « déjà membre » ; sinon elle apparaît à la saisie des suppléments par le gardien.

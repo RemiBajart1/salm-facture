@@ -24,7 +24,7 @@
 - Une nouvelle facture, avec un nouveau numéro, est ensuite générée.
 - L'acompte d'un séjour facturé est verrouillé de la même façon.
 - L'écran des effectifs reprend les valeurs déjà saisies ; un supplément peut être retiré ; le récapitulatif affiche le montant qui sera facturé.
-- Un séjour annulé n'est plus modifiable.
+- La fiche d'un séjour annulé n'est plus modifiable.
 
 ---
 
