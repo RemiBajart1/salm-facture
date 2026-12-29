@@ -6,7 +6,7 @@ import { server } from '../../../test/server'
 import { AnnulerSejour } from '../AnnulerSejour'
 import type { Facture, Sejour } from '../../../types'
 
-const sejour = { id: '1', statut: 'PLANIFIE' } as Sejour
+const sejour = { id: '1', statut: 'PLANIFIE', dateArrivee: '2000-01-01' } as Sejour
 
 describe('AnnulerSejour', () => {
   it('envoie le choix de facturation', async () => {
@@ -25,6 +25,14 @@ describe('AnnulerSejour', () => {
 
     await waitFor(() => expect(onChange).toHaveBeenCalled())
     expect(body).toEqual({ facturation: 'BASE', avec_energie: true, envoyer_email: false })
+  })
+
+  it('propose sans frais par défaut à plus de deux mois', async () => {
+    render(<AnnulerSejour sejour={{ ...sejour, dateArrivee: '2999-01-01' }} facture={null} onChange={() => {}} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la réservation' }))
+
+    expect(screen.getByRole('radio', { name: 'Sans frais' })).toBeChecked()
   })
 
   it("n'est pas proposée sur un séjour déjà facturé", () => {

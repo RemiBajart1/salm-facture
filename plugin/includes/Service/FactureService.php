@@ -78,13 +78,13 @@ class FactureService {
     }
 
     /**
-     * Annule une réservation confirmée et établit sa facture : acompte seul, ou base forfaitaire
-     * avec ou sans énergie. Ni suppléments ni taxe de séjour.
+     * Annule une réservation confirmée : sans frais, ou avec sa facture (acompte seul, ou base
+     * forfaitaire avec ou sans énergie). Ni suppléments ni taxe de séjour.
      * Permet aussi de refaire la facture d'un séjour annulé, après réouverture.
      */
     public function annuler( int $sejour_id, string $facturation, bool $avec_energie, bool $envoyer_email ): array {
-        if ( ! in_array( $facturation, [ 'ACOMPTE', 'BASE' ], true ) ) {
-            throw new InvalidInputException( 'Facturation attendue : ACOMPTE ou BASE.' );
+        if ( ! in_array( $facturation, [ 'SANS_FRAIS', 'ACOMPTE', 'BASE' ], true ) ) {
+            throw new InvalidInputException( 'Facturation attendue : SANS_FRAIS, ACOMPTE ou BASE.' );
         }
         $sejour = $this->sejour_service->get_detail( $sejour_id );
         if ( SejourService::jamais_confirme( $sejour ) ) {
@@ -93,6 +93,13 @@ class FactureService {
         $existing = $this->facture_modifiable( $sejour_id );
         $config   = $this->config_repo->get_all();
 
+        if ( $facturation === 'SANS_FRAIS' ) {
+            // Aucune facture : un brouillon resté d'un essai précédent n'a plus lieu d'être.
+            if ( $existing ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+            $this->enregistrer_lignes( $sejour_id, [] );
+            $this->sejour_service->marquer_annule( $sejour_id );
+            return [ 'message' => 'Réservation annulée sans frais.' ];
+        }
         if ( $facturation === 'ACOMPTE' ) {
             $montant = FactureCalculService::montant_acompte( $sejour );
             $libelle = 'Annulation – acompte de réservation';

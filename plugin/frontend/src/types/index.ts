@@ -69,6 +69,7 @@ export interface Sejour {
   minPersonnesTotal: number
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
+  factureActive?: string | null
   annuleNonConfirme?: boolean
   tarifForfaitCategorieId?: string | null
   modePaiement?: ModePaiement

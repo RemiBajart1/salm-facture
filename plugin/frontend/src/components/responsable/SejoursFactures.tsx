@@ -279,7 +279,7 @@ export function SejoursFactures() {
                     >
                       📄 Voir
                     </button>
-                    {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !sejour.annuleNonConfirme && !sejour.factureAnnulee)) && (
+                    {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !!sejour.factureActive)) && (
                       <button
                         type="button"
                         className={styles.tblEdit}
@@ -589,6 +589,7 @@ export function SejoursFactures() {
                     <AnnulerSejour
                       sejour={detail}
                       facture={detailFacture === 'none' ? null : detailFacture}
+                      encaisse={detailPaiements.reduce((s, p) => s + p.montant, 0)}
                       onChange={() => openDetail(detail)}
                     />
                   </div>

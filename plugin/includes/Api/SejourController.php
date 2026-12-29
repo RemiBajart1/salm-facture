@@ -251,7 +251,7 @@ class SejourController {
                 ! empty( $data['avec_energie'] ),
                 ! empty( $data['envoyer_email'] )
             );
-            AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'], 'facturation' => $data['facturation'] ] );
+            AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;
         } );
     }

@@ -37,6 +37,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Un séjour annulé garde-t-il effectifs et suppléments ? | Non. On facture l'acompte seul ou la base de facturation (annulation tardive), sans suppléments ni taxe de séjour. |
 | Quand une annulation est-elle tardive ? | Au choix du resp. location au moment d'annuler. |
 | Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
+| Peut-on annuler sans frais ? | Oui ; choix par défaut si le séjour est dans plus de 2 mois. |
 
 ## Écarts connus entre code et specs
 

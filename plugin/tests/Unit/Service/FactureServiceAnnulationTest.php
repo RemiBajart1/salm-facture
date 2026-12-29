@@ -86,6 +86,15 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         $this->assertSame( 'PAYEE', $this->statut_final );
     }
 
+    public function test_sans_frais_ne_cree_aucune_facture(): void {
+        $this->creee = [ 'id' => 9, 'statut' => 'BROUILLON' ];
+
+        $resultat = $this->service()->annuler( 1, 'SANS_FRAIS', false, false );
+
+        $this->assertArrayNotHasKey( 'numero', $resultat );
+        $this->assertSame( 'INVALIDE', $this->statut_final );
+    }
+
     public function test_refuse_une_reservation_jamais_confirmee(): void {
         $this->expectException( InvalidInputException::class );
         $this->service( [ 'statut' => 'NON_CONFIRME' ] )->annuler( 1, 'ACOMPTE', false, false );
