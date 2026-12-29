@@ -70,7 +70,7 @@ class ChecklistController {
 
     public function supprimer_liste( \WP_REST_Request $request ): \WP_REST_Response {
         return $this->modification( $request, 'checklist.supprimer',
-            fn() => $this->service->supprimer_liste( (int) $request['id'], (bool) $request->get_param( 'force' ) ) );
+            fn() => $this->service->supprimer_liste( (int) $request['id'], filter_var( $request->get_param( 'force' ), FILTER_VALIDATE_BOOLEAN ) ) );
     }
 
     public function ordonner_listes( \WP_REST_Request $request ): \WP_REST_Response {
@@ -91,7 +91,7 @@ class ChecklistController {
 
     public function supprimer_item( \WP_REST_Request $request ): \WP_REST_Response {
         return $this->modification( $request, 'checklist_item.supprimer',
-            fn() => $this->service->supprimer_item( (int) $request['id'], (bool) $request->get_param( 'force' ) ) );
+            fn() => $this->service->supprimer_item( (int) $request['id'], filter_var( $request->get_param( 'force' ), FILTER_VALIDATE_BOOLEAN ) ) );
     }
 
     public function ordonner_items( \WP_REST_Request $request ): \WP_REST_Response {
