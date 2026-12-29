@@ -9,6 +9,10 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+# Le jeton GitHub des jobs ne peut rien écrire.
+permissions:
+  contents: read
+
 jobs:
   plugin-test-unit:
     name: Plugin - Tests unitaires
@@ -18,7 +22,7 @@ jobs:
         working-directory: plugin
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
@@ -38,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Start Docker services
         run: docker compose up --build -d
@@ -81,7 +85,7 @@ jobs:
     name: Frontend - Build & Test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check frontend exists
         id: check
@@ -89,9 +93,9 @@ jobs:
 
       - name: Setup Node
         if: steps.check.outputs.exists == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: plugin/frontend/package-lock.json
 

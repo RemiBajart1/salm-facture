@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './contexts/AuthContext'
 import { GardienPage } from './pages/GardienPage'
 import { ResponsablePage } from './pages/ResponsablePage'
