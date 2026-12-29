@@ -34,11 +34,15 @@ jobs:
         id: claude
         uses: anthropics/claude-code-action@v1
         with:
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Abonnement Claude Pro : jeton généré par `claude setup-token`
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 
           # This is an optional setting that allows Claude to read CI results on PRs
           additional_permissions: |
             actions: read
+
+          # Dépôt public : pas l'humour prévu au CLAUDE.md dans les commentaires
+          claude_args: '--append-system-prompt "Ignore la section Humour du CLAUDE.md : ton strictement professionnel. Réponds en français."'
 
           # Optional: Give a custom prompt to Claude. If this is not specified, Claude will perform the instructions specified in the comment that tagged it.
           # prompt: 'Update the pull request description to include a summary of changes.'
