@@ -18,6 +18,7 @@ interface RecapitulatifProps {
 export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: RecapitulatifProps) {
   const { sejour } = useSejourByIdOrCurrent(sejourId)
   const [lignes, setLignes] = useState<LigneSejour[]>([])
+  const [encaisse, setEncaisse] = useState(0)
   const [factureStatut, setFactureStatut] = useState<Facture['statut'] | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -29,8 +30,10 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
     Promise.all([
       sejourApi.getLignes(sejour.id),
       sejourApi.getFacture(sejour.id).catch(() => null),
+      sejourApi.getPaiements(sejour.id),
     ])
-      .then(([lignesData, factureData]) => {
+      .then(([lignesData, factureData, paiements]) => {
+        setEncaisse(paiements.reduce((s, p) => s + p.montant, 0))
         setLignes(lignesData)
         setFactureStatut(factureData?.statut ?? null)
       })
@@ -87,7 +90,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const handleInvalider = async () => {
     if (!sejour) return
     const confirmed = window.confirm(
-      'Êtes-vous sûr de vouloir invalider cette facture ?\n\nLa saisie sera débloquée et une nouvelle facture (nouveau numéro) devra être générée.',
+      'Êtes-vous sûr de vouloir annuler cette facture ?\n\nLa saisie sera débloquée et une nouvelle facture (nouveau numéro) devra être générée.',
     )
     if (!confirmed) return
     setSending(true)
@@ -97,7 +100,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       onNavigate('personnes')
     } catch (err) {
       console.error('Erreur invalidation facture:', err)
-      setSendError("Une erreur est survenue lors de l'invalidation.")
+      setSendError("Une erreur est survenue lors de l'annulation de la facture.")
     } finally {
       setSending(false)
     }
@@ -146,6 +149,18 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             <span>TOTAL DÛ</span>
             <span>{formatEuros(total)}</span>
           </div>
+          {encaisse > 0 && (
+            <>
+              <div className={styles.recapLine}>
+                <span>Déjà réglé</span>
+                <span>{formatEuros(encaisse)}</span>
+              </div>
+              <div className={styles.recapLine}>
+                <strong>{total - encaisse < -0.005 ? 'Trop-perçu à rembourser' : 'Reste à payer'}</strong>
+                <strong>{formatEuros(Math.abs(total - encaisse))}</strong>
+              </div>
+            </>
+          )}
         </div>
 
         {sejour?.emailLocataire && (
@@ -174,7 +189,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
                 onClick={handleInvalider}
                 disabled={sending}
               >
-                {sending ? 'Invalidation...' : 'Déclarer la facture invalide'}
+                {sending ? 'Annulation...' : 'Annuler la facture pour corriger'}
               </button>
             )}
           </>

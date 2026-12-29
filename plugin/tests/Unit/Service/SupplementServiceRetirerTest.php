@@ -16,10 +16,16 @@ use Mockery;
 
 class SupplementServiceRetirerTest extends LocagestUnitTestCase {
 
+    private function sejours(): SejourService {
+        $sejours = Mockery::mock( SejourService::class );
+        $sejours->shouldReceive( 'find_or_fail' )->andReturn( [ 'statut' => 'PLANIFIE' ] );
+        return $sejours;
+    }
+
     private function service( $ligne_repo, ?array $facture ): SupplementService {
         $facture_repo = Mockery::mock( FactureRepository::class );
         $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( $facture );
-        return new SupplementService( $ligne_repo, Mockery::mock( ConfigItemRepository::class ), Mockery::mock( SejourService::class ), $facture_repo );
+        return new SupplementService( $ligne_repo, Mockery::mock( ConfigItemRepository::class ), $this->sejours(), $facture_repo );
     }
 
     public function test_retire_un_supplement_du_sejour(): void {
@@ -49,7 +55,7 @@ class SupplementServiceRetirerTest extends LocagestUnitTestCase {
         $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
 
         $this->expectException( \Locagest\Utils\Exceptions\InvalidInputException::class );
-        ( new SupplementService( $repo, $items, Mockery::mock( SejourService::class ), $facture_repo ) )->retirer( 1, 5 );
+        ( new SupplementService( $repo, $items, $this->sejours(), $facture_repo ) )->retirer( 1, 5 );
     }
 
     public function test_refuse_sur_un_sejour_facture(): void {

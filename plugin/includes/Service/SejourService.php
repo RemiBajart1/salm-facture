@@ -250,6 +250,17 @@ class SejourService {
         $this->sejour_repo->update( $sejour_id, [ 'montant_acompte' => $montant ] );
     }
 
+    /** Un séjour annulé n'a plus d'effectifs, d'horaires ni de suppléments à saisir. */
+    public static function check_non_annule( array $sejour ): void {
+        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+            throw new InvalidInputException( 'Ce séjour est annulé.' );
+        }
+    }
+
+    public function marquer_annule( int $sejour_id ): void {
+        $this->sejour_repo->update( $sejour_id, [ 'statut' => 'ANNULE' ] );
+    }
+
     /** En attente de confirmation, ou annulée sans avoir été confirmée. */
     public static function jamais_confirme( array $sejour ): bool {
         return ( $sejour['statut'] ?? '' ) === 'NON_CONFIRME' || ! empty( $sejour['annule_non_confirme'] );
@@ -267,6 +278,7 @@ class SejourService {
     public function update_horaires( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $this->check_facture_not_locked( $sejour_id );
+        self::check_non_annule( $sejour );
         $update = [];
         if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'] ?: null;
         if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'] ?: null;
@@ -278,6 +290,10 @@ class SejourService {
             // La confirmation passe uniquement par confirmer() ; une demande en attente peut être annulée.
             if ( $data['statut'] === 'NON_CONFIRME' || ( $sejour['statut'] === 'NON_CONFIRME' && $data['statut'] !== 'ANNULE' ) ) {
                 throw new InvalidInputException( 'Changement de statut non autorisé.' );
+            }
+            // Une réservation confirmée s'annule avec sa facture d'annulation.
+            if ( $data['statut'] === 'ANNULE' && $sejour['statut'] !== 'NON_CONFIRME' ) {
+                throw new InvalidInputException( "Utilisez l'annulation avec facturation." );
             }
             $update['statut'] = $data['statut'];
             // Jamais validée : elle doit rester cachée aux gardiens après annulation.
@@ -292,7 +308,7 @@ class SejourService {
      * @param array $data { nb_adultes: int, categories: [{id: int, nb_reelles: int}] }
      */
     public function update_personnes( int $sejour_id, array $data ): array {
-        $this->find_or_fail( $sejour_id );
+        self::check_non_annule( $this->find_or_fail( $sejour_id ) );
         $this->check_facture_not_locked( $sejour_id );
 
         // Les catégories doivent appartenir à ce séjour : sinon on écrirait chez un autre (masqué ou facturé).

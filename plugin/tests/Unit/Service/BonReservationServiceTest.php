@@ -78,6 +78,15 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         $this->assertSame( 720.0, $result['acompte'] );
     }
 
+    public function test_acompte_suit_le_minimum_de_la_configuration(): void {
+        $this->sejour( [ 'min_personnes_total' => null ] );
+        $this->config_repo->shouldReceive( 'get' )->with( 'min_personnes_defaut' )->andReturn( '30' );
+        $this->bon_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+
+        // 30 × 18 € × 2 nuits = 1080 €, dont la moitié
+        $this->assertSame( 540.0, $this->service->lister( 1 )['acompte_defaut'] );
+    }
+
     public function test_seul_le_dernier_bon_est_valide(): void {
         $this->sejour( [ 'montant_acompte' => '500.00' ] );
         $bon = [ 'numero' => 'BR-2025-002', 'date_generation' => '2025-07-01 10:00:00', 'montant_acompte' => '500.00', 'pdf_path' => 'x.pdf' ];

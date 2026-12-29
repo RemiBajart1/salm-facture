@@ -63,6 +63,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
 
     private function stub_wp_functions(): void {
         Functions\when( 'current_time' )->justReturn( '2025-07-15 10:00:00' );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] )->byDefault();
     }
 
     private function sejour_detail(): array {

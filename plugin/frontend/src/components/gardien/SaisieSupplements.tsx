@@ -207,7 +207,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
           <span>🔒</span>
           <span>
             La facture a été émise — les suppléments sont verrouillés.
-            Pour modifier, invalidez la facture depuis le récapitulatif.
+            Pour modifier, annulez la facture depuis le récapitulatif.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>
