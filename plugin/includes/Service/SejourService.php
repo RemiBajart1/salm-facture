@@ -12,6 +12,7 @@ use Locagest\Repository\SejourRepository;
 use Locagest\Repository\SejourCategorieRepository;
 use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
@@ -75,12 +76,15 @@ class SejourService {
             'nb_nuits'                  => $nb_nuits,
             'heure_arrivee_prevue'      => $data['heure_arrivee_prevue'] ?? null,
             'heure_depart_prevu'        => $data['heure_depart_prevu'] ?? null,
-            'statut'                    => 'PLANIFIE',
+            'statut'                    => 'NON_CONFIRME',
             'min_personnes_total'       => $data['min_personnes_total'] ?? $min_def,
             'tarif_forfait_categorie_id'=> $data['tarif_forfait_categorie_id'] ?? null,
             'notes'                     => $data['notes'] ?? '',
             'objet_sejour'              => $data['objet_sejour'] ?? '',
             'nom_groupe'                => $data['nom_groupe'] ?? '',
+            'mode_paiement'             => $data['mode_paiement'] ?? '',
+            'date_limite_paiement'      => ( $data['date_limite_paiement'] ?? '' ) ?: null,
+            'options_presaisies'        => $data['options_presaisies'] ?? null,
         ] );
 
         // Créer les catégories avec snapshots
@@ -150,8 +154,8 @@ class SejourService {
     public function update_sejour( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
 
-        if ( $sejour['statut'] !== 'PLANIFIE' ) {
-            throw new InvalidInputException( 'Seuls les séjours planifiés peuvent être modifiés.' );
+        if ( ! in_array( $sejour['statut'], [ 'NON_CONFIRME', 'PLANIFIE' ], true ) ) {
+            throw new InvalidInputException( 'Seuls les séjours à venir peuvent être modifiés.' );
         }
 
         // Valider avant toute écriture : la référence forfait doit rester une catégorie du séjour
@@ -196,6 +200,10 @@ class SejourService {
             }
         }
 
+        if ( array_key_exists( 'date_limite_paiement', $update ) && ! $update['date_limite_paiement'] ) {
+            $update['date_limite_paiement'] = null;
+        }
+
         if ( $update ) {
             $this->sejour_repo->update( $sejour_id, $update );
         }
@@ -223,13 +231,40 @@ class SejourService {
         return $this->get_detail( $sejour_id );
     }
 
+    /** Valide la réservation : le séjour devient visible des gardiens. */
+    public function confirmer( int $sejour_id ): array {
+        if ( $this->find_or_fail( $sejour_id )['statut'] !== 'NON_CONFIRME' ) {
+            throw new ConflictException( 'Ce séjour n\'est pas en attente de confirmation.' );
+        }
+        $this->sejour_repo->update( $sejour_id, [ 'statut' => 'PLANIFIE' ] );
+        return $this->get_detail( $sejour_id );
+    }
+
+    public function definir_acompte( int $sejour_id, float $montant ): void {
+        $this->sejour_repo->update( $sejour_id, [ 'montant_acompte' => $montant ] );
+    }
+
+    /** Avant confirmation, un gardien ne voit que les dates prévisionnelles. */
+    public function masquer_non_confirme( array $sejour ): array {
+        if ( ( $sejour['statut'] ?? '' ) !== 'NON_CONFIRME' ) return $sejour;
+
+        $visibles = [ 'id', 'statut', 'date_debut', 'date_fin', 'nb_nuits', 'heure_arrivee_prevue', 'heure_depart_prevu' ];
+        return array_intersect_key( $sejour, array_flip( $visibles ) ) + [ 'categories' => [] ];
+    }
+
     /** Met à jour les horaires réels d'un séjour. */
     public function update_horaires( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $update = [];
         if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'];
         if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'];
-        if ( isset( $data['statut'] ) )               $update['statut']               = $data['statut'];
+        if ( isset( $data['statut'] ) ) {
+            // La confirmation passe uniquement par confirmer().
+            if ( $data['statut'] === 'NON_CONFIRME' || $sejour['statut'] === 'NON_CONFIRME' ) {
+                throw new InvalidInputException( 'Changement de statut non autorisé.' );
+            }
+            $update['statut'] = $data['statut'];
+        }
         if ( $update ) $this->sejour_repo->update( $sejour_id, $update );
         return $this->get_detail( $sejour_id );
     }
@@ -241,6 +276,17 @@ class SejourService {
     public function update_personnes( int $sejour_id, array $data ): array {
         $this->find_or_fail( $sejour_id );
         $this->check_facture_not_locked( $sejour_id );
+
+        // Les catégories doivent appartenir à ce séjour : sinon on écrirait chez un autre (masqué ou facturé).
+        if ( ! empty( $data['categories'] ) ) {
+            $ids = array_map( fn( $c ) => (int) $c['id'], $this->categorie_repo->find_by_sejour( $sejour_id ) );
+            foreach ( $data['categories'] as $cat ) {
+                if ( ! in_array( (int) $cat['id'], $ids, true ) ) {
+                    throw new InvalidInputException( "Catégorie #{$cat['id']} étrangère à ce séjour." );
+                }
+            }
+        }
+
         $update = [];
         if ( isset( $data['nb_adultes'] ) ) $update['nb_adultes'] = (int) $data['nb_adultes'];
         if ( isset( $data['nb_enfants'] ) ) $update['nb_enfants'] = (int) $data['nb_enfants'];

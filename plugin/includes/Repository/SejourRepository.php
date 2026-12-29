@@ -41,7 +41,7 @@ class SejourRepository {
         return $wpdb->get_row(
             $wpdb->prepare(
                 "{$this->select_with_locataire()}
-                 WHERE s.date_debut <= %s AND s.date_fin >= %s AND s.statut != 'ANNULE'
+                 WHERE s.date_debut <= %s AND s.date_fin >= %s AND s.statut NOT IN ('ANNULE', 'NON_CONFIRME')
                  ORDER BY s.date_debut ASC LIMIT 1",
                 $today,
                 $today

@@ -27,6 +27,17 @@ class FileService {
         return 'locagest/factures/' . $filename;
     }
 
+    /** Sauvegarde un bon de réservation sous un nom non devinable. */
+    public function save_bon( string $pdf_content, string $numero ): string {
+        $dir = dirname( $this->factures_dir ) . '/bons/';
+        $this->ensure_dir( $dir );
+        $filename = sanitize_file_name( $numero . '-' . bin2hex( random_bytes( 8 ) ) ) . '.pdf';
+        if ( file_put_contents( $dir . $filename, $pdf_content ) === false ) {
+            throw new LocagestException( "Impossible de sauvegarder le bon $numero." );
+        }
+        return 'locagest/bons/' . $filename;
+    }
+
     /** Retourne l'URL temporaire signée (valable 15 min) vers un fichier en uploads. */
     public function url_temporaire( string $relative_path ): string {
         $expires = time() + 900;

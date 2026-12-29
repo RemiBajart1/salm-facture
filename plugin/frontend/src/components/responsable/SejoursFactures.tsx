@@ -7,6 +7,7 @@ import { sejourApi } from '../../services/api'
 import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
+import { BonReservationSection } from './BonReservationSection'
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -142,6 +143,7 @@ export function SejoursFactures() {
     new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
   const statutLabel: Record<string, string> = {
+    NON_CONFIRME: 'Non confirmé',
     PLANIFIE: 'Planifié',
     EN_COURS: 'En cours',
     TERMINE:  'Terminé',
@@ -149,6 +151,7 @@ export function SejoursFactures() {
   }
 
   const statutColor: Record<string, string> = {
+    NON_CONFIRME: 'var(--red)',
     PLANIFIE: 'var(--teal)',
     EN_COURS: 'var(--warm)',
     TERMINE:  'var(--forest)',
@@ -210,6 +213,7 @@ export function SejoursFactures() {
             aria-label="Filtrer par statut"
           >
             <option value="">Tous les statuts</option>
+            <option value="NON_CONFIRME">Non confirmé</option>
             <option value="PLANIFIE">Planifié</option>
             <option value="EN_COURS">En cours</option>
             <option value="TERMINE">Terminé</option>
@@ -298,7 +302,7 @@ export function SejoursFactures() {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {detail.statut === 'PLANIFIE' && !editing && (
+                {(detail.statut === 'PLANIFIE' || detail.statut === 'NON_CONFIRME') && !editing && (
                   <button type="button" className={styles.tblEdit} onClick={startEdit}>
                     ✎ Modifier
                   </button>
@@ -482,6 +486,15 @@ export function SejoursFactures() {
                     </div>
                   ))}
                 </div>
+
+                <BonReservationSection
+                  sejour={detail}
+                  onConfirme={() => {
+                    const confirme = { ...detail, statut: 'PLANIFIE' as const }
+                    setDetail(confirme)
+                    setSejours((prev) => prev.map((s) => (s.id === confirme.id ? { ...s, ...confirme } : s)))
+                  }}
+                />
 
                 {/* Facture */}
                 <div className={modal.section}>

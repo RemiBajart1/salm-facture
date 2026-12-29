@@ -12,6 +12,7 @@
   - 
 
 ## Recette à faire par un humain
+- [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)
 - [ ] **Checklist** : gestion des listes (rôle administrateur) et saisie par le gardien pendant le séjour
 - [ ] **Taxe de séjour enfants** :  
   - Le total enfants + adultes doit être égal au total effectif saisi, sinon message d'erreur "Le nombre total de personnes (adultes + enfants) doit être égal au nombre total saisi."
@@ -32,6 +33,7 @@
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
 ## Sécurité / audit
+- [ ] Les PDF de factures ont un nom devinable (`FAC-AAAA-NNN.pdf`) dans `uploads/locagest/factures/` : interdire l'accès direct côté serveur web
 - [ ] Tracer dans les logs les connexions et les modifications des modules antérieurs à la checklist (`spec_techniques/audit.md`)
 
 ## Nice to have

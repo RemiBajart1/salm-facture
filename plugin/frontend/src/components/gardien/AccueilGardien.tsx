@@ -31,6 +31,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
     new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 
   const statutLabel: Record<string, string> = {
+    NON_CONFIRME: 'Non confirmé',
     PLANIFIE: 'Planifié',
     EN_COURS: 'En cours',
     TERMINE: 'Terminé',
@@ -68,6 +69,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
         {sejours.map((sejour) => {
           const past = isPast(sejour)
           const highlighted = sejour.id === highlightedId
+          const nonConfirme = sejour.statut === 'NON_CONFIRME'
           const cardClass = [
             styles.sejourListCard,
             past ? styles.sejourCardDimmed : '',
@@ -80,6 +82,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
               type="button"
               className={cardClass}
               onClick={() => onSelectSejour(sejour.id)}
+              disabled={nonConfirme}
             >
               <div className={styles.sejourListHeader}>
                 <div className={styles.sejourListDates}>
@@ -93,13 +96,15 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>
-                {sejour.nomGroupe || sejour.nomLocataire}
+                {nonConfirme ? 'Réservation en attente' : sejour.nomGroupe || sejour.nomLocataire}
                 {sejour.objetSejour && <> — {sejour.objetSejour}</>}
               </div>
             </button>
-            <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
-              ☑️ Checklist
-            </button>
+            {!nonConfirme && (
+              <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
+                ☑️ Checklist
+              </button>
+            )}
             </div>
           )
         })}

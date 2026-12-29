@@ -3,6 +3,7 @@
 /* ── Enums ── */
 
 export type StatutSejour =
+  | 'NON_CONFIRME'
   | 'PLANIFIE'
   | 'EN_COURS'
   | 'TERMINE'
@@ -270,4 +271,20 @@ export interface Checklist {
 export interface ChecklistsSejour {
   modifiable: boolean
   checklists: Checklist[]
+}
+
+/* ── Bons de réservation ── */
+
+export interface BonReservation {
+  numero: string
+  dateGeneration: string
+  montantAcompte: number
+  valide: boolean
+  pdfUrl: string
+}
+
+export interface Reservation {
+  acompteDefaut: number
+  acompte: number
+  bons: BonReservation[]
 }

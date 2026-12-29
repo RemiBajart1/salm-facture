@@ -76,3 +76,11 @@ SES_FROM=noreply@ucjgsalm.org
 | POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE` ou `TEXTE` |
 | PUT / DELETE | `/admin/checklists/items/{id}` | administrateur | Modifier / supprimer (même confirmation) |
 | PUT | `/admin/checklists/ordre`, `/admin/checklists/items/ordre` | administrateur | `{ids}` dans le nouvel ordre |
+
+## Réservation
+
+| Méthode | Route | Rôle | Description |
+|---|---|---|---|
+| POST | `/sejours/{id}/confirmer` | resp. location | `NON_CONFIRME` → `PLANIFIE`, sinon `409` |
+| GET | `/sejours/{id}/bons` | resp. location | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
+| POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé) |
