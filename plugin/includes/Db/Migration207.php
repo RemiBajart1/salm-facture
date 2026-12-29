@@ -93,7 +93,7 @@ class Migration207 {
 
         $ordre = 0;
         foreach ( $listes as $nom => $items ) {
-            $wpdb->insert( "{$p}checklist", [ 'nom' => $nom, 'ordre' => ++$ordre ] );
+            $wpdb->insert( "{$p}checklist", [ 'nom' => $nom, 'ordre' => ++$ordre, 'created_at' => current_time( 'mysql' ) ] );
             $checklist_id = (int) $wpdb->insert_id;
             foreach ( $items as $i => $item ) {
                 [ $libelle, $type ] = is_array( $item ) ? $item : [ $item, 'CASE' ];

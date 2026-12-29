@@ -60,12 +60,14 @@ class ChecklistRepository {
 
     public function delete_liste( int $id ): void {
         global $wpdb;
-        $this->verifier( $wpdb->query( $wpdb->prepare(
-            "DELETE s FROM {$this->saisie} s JOIN {$this->item} i ON i.id = s.item_id WHERE i.checklist_id = %d",
-            $id
-        ) ) );
-        $this->verifier( $wpdb->delete( $this->item, [ 'checklist_id' => $id ] ) );
-        $this->verifier( $wpdb->delete( $this->liste, [ 'id' => $id ] ) );
+        $this->en_transaction( function () use ( $wpdb, $id ) {
+            $this->verifier( $wpdb->query( $wpdb->prepare(
+                "DELETE s FROM {$this->saisie} s JOIN {$this->item} i ON i.id = s.item_id WHERE i.checklist_id = %d",
+                $id
+            ) ) );
+            $this->verifier( $wpdb->delete( $this->item, [ 'checklist_id' => $id ] ) );
+            $this->verifier( $wpdb->delete( $this->liste, [ 'id' => $id ] ) );
+        } );
     }
 
     public function create_item( int $checklist_id, string $libelle, string $type ): int {
@@ -85,8 +87,10 @@ class ChecklistRepository {
 
     public function delete_item( int $id ): void {
         global $wpdb;
-        $this->verifier( $wpdb->delete( $this->saisie, [ 'item_id' => $id ] ) );
-        $this->verifier( $wpdb->delete( $this->item, [ 'id' => $id ] ) );
+        $this->en_transaction( function () use ( $wpdb, $id ) {
+            $this->verifier( $wpdb->delete( $this->saisie, [ 'item_id' => $id ] ) );
+            $this->verifier( $wpdb->delete( $this->item, [ 'id' => $id ] ) );
+        } );
     }
 
     public function count_saisies_item( int $item_id ): int {
@@ -120,6 +124,19 @@ class ChecklistRepository {
     public function delete_saisie( int $sejour_id, int $item_id ): void {
         global $wpdb;
         $this->verifier( $wpdb->delete( $this->saisie, compact( 'sejour_id', 'item_id' ) ) );
+    }
+
+    /** Tout ou rien pour les écritures multiples (tables InnoDB). */
+    public function en_transaction( callable $ecritures ): void {
+        global $wpdb;
+        $wpdb->query( 'START TRANSACTION' );
+        try {
+            $ecritures();
+        } catch ( \Throwable $e ) {
+            $wpdb->query( 'ROLLBACK' );
+            throw $e;
+        }
+        $wpdb->query( 'COMMIT' );
     }
 
     private function verifier( int|bool $resultat ): void {

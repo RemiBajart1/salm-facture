@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Utils;
 
-/** Trace des actions de modification (cf. instructions/spec_techniques/audit.md). */
+/** Trace des actions de modification (exigence d'audit). */
 class AuditLog {
 
     public static function log( \WP_REST_Request $request, string $action, array $contexte = [] ): void {

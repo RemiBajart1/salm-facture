@@ -107,16 +107,20 @@ class ChecklistService {
 
     /** @param int[] $ids identifiants des listes dans le nouvel ordre */
     public function ordonner_listes( array $ids ): void {
-        foreach ( array_values( $ids ) as $i => $id ) {
-            $this->repo->update_liste( (int) $id, [ 'ordre' => $i + 1 ] );
-        }
+        $this->repo->en_transaction( function () use ( $ids ) {
+            foreach ( array_values( $ids ) as $i => $id ) {
+                $this->repo->update_liste( (int) $id, [ 'ordre' => $i + 1 ] );
+            }
+        } );
     }
 
     /** @param int[] $ids identifiants des items d'une liste dans le nouvel ordre */
     public function ordonner_items( array $ids ): void {
-        foreach ( array_values( $ids ) as $i => $id ) {
-            $this->repo->update_item( (int) $id, [ 'ordre' => $i + 1 ] );
-        }
+        $this->repo->en_transaction( function () use ( $ids ) {
+            foreach ( array_values( $ids ) as $i => $id ) {
+                $this->repo->update_item( (int) $id, [ 'ordre' => $i + 1 ] );
+            }
+        } );
     }
 
     private function assembler( array $listes, array $items ): array {
