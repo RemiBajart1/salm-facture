@@ -100,6 +100,7 @@ class FactureService {
             $this->sejour_service->marquer_annule( $sejour_id );
             return [ 'message' => 'Réservation annulée sans frais.' ];
         }
+        $sejour['min_personnes_total'] ??= $config['min_personnes_defaut'] ?? 40;
         if ( $facturation === 'ACOMPTE' ) {
             $montant = FactureCalculService::montant_acompte( $sejour );
             $libelle = 'Annulation – acompte de réservation';

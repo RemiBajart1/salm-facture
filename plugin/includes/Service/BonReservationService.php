@@ -82,7 +82,9 @@ class BonReservationService {
 
     /** 50 % de l'hébergement au forfait du séjour, au tarif de la catégorie de référence. */
     private function acompte_defaut( array $sejour ): float {
-        return FactureCalculService::montant_acompte( [ 'montant_acompte' => null ] + $sejour );
+        return FactureCalculService::montant_acompte(
+            [ 'montant_acompte' => null, 'min_personnes_total' => $this->min_personnes( $sejour ) ] + $sejour
+        );
     }
 
     private function categorie_reference( array $sejour ): ?array {
