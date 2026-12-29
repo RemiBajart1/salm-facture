@@ -184,7 +184,7 @@ export function NouveauSejour() {
     try {
       // Inclure toutes les catégories actives — "Présence journée" incluse même si nbPrevues=0
       const catsActives = categories
-        .filter((c) => c.active && (c.isPresenceJournee || c.nbPrevues > 0))
+        .filter((c) => c.active && (c.isPresenceJournee || c.nbPrevues > 0 || c.tarifId === tarifForfaitCategorieId))
         .map((c) => ({ tarifId: c.tarifId, nbPrevues: c.nbPrevues }))
 
       await sejourApi.create({

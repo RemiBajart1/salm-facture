@@ -51,6 +51,8 @@ class SejourService {
             throw new InvalidInputException( 'Au moins une catégorie de tarif est requise.' );
         }
 
+        $this->validate_forfait_categorie_id( $data );
+
         $nb_nuits  = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
         $min_def   = (int) ( $this->config_repo->get( 'min_personnes_defaut' ) ?? 40 );
 
@@ -150,6 +152,18 @@ class SejourService {
 
         if ( $sejour['statut'] !== 'PLANIFIE' ) {
             throw new InvalidInputException( 'Seuls les séjours planifiés peuvent être modifiés.' );
+        }
+
+        // Valider avant toute écriture : la référence forfait doit rester une catégorie du séjour
+        if ( ! empty( $data['categories'] ) || array_key_exists( 'tarif_forfait_categorie_id', $data ) ) {
+            $this->validate_forfait_categorie_id( [
+                'tarif_forfait_categorie_id' => array_key_exists( 'tarif_forfait_categorie_id', $data )
+                    ? $data['tarif_forfait_categorie_id']
+                    : ( $sejour['tarif_forfait_categorie_id'] ?? null ),
+                'categories'                 => ! empty( $data['categories'] )
+                    ? $data['categories']
+                    : $this->categorie_repo->find_by_sejour( $sejour_id ),
+            ] );
         }
 
         $update = [];
@@ -283,5 +297,17 @@ class SejourService {
         $d1 = new \DateTimeImmutable( $debut );
         $d2 = new \DateTimeImmutable( $fin );
         return (int) $d1->diff( $d2 )->days;
+    }
+
+    private function validate_forfait_categorie_id( array $data ): void {
+        $forfait_id = (int) ( $data['tarif_forfait_categorie_id'] ?? 0 );
+        if ( $forfait_id === 0 ) return;
+
+        $cat_ids = array_map( fn( $c ) => (int) ( $c['tarif_personne_id'] ?? 0 ), $data['categories'] ?? [] );
+        if ( ! in_array( $forfait_id, $cat_ids, true ) ) {
+            throw new InvalidInputException(
+                "tarif_forfait_categorie_id=$forfait_id ne correspond à aucune catégorie du séjour."
+            );
+        }
     }
 }

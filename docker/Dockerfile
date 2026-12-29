@@ -37,6 +37,9 @@ RUN a2enmod rewrite headers \
     Options -Indexes\n\
 </Directory>\n\
 \n\
+# Passe le header Authorization à PHP (strippé par Apache sinon)\n\
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1\n\
+\n\
 # CORS pour le frontend React en dev local\n\
 <IfModule mod_headers.c>\n\
     Header always set Access-Control-Allow-Origin  "http://localhost:5173"\n\

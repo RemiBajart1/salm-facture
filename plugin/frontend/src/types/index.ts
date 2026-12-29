@@ -42,6 +42,7 @@ export interface Locataire {
 
 export interface SejourCategorie {
   id: string        // UUID
+  tarifPersonneId?: string
   nom: string
   prixNuit: number
   nbPrevues: number
@@ -65,6 +66,7 @@ export interface Sejour {
   nbAdultes?: number | null
   nbEnfants?: number | null
   minPersonnesTotal: number
+  tarifForfaitCategorieId?: string | null
   modePaiement?: ModePaiement
   dateLimitePaiement?: string | null
   optionsPresaisies?: string | null

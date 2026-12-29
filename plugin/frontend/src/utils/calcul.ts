@@ -117,3 +117,15 @@ export function formatEuros(montant: number): string {
     minimumFractionDigits: 2,
   }).format(montant)
 }
+
+/**
+ * Prix de la catégorie de référence du forfait. Même règle que le backend : à défaut,
+ * le tarif plein (la catégorie la plus chère du séjour).
+ */
+export function prixForfaitReference(
+  categories: { tarifPersonneId?: string; prixNuit: number }[],
+  tarifForfaitCategorieId?: string | null,
+): number {
+  const reference = categories.find((c) => c.tarifPersonneId !== undefined && c.tarifPersonneId === tarifForfaitCategorieId)
+  return reference?.prixNuit ?? Math.max(0, ...categories.map((c) => c.prixNuit))
+}

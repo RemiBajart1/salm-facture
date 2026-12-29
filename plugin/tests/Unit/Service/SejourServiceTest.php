@@ -130,6 +130,28 @@ class SejourServiceTest extends LocagestUnitTestCase {
         ] );
     }
 
+    public function test_creer_echoue_si_categorie_forfait_absente_du_sejour(): void {
+        $this->expectException( InvalidInputException::class );
+        $this->expectExceptionMessageMatches( '/tarif_forfait_categorie_id=2/' );
+
+        $this->service->creer( [
+            'date_debut'                 => '2025-07-11',
+            'date_fin'                   => '2025-07-13',
+            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 10 ] ],
+            'tarif_forfait_categorie_id' => 2,
+        ] );
+    }
+
+    public function test_update_sejour_refuse_une_reference_orpheline_sans_rien_ecrire(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'tarif_personne_id' => 1 ] ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+        $this->categorie_repo->shouldNotReceive( 'delete_by_sejour' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->update_sejour( 1, [ 'tarif_forfait_categorie_id' => 2 ] );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {
