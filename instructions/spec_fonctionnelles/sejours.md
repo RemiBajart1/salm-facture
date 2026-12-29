@@ -14,7 +14,17 @@
 - **Séjour non confirmé** : Seule les dates de résa prévisionnelles sont visibles, pas les données du groupe
 - **Séjour (confirmé) à venir** : consultation des données prévisionnelles saisies par le resp. location, sans modification possible.
 - **Séjour en cours** : saisie des données réelles (voir ci-dessous).[checklist.md](checklist.md)
-- **Séjour passé** : consultation uniquement, sauf si le séjour est encore à l'état `BROUILLON` (modification possible).
+- **Séjour passé** : consultation uniquement, sauf si le séjour est encore à l'état `BROUILLON` ou a été réouvert (modification possible).
+
+## Réouverture d'un séjour passé ou facturé
+
+- Un séjour dont la facture est `EMISE` ou `PAYEE` est verrouillé pour tous, resp. location et trésorier compris (`409`).
+- Le resp. location et le trésorier peuvent le corriger par l'action « Modification – réouvrir le séjour ». Après confirmation, la facture passe à `INVALIDE` (elle n'est ni modifiée ni supprimée).
+- Après réouverture, ils corrigent la fiche du séjour (dates, forfait, notes…) et, avec les écrans du gardien, les effectifs réels et les suppléments.
+- Une nouvelle facture, avec un nouveau numéro, est ensuite générée.
+- L'acompte d'un séjour facturé est verrouillé de la même façon.
+- L'écran des effectifs reprend les valeurs déjà saisies ; un supplément peut être retiré ; le récapitulatif affiche le montant qui sera facturé.
+- Un séjour annulé n'est plus modifiable.
 
 ---
 

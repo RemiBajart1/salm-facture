@@ -4,9 +4,13 @@ import { NumberInput } from '../common/NumberInput'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
+import type { Sejour } from '../../types'
 import { sejourApi } from '../../services/api'
 import { calculerHebergement, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
 import type { GardienStep } from '../../pages/GardienPage'
+
+/** Les effectifs réels valent 0 tant que rien n'a été enregistré. */
+const dejaSaisi = (sejour: Sejour) => (sejour.nbAdultes ?? 0) + (sejour.nbEnfants ?? 0) > 0
 
 interface SaisiePersonnesProps {
   onNavigate: (step: GardienStep) => void
@@ -27,8 +31,13 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
   useEffect(() => {
     if (!sejour || initializedForSejourRef.current === sejour.id) return
     initializedForSejourRef.current = sejour.id
-    const total = sejour.categories.reduce((sum, c) => sum + c.nbPrevues, 0)
-    setNbAdultes(total)
+    if (dejaSaisi(sejour)) {
+      setNbAdultes(sejour.nbAdultes ?? 0)
+      setNbEnfants(sejour.nbEnfants ?? 0)
+      setEffectifs(Object.fromEntries(sejour.categories.map((c) => [c.id, c.nbReelles ?? 0])))
+      return
+    }
+    setNbAdultes(sejour.categories.reduce((sum, c) => sum + c.nbPrevues, 0))
   }, [sejour])
 
   useEffect(() => {

@@ -362,6 +362,9 @@ export const sejourApi = {
   addSupplement: async (id: string, data: AddSupplementRequest) =>
     mapLigne(await request<unknown>('POST', `/sejours/${id}/supplements`, toWPAddSupplement(data))),
 
+  removeSupplement: (id: string, ligneId: string) =>
+    request<void>('DELETE', `/sejours/${id}/supplements/${ligneId}`),
+
   getLignes: async (id: string) => {
     const data = await request<unknown[]>('GET', `/sejours/${id}/lignes`)
     return data.map(mapLigne)

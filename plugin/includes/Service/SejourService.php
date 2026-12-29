@@ -147,16 +147,18 @@ class SejourService {
     }
 
     /**
-     * Met à jour toutes les informations d'un séjour PLANIFIE (resp. location uniquement).
+     * Met à jour les informations d'un séjour (resp. location et trésorier), y compris passé.
+     * Une facture émise ou payée doit d'abord être invalidée (réouverture explicite).
      *
      * @param array $data Champs modifiables : locataire, dates, horaires, categories, notes, objet_sejour, nom_groupe, min_personnes_total
      */
     public function update_sejour( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
 
-        if ( ! in_array( $sejour['statut'], [ 'NON_CONFIRME', 'PLANIFIE' ], true ) ) {
-            throw new InvalidInputException( 'Seuls les séjours à venir peuvent être modifiés.' );
+        if ( $sejour['statut'] === 'ANNULE' ) {
+            throw new InvalidInputException( 'Un séjour annulé ne peut plus être modifié.' );
         }
+        $this->check_facture_not_locked( $sejour_id );
 
         // Valider avant toute écriture : la référence forfait doit rester une catégorie du séjour
         if ( ! empty( $data['categories'] ) || array_key_exists( 'tarif_forfait_categorie_id', $data ) ) {
@@ -244,6 +246,7 @@ class SejourService {
     }
 
     public function definir_acompte( int $sejour_id, float $montant ): void {
+        $this->check_facture_not_locked( $sejour_id );
         $this->sejour_repo->update( $sejour_id, [ 'montant_acompte' => $montant ] );
     }
 
@@ -263,6 +266,7 @@ class SejourService {
     /** Met à jour les horaires réels d'un séjour. */
     public function update_horaires( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
+        $this->check_facture_not_locked( $sejour_id );
         $update = [];
         if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'] ?: null;
         if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'] ?: null;

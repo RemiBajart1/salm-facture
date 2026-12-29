@@ -34,7 +34,6 @@ class FactureService {
      */
     public function generer( int $sejour_id, bool $envoyer_email = true ): array {
         $sejour     = $this->sejour_service->get_detail( $sejour_id );
-        $categories = $sejour['categories'];
         $config     = $this->config_repo->get_all();
 
         // Vérification immuabilité
@@ -43,37 +42,12 @@ class FactureService {
             throw new ImmuabiliteFactureException( $existing['numero'] );
         }
 
-        // Calcul des lignes
-        $min_personnes = (int) ( $sejour['min_personnes_total'] ?? $config['min_personnes_defaut'] ?? 40 );
-        $forfait_id    = (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 );
-        // Référence non définie ou absente du séjour : repli sur le tarif plein
-        $reference = FactureCalculService::categorie_reference( $categories, $forfait_id );
-        if ( $reference && (int) $reference['tarif_personne_id'] !== $forfait_id ) {
-            error_log( "[LocaGest][WARN] Séjour #$sejour_id : référence forfait #$forfait_id absente, repli sur le tarif plein." );
-            $forfait_id = (int) $reference['tarif_personne_id'];
-        }
-
-        $ligne_heberg = $this->calcul_service->calculer_hebergement(
-            $categories,
-            (int) $sejour['nb_nuits'],
-            $min_personnes,
-            $forfait_id
-        );
-        $ligne_energie = $this->calcul_service->calculer_energie(
-            (int) $sejour['nb_nuits'],
-            (int) ( $config['energie_nb_nuits'] ?? 2 ),
-            (float) ( $config['energie_prix_nuit'] ?? 80 )
-        );
-        $ligne_taxe = $this->calcul_service->calculer_taxe(
-            (int) $sejour['nb_adultes'],
-            (int) $sejour['nb_nuits'],
-            (float) ( $config['taxe_adulte_nuit'] ?? 0.88 )
-        );
-        $ligne_taxe_enfants = $this->calcul_service->calculer_taxe_enfants(
-            (int) ( $sejour['nb_enfants'] ?? 0 ),
-            (int) $sejour['nb_nuits'],
-            (float) ( $config['taxe_enfant_nuit'] ?? 0.00 )
-        );
+        [
+            'hebergement'  => $ligne_heberg,
+            'energie'      => $ligne_energie,
+            'taxe'         => $ligne_taxe,
+            'taxe_enfants' => $ligne_taxe_enfants,
+        ] = $this->calculer_lignes( $sejour, $config );
 
         // Supprimer les lignes calculées existantes et les recréer
         $this->ligne_repo->delete_calculated_lines( $sejour_id );
@@ -166,6 +140,72 @@ class FactureService {
         }
 
         return $facture;
+    }
+
+    /**
+     * Lignes d'un séjour : celles de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
+     */
+    public function lignes( int $sejour_id ): array {
+        $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
+        if ( $facture && in_array( $facture['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
+            return $this->ligne_repo->find_by_sejour( $sejour_id );
+        }
+        $calculees = $this->calculer_lignes( $this->sejour_service->get_detail( $sejour_id ), $this->config_repo->get_all() );
+        $types     = [ 'hebergement' => 'HEBERGEMENT', 'energie' => 'ENERGIE', 'taxe' => 'TAXE', 'taxe_enfants' => 'TAXE' ];
+        $apercu    = [];
+        foreach ( $calculees as $cle => $ligne ) {
+            if ( $cle === 'taxe_enfants' && $ligne['prix_total'] <= 0 ) continue;
+            $apercu[] = [ 'id' => "apercu-$cle", 'sejour_id' => $sejour_id, 'type_ligne' => $types[ $cle ], 'statut' => 'CONFIRME' ] + $ligne;
+        }
+        $saisies = array_filter(
+            $this->ligne_repo->find_by_sejour( $sejour_id ),
+            fn( $l ) => in_array( $l['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true )
+        );
+        return array_merge( $apercu, array_values( $saisies ) );
+    }
+
+    private function calculer_lignes( array $sejour, array $config ): array {
+        $sejour_id  = (int) ( $sejour['id'] ?? 0 );
+        $categories = $sejour['categories'];
+
+        // Calcul des lignes
+        $min_personnes = (int) ( $sejour['min_personnes_total'] ?? $config['min_personnes_defaut'] ?? 40 );
+        $forfait_id    = (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 );
+        // Référence non définie ou absente du séjour : repli sur le tarif plein
+        $reference = FactureCalculService::categorie_reference( $categories, $forfait_id );
+        if ( $reference && (int) $reference['tarif_personne_id'] !== $forfait_id ) {
+            error_log( "[LocaGest][WARN] Séjour #$sejour_id : référence forfait #$forfait_id absente, repli sur le tarif plein." );
+            $forfait_id = (int) $reference['tarif_personne_id'];
+        }
+
+        $ligne_heberg = $this->calcul_service->calculer_hebergement(
+            $categories,
+            (int) $sejour['nb_nuits'],
+            $min_personnes,
+            $forfait_id
+        );
+        $ligne_energie = $this->calcul_service->calculer_energie(
+            (int) $sejour['nb_nuits'],
+            (int) ( $config['energie_nb_nuits'] ?? 2 ),
+            (float) ( $config['energie_prix_nuit'] ?? 80 )
+        );
+        $ligne_taxe = $this->calcul_service->calculer_taxe(
+            (int) $sejour['nb_adultes'],
+            (int) $sejour['nb_nuits'],
+            (float) ( $config['taxe_adulte_nuit'] ?? 0.88 )
+        );
+        $ligne_taxe_enfants = $this->calcul_service->calculer_taxe_enfants(
+            (int) ( $sejour['nb_enfants'] ?? 0 ),
+            (int) $sejour['nb_nuits'],
+            (float) ( $config['taxe_enfant_nuit'] ?? 0.00 )
+        );
+
+        return [
+            'hebergement'  => $ligne_heberg,
+            'energie'      => $ligne_energie,
+            'taxe'         => $ligne_taxe,
+            'taxe_enfants' => $ligne_taxe_enfants,
+        ];
     }
 
     /** Renvoie la facture par email en réutilisant le PDF existant. */

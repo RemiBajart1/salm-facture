@@ -218,6 +218,32 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_horaires( 1, [ 'statut' => 'PLANIFIE' ] );
     }
 
+    private function service_avec_facture( string $statut ): \Locagest\Service\SejourService {
+        $facture_repo = Mockery::mock( \Locagest\Repository\FactureRepository::class );
+        $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( [ 'numero' => 'FAC-2025-001', 'statut' => $statut ] );
+
+        return new \Locagest\Service\SejourService(
+            $this->sejour_repo, $this->categorie_repo, $this->tarif_repo, $this->locataire_repo, $this->config_repo,
+            null, null, $facture_repo,
+        );
+    }
+
+    public function test_un_sejour_facture_ne_peut_pas_etre_modifie_sans_reouverture(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( \Locagest\Utils\Exceptions\ImmuabiliteFactureException::class );
+        $this->service_avec_facture( 'PAYEE' )->update_sejour( 1, [ 'notes' => 'x' ] );
+    }
+
+    public function test_un_sejour_termine_est_modifiable_apres_invalidation(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'TERMINE' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'notes' => 'corrigé' ] );
+
+        $this->service_avec_facture( 'BROUILLON' )->update_sejour( 1, [ 'notes' => 'corrigé' ] );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {

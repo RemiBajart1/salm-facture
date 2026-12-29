@@ -19,7 +19,7 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |
 |---|---|-----------------------------------------|---|---|
 | **Facturation — séjour en cours** | ✏️ Saisie (effectifs réels, suppléments, paiement) | 👁️ Lecture                             | 👁️ Lecture | ❌ |
-| **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification      | 📊 Dashboard | ❌ |
+| **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification/réouverture | 📊 Dashboard · ✏️ Modification/réouverture | ❌ |
 | **Bon de réservation** | 👁️ Bon valide, après confirmation | ✏️ Confirmation, génération | ❌ | ❌ |
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |

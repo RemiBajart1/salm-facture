@@ -51,6 +51,11 @@ class LigneSejourRepository {
         $wpdb->update( $this->table, $data, [ 'id' => $id ] );
     }
 
+    public function delete( int $id ): void {
+        global $wpdb;
+        $wpdb->delete( $this->table, [ 'id' => $id ] );
+    }
+
     /** Supprime toutes les lignes d'un type donné pour un séjour (pour recalcul). */
     public function delete_by_sejour_and_type( int $sejour_id, string $type_ligne ): void {
         global $wpdb;

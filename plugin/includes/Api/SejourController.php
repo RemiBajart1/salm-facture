@@ -10,6 +10,7 @@ use Locagest\Service\PaiementService;
 use Locagest\Service\SupplementService;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Repository\SejourRepository;
+use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
@@ -80,6 +81,12 @@ class SejourController {
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/supplements', [
             'methods'             => 'POST',
             'callback'            => [ $this, 'add_supplement' ],
+            'permission_callback' => $gardien_resp,
+        ] );
+
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/supplements/(?P<lid>\d+)', [
+            'methods'             => 'DELETE',
+            'callback'            => [ $this, 'delete_supplement' ],
             'permission_callback' => $gardien_resp,
         ] );
 
@@ -180,9 +187,12 @@ class SejourController {
     }
 
     public function update( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() =>
-            $this->sejour_service->update_sejour( (int) $request->get_param( 'id' ), (array) $request->get_json_params() )
-        );
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id     = (int) $request->get_param( 'id' );
+            $sejour = $this->sejour_service->update_sejour( $id, (array) $request->get_json_params() );
+            AuditLog::log( $request, 'sejour.modifier', [ 'sejour_id' => $id ] );
+            return $sejour;
+        } );
     }
 
     public function patch_horaires( \WP_REST_Request $request ): \WP_REST_Response {
@@ -213,11 +223,23 @@ class SejourController {
         } );
     }
 
+    public function delete_supplement( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id    = (int) $request->get_param( 'id' );
+            $ligne = (int) $request->get_param( 'lid' );
+            $this->supplement_service->retirer( $id, $ligne );
+            AuditLog::log( $request, 'supplement.retirer', [ 'sejour_id' => $id, 'ligne_id' => $ligne ] );
+            return [ 'message' => 'Supplément retiré.' ];
+        } );
+    }
+
     public function get_lignes( \WP_REST_Request $request ): \WP_REST_Response {
         if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
-            $this->ligne_repo->find_by_sejour( (int) $request->get_param( 'id' ) )
+            $this->facture_service->lignes( (int) $request->get_param( 'id' ) )
         );
     }
 
@@ -245,17 +267,17 @@ class SejourController {
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $sejour_id  = (int) $request->get_param( 'id' );
-            $user_roles = (array) $request->get_param( '_jwt_user_roles' );
-            $is_tresorier = in_array( 'locagest_tresorier', $user_roles, true );
-
-            if ( ! $is_tresorier ) {
+            // Resp. location et trésorier peuvent réouvrir n'importe quel séjour.
+            if ( $this->est_restreint( $request ) ) {
                 $sejour = $this->sejour_service->find_or_fail( $sejour_id );
                 if ( $sejour['statut'] !== 'EN_COURS' ) {
                     throw new InvalidInputException( "Le gardien ne peut invalider une facture que sur un séjour en cours." );
                 }
             }
 
-            return $this->facture_service->invalider( $sejour_id );
+            $result = $this->facture_service->invalider( $sejour_id );
+            AuditLog::log( $request, 'facture.invalider', [ 'sejour_id' => $sejour_id, 'numero' => $result['ancien_numero'] ] );
+            return $result;
         } );
     }
 
