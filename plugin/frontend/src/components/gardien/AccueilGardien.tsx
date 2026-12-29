@@ -7,9 +7,10 @@ import type { Sejour } from '../../types'
 
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
+  onSelectChecklist: (sejourId: string) => void
 }
 
-export function AccueilGardien({ onSelectSejour }: AccueilGardienProps) {
+export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
 
   const { sejours, loading, error } = useSejourList({
@@ -74,8 +75,8 @@ export function AccueilGardien({ onSelectSejour }: AccueilGardienProps) {
           ].filter(Boolean).join(' ')
 
           return (
+            <div key={sejour.id}>
             <button
-              key={sejour.id}
               type="button"
               className={cardClass}
               onClick={() => onSelectSejour(sejour.id)}
@@ -96,6 +97,10 @@ export function AccueilGardien({ onSelectSejour }: AccueilGardienProps) {
                 {sejour.objetSejour && <> — {sejour.objetSejour}</>}
               </div>
             </button>
+            <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
+              ☑️ Checklist
+            </button>
+            </div>
           )
         })}
       </div>

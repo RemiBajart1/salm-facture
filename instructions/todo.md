@@ -12,6 +12,7 @@
   - 
 
 ## Recette à faire par un humain
+- [ ] **Checklist** : gestion des listes (rôle administrateur) et saisie par le gardien pendant le séjour
 - [ ] **Taxe de séjour enfants** :  
   - Le total enfants + adultes doit être égal au total effectif saisi, sinon message d'erreur "Le nombre total de personnes (adultes + enfants) doit être égal au nombre total saisi."
 - [ ] **Carte de membre (supplément obligatoire)** : ligne toujours présente sur chaque séjour, non-supprimable par le gardien.
@@ -30,6 +31,9 @@
   - Voir specs : `facturation.md §4.5`, `configuration.md`
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
+## Sécurité / audit
+- [ ] Tracer dans les logs les connexions et les modifications des modules antérieurs à la checklist (`spec_techniques/audit.md`)
+
 ## Nice to have
 - [ ] **Template PDF** : améliorer la mise en page `PdfService` (logo SVG vectoriel, tableau aligné, numérotation de page)
 - [ ] **Dashboard trésorier** : 
@@ -38,9 +42,9 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
+- Initialisation d'un séjour par le rôle « Externe » depuis le calendrier WordPress (`sejours.md`) — plugin calendrier, champs et protection du formulaire public à préciser
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi
-- [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) *(TODO)* — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) *(TODO)* — signalement, suivi, résolution
 - [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation

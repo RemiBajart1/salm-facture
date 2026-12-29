@@ -8,6 +8,7 @@ const DEV_USERS: Record<string, { password: string; roles: string[]; user_id: nu
   'gardien@test.fr':  { password: 'test', roles: ['locagest_gardien'],       user_id: 1 },
   'resp@test.fr':     { password: 'test', roles: ['locagest_resp_location'],  user_id: 2 },
   'tresorier@test.fr':{ password: 'test', roles: ['locagest_tresorier'],      user_id: 3 },
+  'admin@test.fr':    { password: 'test', roles: ['locagest_administrateur'], user_id: 4 },
 }
 
 /* ── Données fictives (format WP snake_case) ── */
@@ -131,6 +132,42 @@ const mockFacture = {
   pdf_url:             null,
 }
 
+const mockChecklists = [
+  { id: 1, nom: "Ouverture de la maison", items: [
+    { id: 1, libelle: "Ouverture du portail avant", type: 'CASE', valeur: '' },
+    { id: 2, libelle: "Si bus ou demande particulière : ouverture portail arrière", type: 'CASE', valeur: '' },
+    { id: 3, libelle: "Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur", type: 'CASE', valeur: '' },
+    { id: 4, libelle: "Relevés de température des chauffe-eau", type: 'TEXTE', valeur: '' },
+    { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'NOMBRE', valeur: '' },
+    { id: 6, libelle: "Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine", type: 'CASE', valeur: '' },
+  ] },
+  { id: 2, nom: "Arrivée du groupe", items: [
+    { id: 7, libelle: "Présenter l'histoire de la maison et de l'association", type: 'CASE', valeur: '' },
+    { id: 8, libelle: "Faire un état des lieux avec le responsable du groupe avant installation", type: 'CASE', valeur: '' },
+    { id: 9, libelle: "Présenter les consignes de sécurité (évacuation, issues de secours…)", type: 'CASE', valeur: '' },
+    { id: 10, libelle: "Rappeler de remplir la liste des personnes présentes par chambre", type: 'CASE', valeur: '' },
+    { id: 11, libelle: "Consigne de départ (chambres rangées, poubelles vidées…)", type: 'CASE', valeur: '' },
+  ] },
+  { id: 3, nom: "Pendant le séjour", items: [
+    { id: 12, libelle: "Si déclenchement de l'alarme, vérifier l'évacuation du bâtiment", type: 'CASE', valeur: '' },
+    { id: 13, libelle: "Si appel aux pompiers, ouvrir portail arrière", type: 'CASE', valeur: '' },
+  ] },
+  { id: 4, nom: "Au départ du groupe", items: [
+    { id: 14, libelle: "Demander si tout s'est bien passé", type: 'CASE', valeur: '' },
+    { id: 15, libelle: "Vérification nettoyage cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur", type: 'CASE', valeur: '' },
+    { id: 16, libelle: "Faire la facture et encaisser le paiement", type: 'CASE', valeur: '' },
+  ] },
+  { id: 5, nom: "Fermeture de la maison", items: [
+    { id: 17, libelle: "Fermeture de tous les volets", type: 'CASE', valeur: '' },
+    { id: 18, libelle: "Portes de toutes les chambres ouvertes", type: 'CASE', valeur: '' },
+    { id: 19, libelle: "Sortir les poubelles", type: 'CASE', valeur: '' },
+    { id: 20, libelle: "Nombre de poubelles sorties", type: 'NOMBRE', valeur: '' },
+    { id: 21, libelle: "Vérifier les lumières éteintes", type: 'CASE', valeur: '' },
+    { id: 22, libelle: "Vérifier portail arrière fermé", type: 'CASE', valeur: '' },
+    { id: 23, libelle: "Fermeture portail avant", type: 'CASE', valeur: '' },
+  ] },
+]
+
 const mockTarifs = [
   { id: 1, nom: "Membre de l'union", prix_nuit: 14.0, description: 'Tarif standard UCJG', actif: true, ordre: 1 },
   { id: 2, nom: 'Groupe de jeunes',  prix_nuit: 12.0, description: 'Groupes <25 ans',     actif: true, ordre: 2 },
@@ -184,6 +221,19 @@ export const handlers = [
   }),
 
   /* Séjour courant */
+  // Checklists
+  http.get(`${BASE}/sejours/:id/checklists`, ({ params }) => HttpResponse.json({
+    modifiable: params.id === '1',
+    checklists: mockChecklists,
+  })),
+  http.put(`${BASE}/sejours/:id/checklists/items/:item`, async ({ params, request }) => {
+    const { valeur } = await request.json() as { valeur: string }
+    const item = mockChecklists.flatMap((c) => c.items).find((i) => i.id === Number(params.item))
+    if (item) item.valeur = valeur
+    return HttpResponse.json({ ok: true })
+  }),
+  http.get(`${BASE}/admin/checklists`, () => HttpResponse.json(mockChecklists)),
+
   http.get(`${BASE}/sejours/current`, () => HttpResponse.json(mockSejourCurrent)),
 
   /* Liste séjours paginés */

@@ -15,6 +15,9 @@ import type {
   AddSupplementRequest,
   CreatePaiementRequest,
   PromouvoirLigneRequest,
+  Checklist,
+  ChecklistsSejour,
+  TypeChecklistItem,
 } from '../types'
 
 function apiBase(): string {
@@ -468,4 +471,48 @@ export const adminApi = {
 
   patchConfig: (entries: { cle: string; valeur: string }[]) =>
     request<void>('PATCH', '/admin/config', { entries }),
+}
+
+// ── API Checklists ────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapChecklist(c: any): Checklist {
+  return {
+    id:  String(c.id),
+    nom: c.nom,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    items: (c.items ?? []).map((i: any) => ({
+      id:        String(i.id),
+      libelle:   i.libelle,
+      type:      i.type,
+      valeur:    i.valeur ?? '',
+      nbSaisies: Number(i.nb_saisies ?? 0),
+    })),
+  }
+}
+
+export const checklistApi = {
+  getBySejour: async (sejourId: string): Promise<ChecklistsSejour> => {
+    const data = await request<{ modifiable: boolean; checklists: unknown[] }>('GET', `/sejours/${sejourId}/checklists`)
+    return { modifiable: data.modifiable, checklists: data.checklists.map(mapChecklist) }
+  },
+
+  saisir: (sejourId: string, itemId: string, valeur: string) =>
+    request<void>('PUT', `/sejours/${sejourId}/checklists/items/${itemId}`, { valeur }),
+
+  lister: async () => (await request<unknown[]>('GET', '/admin/checklists')).map(mapChecklist),
+
+  creerListe: (nom: string) => request<void>('POST', '/admin/checklists', { nom }),
+  renommerListe: (id: string, nom: string) => request<void>('PUT', `/admin/checklists/${id}`, { nom }),
+  supprimerListe: (id: string, force: boolean) =>
+    request<void>('DELETE', `/admin/checklists/${id}${force ? '?force=1' : ''}`),
+  ordonnerListes: (ids: string[]) => request<void>('PUT', '/admin/checklists/ordre', { ids: ids.map(Number) }),
+
+  creerItem: (checklistId: string, libelle: string, type: TypeChecklistItem) =>
+    request<void>('POST', `/admin/checklists/${checklistId}/items`, { libelle, type }),
+  modifierItem: (id: string, libelle: string, type: TypeChecklistItem) =>
+    request<void>('PUT', `/admin/checklists/items/${id}`, { libelle, type }),
+  supprimerItem: (id: string, force: boolean) =>
+    request<void>('DELETE', `/admin/checklists/items/${id}${force ? '?force=1' : ''}`),
+  ordonnerItems: (ids: string[]) => request<void>('PUT', '/admin/checklists/items/ordre', { ids: ids.map(Number) }),
 }

@@ -3,12 +3,14 @@ import { useAuth } from './contexts/AuthContext'
 import { GardienPage } from './pages/GardienPage'
 import { ResponsablePage } from './pages/ResponsablePage'
 import { TresorierPage } from './pages/TresorierPage'
+import { AdministrateurPage } from './pages/AdministrateurPage'
 import type { UserRole } from './contexts/AuthContext'
 
 const ROLE_ROUTES: Record<UserRole, string> = {
   gardien:       '/gardien',
   resp_location: '/responsable',
   tresorier:     '/admin',
+  administrateur: '/administrateur',
 }
 
 function RoleRedirect() {
@@ -48,6 +50,10 @@ export function App() {
       <Route
         path="/admin"
         element={<ProtectedRoute allowedRoles={['tresorier']}><TresorierPage /></ProtectedRoute>}
+      />
+      <Route
+        path="/administrateur"
+        element={<ProtectedRoute allowedRoles={['administrateur']}><AdministrateurPage /></ProtectedRoute>}
       />
       <Route path="/" element={<RoleRedirect />} />
       <Route path="*" element={<Navigate to="/" replace />} />
