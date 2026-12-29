@@ -38,7 +38,7 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
             'min_personnes_total'        => 40,
         ] );
 
-        $this->assertSame( 'PLANIFIE', $sejour['statut'] );
+        $this->assertSame( 'NON_CONFIRME', $sejour['statut'] );
         $this->assertCount( 1, $sejour['categories'] );
 
         // 2. Saisir les effectifs réels (25 personnes < 40 min)

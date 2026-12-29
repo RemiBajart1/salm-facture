@@ -4,6 +4,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
+import { BonGardien } from './BonGardien'
 
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
@@ -31,6 +32,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
     new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
 
   const statutLabel: Record<string, string> = {
+    NON_CONFIRME: 'Non confirmé',
     PLANIFIE: 'Planifié',
     EN_COURS: 'En cours',
     TERMINE: 'Terminé',
@@ -68,6 +70,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
         {sejours.map((sejour) => {
           const past = isPast(sejour)
           const highlighted = sejour.id === highlightedId
+          // Annulée avant confirmation : le serveur la renvoie sans aucune catégorie.
+          const nonConfirme = sejour.statut === 'NON_CONFIRME' || (sejour.statut === 'ANNULE' && sejour.categories.length === 0)
           const cardClass = [
             styles.sejourListCard,
             past ? styles.sejourCardDimmed : '',
@@ -80,6 +84,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
               type="button"
               className={cardClass}
               onClick={() => onSelectSejour(sejour.id)}
+              disabled={nonConfirme}
             >
               <div className={styles.sejourListHeader}>
                 <div className={styles.sejourListDates}>
@@ -93,13 +98,18 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>
-                {sejour.nomGroupe || sejour.nomLocataire}
+                {nonConfirme ? (sejour.statut === 'ANNULE' ? 'Réservation annulée' : 'Réservation en attente') : sejour.nomGroupe || sejour.nomLocataire}
                 {sejour.objetSejour && <> — {sejour.objetSejour}</>}
               </div>
             </button>
-            <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
-              ☑️ Checklist
-            </button>
+            {!nonConfirme && (
+              <>
+                <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
+                  ☑️ Checklist
+                </button>
+                <BonGardien sejourId={sejour.id} />
+              </>
+            )}
             </div>
           )
         })}

@@ -16,6 +16,7 @@ import type {
   CreatePaiementRequest,
   PromouvoirLigneRequest,
   Checklist,
+  Reservation,
   ChecklistsSejour,
   TypeChecklistItem,
 } from '../types'
@@ -515,4 +516,33 @@ export const checklistApi = {
   supprimerItem: (id: string, force: boolean) =>
     request<void>('DELETE', `/admin/checklists/items/${id}${force ? '?force=1' : ''}`),
   ordonnerItems: (ids: string[]) => request<void>('PUT', '/admin/checklists/items/ordre', { ids: ids.map(Number) }),
+}
+
+// ── API Réservation ───────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapReservation(r: any): Reservation {
+  return {
+    acompteDefaut: Number(r.acompte_defaut),
+    acompte:       Number(r.acompte),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    bons: (r.bons ?? []).map((b: any) => ({
+      numero:         b.numero,
+      dateGeneration: b.date_generation,
+      montantAcompte: Number(b.montant_acompte),
+      valide:         Boolean(b.valide),
+      pdfUrl:         b.pdf_url,
+    })),
+  }
+}
+
+export const reservationApi = {
+  get: async (sejourId: string) =>
+    mapReservation(await request<unknown>('GET', `/sejours/${sejourId}/bons`)),
+
+  /** @param acompte montant choisi ; absent = montant retenu ou proposé */
+  generer: async (sejourId: string, acompte?: number) =>
+    mapReservation(await request<unknown>('POST', `/sejours/${sejourId}/bons`, { montant_acompte: acompte })),
+
+  confirmer: (sejourId: string) => request<void>('POST', `/sejours/${sejourId}/confirmer`),
 }

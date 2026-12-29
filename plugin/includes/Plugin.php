@@ -7,6 +7,7 @@ namespace Locagest;
 use Locagest\Api\AdminController;
 use Locagest\Api\Auth;
 use Locagest\Api\AuthController;
+use Locagest\Api\BonReservationController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
@@ -19,6 +20,10 @@ use Locagest\Db\Migration204;
 use Locagest\Db\Migration205;
 use Locagest\Db\Migration206;
 use Locagest\Db\Migration207;
+use Locagest\Db\Migration208;
+use Locagest\Repository\BonReservationRepository;
+use Locagest\Service\BonPdfService;
+use Locagest\Service\BonReservationService;
 use Locagest\Repository\ChecklistRepository;
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\ConfigSiteRepository;
@@ -43,7 +48,7 @@ use Locagest\Service\SupplementService;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.6.0';
+    private const DB_VERSION        = '1.7.1';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;
@@ -86,6 +91,7 @@ class Plugin {
         Migration205::run();
         Migration206::run();
         Migration207::run();
+        Migration208::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -105,6 +111,7 @@ class Plugin {
             Migration205::run();
             Migration206::run();
             Migration207::run();
+            Migration208::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -113,6 +120,16 @@ class Plugin {
         $this->build_sejour_controller()->register_routes();
         $this->build_admin_controller()->register_routes();
         ( new AuthController() )->register_routes();
+        ( new BonReservationController( new BonReservationService(
+            new BonReservationRepository(),
+            $this->sejour_svc,
+            new ConfigSiteRepository(),
+            new ConfigItemRepository(),
+            new LigneSejourRepository(),
+            $this->calcul_svc,
+            new BonPdfService(),
+            new FileService(),
+        ), $this->sejour_svc ) )->register_routes();
         ( new ChecklistController( new ChecklistService( new ChecklistRepository(), $this->sejour_svc ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
     }

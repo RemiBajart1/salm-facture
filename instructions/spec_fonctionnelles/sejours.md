@@ -10,20 +10,22 @@
 | **Trésorier** | Dashboard                                                                                                    |
 
 ### Comportement selon l'état du séjour (pour le gardien)
-
-- **Séjour à venir** : consultation des données prévisionnelles saisies par le resp. location, sans modification possible.
-- **Séjour en cours** : saisie des données réelles (voir ci-dessous).
+                                                                                  
+- **Séjour non confirmé** : Seule les dates de résa prévisionnelles sont visibles, pas les données du groupe
+- **Séjour (confirmé) à venir** : consultation des données prévisionnelles saisies par le resp. location, sans modification possible.
+- **Séjour en cours** : saisie des données réelles (voir ci-dessous).[checklist.md](checklist.md)
 - **Séjour passé** : consultation uniquement, sauf si le séjour est encore à l'état `BROUILLON` (modification possible).
 
 ---
 
 ## Nouveau séjour
 
-| Rôle | Accès |
-|---|---|
-| **Gardien** | ❌ Pas d'accès |
-| **Resp. location** | ✏️ Création |
-| **Trésorier** | ❌ Pas d'accès |
+| Rôle               | Accès                                                                                               |
+|--------------------|-----------------------------------------------------------------------------------------------------|                  
+| **Externe**        | ✏️ Initialisation par un formulaire externe (calendrier Wordpress), pas d'accès au reste de l'appli |
+| **Gardien**        | ❌ Pas d'accès                                                                                       |
+| **Resp. location** | ✏️ Création                                                                                         |
+| **Trésorier**      | ❌ Pas d'accès                                                                                       |
 
 Le resp. location crée le séjour avec :
 - Les dates (arrivée / départ prévus)
@@ -34,6 +36,39 @@ Le resp. location crée le séjour avec :
 - Peut préselectionner les suppléments
 
 Le resp. location a également possibilité de modifier toutes ces données via l'édition d'un séjour
+Un bon de réservation est édité une fois le séjour saisi.
+
+## Bon de réservation
+
+Un bon de réservation représente une demande de séjour 
+Le bon de réservation est préparé par le resp location.
+Les gardiens n'ont pas accès aux bons de réservation tant que la réservation n'est pas validée.
+
+Les bons de réservations sont numérotés automatiquement, avec date et heure de génération.
+
+Il est possible d'éditer plusieurs devis pour un même séjour, mais seul le dernier est considéré comme valide.
+
+Le bon de réservation contient a minima :
+- les dates de séjour (+heure d'arrivée/départ)
+- Les coordonnées du groupe locataire
+- Les options choisies à l'avance
+- Le montant de l'accompte à verser
+- Le tarif appliqué
+- La taxe de séjour
+- Les options pré-saisies (énergies, carte membre)
+
+Un modèle de document (modifiable facilement par un non tech) est à prévoir.
+
+### Décisions d'implémentation
+
+- Un séjour créé par le resp. location est `NON_CONFIRME`. Le resp. location le confirme (bouton), il passe à `PLANIFIE`. Les séjours existants restent confirmés.
+- Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`). Une demande annulée avant confirmation reste masquée. Le gardien ne peut pas changer le statut d'un séjour.
+- Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location.
+- Numérotation `BR-AAAA-NNN`. Chaque génération crée un nouveau PDF ; seul le dernier est valide.
+- Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour : toutes les personnes prévues avec nuitée sont considérées comme adultes (mentionné sur le bon) ; la « Présence journée » est exclue.
+- Une fois la réservation confirmée, le gardien peut ouvrir le bon valide (pas les précédents).
+- Modèle : mise en page fixe ; introduction, conditions et pied de page éditables par le trésorier (`bon_introduction`, `bon_conditions`, `bon_pied` dans la configuration du site).
+
 ---
 
 ## Facturation — séjour en cours
@@ -49,6 +84,8 @@ Le gardien saisit, pendant ou à la fin du séjour :
 - Effectifs réels par catégorie de tarif (selon les catégories configurées par le resp. location pour ce séjour)
 - Suppléments (items du catalogue ou saisies libres)
 - Encaissement du paiement (montant, mode de paiement, photo du chèque)
+
+A ce moment, un devis (ou "Bon de réservation") peut être édité. Voir [Bon de réservation](#bon-de-réservation).
 
 Pour les règles de calcul de la facture, voir [Facturation](facturation.md).
 

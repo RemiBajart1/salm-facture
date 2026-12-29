@@ -78,7 +78,16 @@ export function ConfigSite() {
                 </div>
               </td>
               <td>
-                {editingCle === entry.cle ? (
+                {editingCle === entry.cle && entry.cle.startsWith('bon_') ? (
+                  <textarea
+                    className={styles.dformInput}
+                    value={editingValeur}
+                    onChange={(e) => setEditingValeur(e.target.value)}
+                    rows={6}
+                    autoFocus
+                    aria-label={`Valeur de ${entry.cle}`}
+                  />
+                ) : editingCle === entry.cle ? (
                   <input
                     className={styles.dformInput}
                     value={editingValeur}
@@ -92,7 +101,7 @@ export function ConfigSite() {
                     aria-label={`Valeur de ${entry.cle}`}
                   />
                 ) : (
-                  entry.valeur
+                  <span style={{ whiteSpace: 'pre-wrap' }}>{entry.valeur}</span>
                 )}
               </td>
               <td>

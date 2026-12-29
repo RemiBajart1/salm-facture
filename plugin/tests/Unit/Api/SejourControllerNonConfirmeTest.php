@@ -1,0 +1,75 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Locagest\Tests\Unit\Api;
+
+use Locagest\Api\SejourController;
+use Locagest\Repository\LigneSejourRepository;
+use Locagest\Repository\SejourRepository;
+use Locagest\Service\FactureService;
+use Locagest\Service\PaiementService;
+use Locagest\Service\SejourService;
+use Locagest\Service\SupplementService;
+use Locagest\Tests\Unit\LocagestUnitTestCase;
+use Mockery;
+
+/** Règle de confidentialité : un séjour non confirmé est inaccessible hors resp. location et trésorier. */
+class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
+
+    private function controller( LigneSejourRepository $ligne_repo ): SejourController {
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
+
+        return new SejourController(
+            $sejour_repo,
+            Mockery::mock( SejourService::class ),
+            Mockery::mock( FactureService::class ),
+            Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ),
+            $ligne_repo,
+        );
+    }
+
+    private function request( string $role ): \WP_REST_Request {
+        $request = Mockery::mock( \WP_REST_Request::class );
+        $request->shouldReceive( 'get_param' )->with( '_jwt_user_roles' )->andReturn( [ $role ] );
+        $request->shouldReceive( 'get_param' )->with( 'id' )->andReturn( 1 );
+        return $request;
+    }
+
+    public function test_gardien_et_administrateur_sont_refuses(): void {
+        $ligne_repo = Mockery::mock( LigneSejourRepository::class );
+        $ligne_repo->shouldNotReceive( 'find_by_sejour' );
+
+        foreach ( [ 'locagest_gardien', 'locagest_administrateur' ] as $role ) {
+            $response = $this->controller( $ligne_repo )->get_lignes( $this->request( $role ) );
+            $this->assertSame( 403, $response->get_status() );
+        }
+    }
+
+    public function test_le_gardien_ne_change_pas_le_statut(): void {
+        $sejour_service = Mockery::mock( SejourService::class );
+        $sejour_service->shouldReceive( 'update_horaires' )->once()
+            ->with( 1, [ 'heure_depart_reel' => '10:00' ] )->andReturn( [] );
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $controller = new SejourController(
+            $sejour_repo, $sejour_service, Mockery::mock( FactureService::class ), Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+        $request = $this->request( 'locagest_gardien' );
+        $request->shouldReceive( 'get_json_params' )->andReturn( [ 'heure_depart_reel' => '10:00', 'statut' => 'ANNULE' ] );
+
+        $this->assertSame( 200, $controller->patch_horaires( $request )->get_status() );
+    }
+
+    public function test_resp_location_a_acces(): void {
+        $ligne_repo = Mockery::mock( LigneSejourRepository::class );
+        $ligne_repo->shouldReceive( 'find_by_sejour' )->once()->andReturn( [] );
+
+        $response = $this->controller( $ligne_repo )->get_lignes( $this->request( 'locagest_resp_location' ) );
+
+        $this->assertSame( 200, $response->get_status() );
+    }
+}

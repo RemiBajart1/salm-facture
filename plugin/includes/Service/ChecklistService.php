@@ -134,7 +134,7 @@ class ChecklistService {
 
     private function est_en_cours( array $sejour ): bool {
         $today = current_time( 'Y-m-d' );
-        return $sejour['statut'] !== 'ANNULE' && $sejour['date_debut'] <= $today && $sejour['date_fin'] >= $today;
+        return ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ) && $sejour['date_debut'] <= $today && $sejour['date_fin'] >= $today;
     }
 
     private function confirmer_suppression( int $nb_saisies, bool $force ): void {

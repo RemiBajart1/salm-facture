@@ -152,6 +152,72 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_sejour( 1, [ 'tarif_forfait_categorie_id' => 2 ] );
     }
 
+    public function test_masquer_non_confirme_ne_garde_que_les_dates(): void {
+        $sejour = [ 'id' => 1, 'statut' => 'NON_CONFIRME', 'date_debut' => '2025-07-11', 'locataire_nom_snapshot' => 'Dupont', 'categories' => [ [] ] ];
+
+        $masque = $this->service->masquer_non_confirme( $sejour );
+
+        $this->assertSame( '2025-07-11', $masque['date_debut'] );
+        $this->assertArrayNotHasKey( 'locataire_nom_snapshot', $masque );
+        $this->assertSame( [], $masque['categories'] );
+    }
+
+    public function test_confirmer_passe_le_sejour_en_planifie(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'statut' => 'PLANIFIE' ] );
+
+        $this->service->confirmer( 1 );
+    }
+
+    public function test_update_personnes_refuse_la_categorie_d_un_autre_sejour(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'EN_COURS' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => 10 ] ] );
+        $this->categorie_repo->shouldNotReceive( 'update_nb_reelles' );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->update_personnes( 1, [ 'nb_adultes' => 5, 'categories' => [ [ 'id' => 99, 'nb_reelles' => 3 ] ] ] );
+    }
+
+    public function test_update_horaires_ne_peut_pas_deconfirmer(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->update_horaires( 1, [ 'statut' => 'NON_CONFIRME' ] );
+    }
+
+    public function test_une_reservation_non_confirmee_peut_etre_annulee(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'statut' => 'ANNULE', 'annule_non_confirme' => 1 ] );
+
+        $this->service->update_horaires( 1, [ 'statut' => 'ANNULE' ] );
+    }
+
+    public function test_un_horaire_efface_est_enregistre_a_null(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'heure_arrivee_prevue' => null ] );
+
+        $this->service->update_sejour( 1, [ 'heure_arrivee_prevue' => '' ] );
+    }
+
+    public function test_annulee_sans_confirmation_reste_masquee(): void {
+        $sejour = [ 'id' => 1, 'statut' => 'ANNULE', 'annule_non_confirme' => '1', 'locataire_nom_snapshot' => 'Dupont' ];
+
+        $this->assertArrayNotHasKey( 'locataire_nom_snapshot', $this->service->masquer_non_confirme( $sejour ) );
+    }
+
+    public function test_une_demande_annulee_ne_revient_pas_sans_confirmation(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'ANNULE', 'annule_non_confirme' => '1' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( \Locagest\Utils\Exceptions\InvalidInputException::class );
+        $this->service->update_horaires( 1, [ 'statut' => 'PLANIFIE' ] );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {
@@ -198,7 +264,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( $sejour );
         $this->sejour_repo->shouldReceive( 'update' )->with( 1, [ 'nb_adultes' => 22 ] )->once();
         $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 10, 25 )->once();
-        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => 10 ] ] );
 
         $this->service->update_personnes( 1, [
             'nb_adultes' => 22,

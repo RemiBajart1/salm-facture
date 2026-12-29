@@ -168,6 +168,8 @@ const mockChecklists = [
   ] },
 ]
 
+const mockBons: { numero: string; date_generation: string; montant_acompte: number; valide: boolean; pdf_url: string }[] = []
+
 const mockTarifs = [
   { id: 1, nom: "Membre de l'union", prix_nuit: 14.0, description: 'Tarif standard UCJG', actif: true, ordre: 1 },
   { id: 2, nom: 'Groupe de jeunes',  prix_nuit: 12.0, description: 'Groupes <25 ans',     actif: true, ordre: 2 },
@@ -221,6 +223,26 @@ export const handlers = [
   }),
 
   /* Séjour courant */
+  // Réservation
+  http.get(`${BASE}/sejours/:id/bons`, () => HttpResponse.json({ acompte_defaut: 720, acompte: 720, bons: mockBons })),
+  http.post(`${BASE}/sejours/:id/bons`, async ({ request }) => {
+    const { montant_acompte } = await request.json() as { montant_acompte?: number }
+    mockBons.forEach((b) => { b.valide = false })
+    mockBons.unshift({
+      numero: `BR-2026-${String(mockBons.length + 1).padStart(3, '0')}`,
+      date_generation: new Date().toISOString(),
+      montant_acompte: montant_acompte ?? 720,
+      valide: true,
+      pdf_url: '#',
+    })
+    return HttpResponse.json({ acompte_defaut: 720, acompte: mockBons[0]!.montant_acompte, bons: mockBons }, { status: 201 })
+  }),
+  http.post(`${BASE}/sejours/:id/confirmer`, ({ params }) => {
+    const sejour = mockSejours.find((s) => String(s.id) === params.id)
+    if (sejour) sejour.statut = 'PLANIFIE'
+    return HttpResponse.json(sejour)
+  }),
+
   // Checklists
   http.get(`${BASE}/sejours/:id/checklists`, ({ params }) => HttpResponse.json({
     modifiable: params.id === '1',
