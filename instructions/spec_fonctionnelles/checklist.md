@@ -1,9 +1,9 @@
-# Module — Checklist *(TODO)*
+# Module — Checklist
 
 | Rôle               | Accès                                                        |
 |--------------------|--------------------------------------------------------------|
 | **Gardien**        | ✏️ Saisie — cocher/remplir les items pour un séjour          |
-  |**Gardien**| 👁 Voir les checklists associées aux séjours passés|
+| **Gardien**        | 👁️ Voir les checklists des séjours passés                   |
 | **Administrateur** | ✏️ Gestion des listes (ajout/modification/ordre/suppression) |
 
 ## Description
@@ -11,21 +11,21 @@
 Checklists d'ouverture et de fermeture de la maison, en lien avec un séjour.
 Plusieurs checklists sont possibles (ex : ouverture de la maison, arrivée du groupe, départ du groupe, fermeture), chacune avec ses propres items.
 
-## Gestion des listes (administrateur) 
+## Gestion des listes (administrateur)
 
 L'administrateur peut :
 - Créer/modifier/supprimer des checklists et leurs items
 - Réordonner les groupes et items dans chaque groupe
 
 > ⚠️ Pas de notion de snapshot les modifications affectent les séjours passés, en cours et à venir.
-> Alerte si suppression d'un item contenant des données pour un ou plusieurs séjours. 
+> Alerte si suppression d'un item contenant des données pour un ou plusieurs séjours.
 > Une nouvelle checklist n'est pas affectée aux séjours passés, mais est automatiquement associée aux séjours à venir et en cours.
 
 ## Saisie par le gardien
 
 Le gardien coche/remplit les items pour le séjour en cours.
 
-## Données par défaut 
+## Données par défaut
 Ces items sont à préconfigurer lors de la création de la feature (mock + db initiale) :
 
 **Ouverture de la maison**
@@ -45,7 +45,7 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 
 **Pendant le séjour**
 - Si déclenchement de l'alarme, vérifier l'évacuation du bâtiment
-- Si appel aux pompiers, ouvrir portail arrière 
+- Si appel aux pompiers, ouvrir portail arrière
 
 **Au départ du groupe**
 - Demander si tout s'est bien passé
@@ -55,9 +55,16 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 **Fermeture de la maison**
 - Fermeture de tous les volets
 - Portes de toutes les chambres ouvertes
-- Sortir les poubelles 
+- Sortir les poubelles
 - Nombre de poubelles sorties
 - Vérifier les lumières éteintes
 - Vérifier portail arrière fermé
 - Fermeture portail avant
 
+## Décisions d'implémentation
+
+- Trois types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`).
+- Saisie réservée au rôle gardien, uniquement entre la date d'arrivée et la date de départ (séjour non annulé). En dehors : lecture seule.
+- Une liste créée après la date de fin d'un séjour ne lui est pas associée. Les items ajoutés à une liste existante sont visibles partout.
+- Supprimer une liste ou un item qui contient des saisies demande une confirmation, puis efface les saisies.
+- Le type d'un item ne peut plus changer dès qu'il contient des saisies.

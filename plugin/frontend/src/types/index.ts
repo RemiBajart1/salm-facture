@@ -248,3 +248,26 @@ export interface CalculHebergementResult {
     forfait: boolean
   }[]
 }
+
+/* ── Checklists ── */
+
+export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE'
+
+export interface ChecklistItem {
+  id: string
+  libelle: string
+  type: TypeChecklistItem
+  valeur: string
+  nbSaisies: number
+}
+
+export interface Checklist {
+  id: string
+  nom: string
+  items: ChecklistItem[]
+}
+
+export interface ChecklistsSejour {
+  modifiable: boolean
+  checklists: Checklist[]
+}

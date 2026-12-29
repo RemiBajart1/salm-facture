@@ -64,3 +64,15 @@ SES_FROM=noreply@ucjgsalm.org
 | Code | Situation |
 |---|---|
 | `409 CONFLICT` | Tentative de recalcul d'une facture `EMISE` ou `PAYEE` |
+
+## Checklists
+
+| Méthode | Route | Rôle | Description |
+|---|---|---|---|
+| GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` indique si le séjour est en cours |
+| PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` hors séjour en cours |
+| GET / POST | `/admin/checklists` | administrateur | Lister / créer une liste `{nom}` |
+| PUT / DELETE | `/admin/checklists/{id}` | administrateur | Renommer / supprimer (`409` si saisies, sauf `?force=1`) |
+| POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE` ou `TEXTE` |
+| PUT / DELETE | `/admin/checklists/items/{id}` | administrateur | Modifier / supprimer (même confirmation) |
+| PUT | `/admin/checklists/ordre`, `/admin/checklists/items/ordre` | administrateur | `{ids}` dans le nouvel ordre |

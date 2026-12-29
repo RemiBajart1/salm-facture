@@ -7,6 +7,7 @@ namespace Locagest;
 use Locagest\Api\AdminController;
 use Locagest\Api\Auth;
 use Locagest\Api\AuthController;
+use Locagest\Api\ChecklistController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
 use Locagest\Db\Migration100;
@@ -17,6 +18,8 @@ use Locagest\Db\Migration203;
 use Locagest\Db\Migration204;
 use Locagest\Db\Migration205;
 use Locagest\Db\Migration206;
+use Locagest\Db\Migration207;
+use Locagest\Repository\ChecklistRepository;
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\ConfigSiteRepository;
 use Locagest\Repository\FactureRepository;
@@ -26,6 +29,7 @@ use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\SejourCategorieRepository;
 use Locagest\Repository\SejourRepository;
 use Locagest\Repository\TarifPersonneRepository;
+use Locagest\Service\ChecklistService;
 use Locagest\Service\ConfigItemService;
 use Locagest\Service\EmailService;
 use Locagest\Service\FactureCalculService;
@@ -39,7 +43,7 @@ use Locagest\Service\SupplementService;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.5.0';
+    private const DB_VERSION        = '1.6.0';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;
@@ -81,6 +85,7 @@ class Plugin {
         Migration204::run();
         Migration205::run();
         Migration206::run();
+        Migration207::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -99,6 +104,7 @@ class Plugin {
             Migration204::run();
             Migration205::run();
             Migration206::run();
+            Migration207::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -107,6 +113,7 @@ class Plugin {
         $this->build_sejour_controller()->register_routes();
         $this->build_admin_controller()->register_routes();
         ( new AuthController() )->register_routes();
+        ( new ChecklistController( new ChecklistService( new ChecklistRepository(), $this->sejour_svc ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
     }
 

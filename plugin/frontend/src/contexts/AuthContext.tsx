@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 
-export type UserRole = 'gardien' | 'resp_location' | 'tresorier'
+export type UserRole = 'gardien' | 'resp_location' | 'tresorier' | 'administrateur'
 
 export interface AuthUser {
   username: string
@@ -24,6 +24,7 @@ function roleFromWP(wpRole: string): UserRole {
     locagest_gardien:       'gardien',
     locagest_resp_location: 'resp_location',
     locagest_tresorier:     'tresorier',
+    locagest_administrateur: 'administrateur',
   }
   return map[wpRole] ?? 'gardien'
 }

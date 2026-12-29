@@ -16,17 +16,17 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 
 #### Matrice rôle / fonctionnalité
 
-| Fonctionnalité | Gardien | Resp. location | Trésorier | Administrateur |
-|---|---|---|---|---|
-| **Facturation — séjour en cours** | ✏️ Saisie (effectifs réels, suppléments, paiement) | 👁️ Lecture | 👁️ Lecture | ❌ |
-| **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification | 📊 Dashboard | ❌ |
-| **Nouveau séjour** | ❌ | ✏️ Création | ❌ | ❌ |
-| **Configuration** (tarifs hébergement, config globale) | ❌ | ❌ | ✏️ Écriture complète | ❌ |
-| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
-| **Checklist** *(TODO)* | 👁️ Séjours passés · ✏️ Saisie séjour en cours | ❌ | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
-| **Compte-rendu de séjour** *(TODO)* | 👁️ Séjours passés · ✏️ Saisie séjour en cours | 👁️ Lecture | ❌ | ❌ |
-| **Travaux** *(TODO)* | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌ | ❌ | ❌ |
-| **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète | ❌ | ❌ |
+| Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |
+|---|---|-----------------------------------------|---|---|
+| **Facturation — séjour en cours** | ✏️ Saisie (effectifs réels, suppléments, paiement) | 👁️ Lecture                             | 👁️ Lecture | ❌ |
+| **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification      | 📊 Dashboard | ❌ |
+| **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
+| **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
+| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
+| **Checklist** | 👁️ Séjours passés · ✏️ Saisie séjour en cours | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
+| **Compte-rendu de séjour** *(TODO)* | 👁️ Séjours passés · ✏️ Saisie séjour en cours | 👁️ Lecture                             | ❌ | ❌ |
+| **Travaux** *(TODO)* | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
+| **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |
 
 > **Légende :** ✏️ Lecture + écriture · 👁️ Lecture seule · ❌ Pas d'accès
 

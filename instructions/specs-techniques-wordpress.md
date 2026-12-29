@@ -38,6 +38,9 @@ locagest_ligne_sejour         Lignes de facture (HEBERGEMENT, ENERGIE, TAXE, SUP
 locagest_facture              Facture générée (1 par séjour)
 locagest_paiement             Paiements encaissés (N par séjour)
 locagest_facture_sequence     Numérotation FAC-YYYY-NNN atomique par année
+locagest_checklist            Listes de contrôle (gérées par l'Administrateur)
+locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE)
+locagest_checklist_saisie     Valeurs saisies par séjour et par item (sans snapshot)
 ```
 
 ### Règle d'or — snapshots

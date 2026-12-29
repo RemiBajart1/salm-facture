@@ -1,0 +1,119 @@
+import { useEffect, useRef, useState } from 'react'
+import styles from './Gardien.module.css'
+import { LoadingSpinner } from '../common/LoadingSpinner'
+import { ErrorBanner } from '../common/ErrorBanner'
+import { checklistApi } from '../../services/api'
+import type { ChecklistItem, ChecklistsSejour } from '../../types'
+
+export function Checklist({ sejourId }: { sejourId: string }) {
+  const [data, setData]   = useState<ChecklistsSejour | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [erreurs, setErreurs] = useState<Record<string, string>>({})
+  /** Dernières valeurs connues du serveur : on n'écrit que ce que le gardien a réellement changé. */
+  const enregistrees = useRef<Record<string, string>>({})
+
+  useEffect(() => {
+    checklistApi.getBySejour(sejourId)
+      .then((recu) => {
+        recu.checklists.flatMap((c) => c.items).forEach((i) => { enregistrees.current[i.id] = i.valeur })
+        setData(recu)
+      })
+      .catch(() => setError('Impossible de charger la checklist.'))
+  }, [sejourId])
+
+  if (!data) return error ? <ErrorBanner message={error} /> : <LoadingSpinner message="Chargement de la checklist..." />
+
+  const setValeur = (itemId: string, valeur: string) =>
+    setData((prev) => prev && {
+      ...prev,
+      checklists: prev.checklists.map((c) => ({
+        ...c,
+        items: c.items.map((i) => (i.id === itemId ? { ...i, valeur } : i)),
+      })),
+    })
+
+  const enregistrer = async (item: ChecklistItem, saisie: string) => {
+    const valeur = saisie.trim()
+    const precedente = enregistrees.current[item.id] ?? ''
+    if (valeur === precedente) return
+
+    let message = ''
+    if (item.type === 'NOMBRE' && Number.isNaN(Number(valeur.replace(',', '.')))) {
+      message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
+    } else {
+      enregistrees.current[item.id] = valeur
+      try {
+        await checklistApi.saisir(sejourId, item.id, valeur)
+      } catch {
+        enregistrees.current[item.id] = precedente
+        // Une case revient à son état réel ; un texte saisi est gardé pour pouvoir réessayer.
+        if (item.type === 'CASE') setValeur(item.id, precedente)
+        message = "Non enregistré, veuillez réessayer."
+      }
+    }
+    setErreurs((prev) => ({ ...prev, [item.id]: message }))
+  }
+
+  const erreur = (itemId: string) =>
+    erreurs[itemId] && <div role="alert" className={styles.warnBox}>{erreurs[itemId]}</div>
+
+  const champ = (item: ChecklistItem) => (
+    <input
+      id={`item-${item.id}`}
+      className={styles.formInput}
+      type="text"
+      inputMode={item.type === 'NOMBRE' ? 'decimal' : 'text'}
+      maxLength={500}
+      value={item.valeur}
+      disabled={!data.modifiable}
+      onChange={(e) => setValeur(item.id, e.target.value)}
+      onBlur={(e) => enregistrer(item, e.target.value)}
+    />
+  )
+
+  return (
+    <div className={styles.scrollArea}>
+      {!data.modifiable && (
+        <div className={styles.infoBox}>Lecture seule : la checklist se remplit pendant le séjour.</div>
+      )}
+      {error && <ErrorBanner message={error} />}
+      {data.checklists.length === 0 && (
+        <div className={styles.emptyState}><p>Aucune checklist pour ce séjour.</p></div>
+      )}
+      {data.checklists.map((liste) => (
+        <div key={liste.id} className={styles.card}>
+          <div className={styles.cardTitle}>
+            {liste.nom} ({liste.items.filter((i) => i.valeur !== '').length}/{liste.items.length})
+          </div>
+          {liste.items.map((item) =>
+            item.type === 'CASE' ? (
+              <div key={item.id}>
+              <label style={{ display: 'flex', gap: 12, padding: '10px 0', alignItems: 'center' }}>
+                <input
+                  type="checkbox"
+                  style={{ width: 24, height: 24, flexShrink: 0 }}
+                  checked={item.valeur === '1'}
+                  disabled={!data.modifiable}
+                  onChange={(e) => {
+                    const valeur = e.target.checked ? '1' : ''
+                    setValeur(item.id, valeur)
+                    void enregistrer(item, valeur)
+                  }}
+                />
+                <span>{item.libelle}</span>
+              </label>
+              {erreur(item.id)}
+              </div>
+            ) : (
+              <div key={item.id} className={styles.formGroup}>
+                <label className={styles.formLabel} htmlFor={`item-${item.id}`}>{item.libelle}</label>
+                {champ(item)}
+                {erreur(item.id)}
+              </div>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
