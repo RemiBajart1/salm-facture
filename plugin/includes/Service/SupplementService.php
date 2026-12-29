@@ -41,6 +41,20 @@ class SupplementService {
         return $this->ajouter_libre( $sejour_id, $data );
     }
 
+    /** Retire un supplément (catalogue ou libre) saisi sur ce séjour. */
+    public function retirer( int $sejour_id, int $ligne_id ): void {
+        $this->check_facture_not_locked( $sejour_id );
+        $ligne = $this->ligne_repo->find_by_id( $ligne_id );
+        if ( ! $ligne || (int) $ligne['sejour_id'] !== $sejour_id || ! in_array( $ligne['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true ) ) {
+            throw new NotFoundException( "Supplément #$ligne_id introuvable sur ce séjour." );
+        }
+        $item = ! empty( $ligne['config_item_id'] ) ? $this->item_repo->find_by_id( (int) $ligne['config_item_id'] ) : null;
+        if ( ! empty( $item['obligatoire'] ) ) {
+            throw new InvalidInputException( 'Un item obligatoire ne peut pas être retiré (indiquer « déjà membre »).' );
+        }
+        $this->ligne_repo->delete( $ligne_id );
+    }
+
     private function ajouter_catalogue( int $sejour_id, array $data ): array {
         if ( empty( $data['config_item_id'] ) ) {
             throw new InvalidInputException( 'config_item_id requis pour un supplément catalogue.' );

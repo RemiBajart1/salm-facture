@@ -4,8 +4,9 @@ import { TarifsPersonne } from '../components/tresorier/TarifsPersonne'
 import { ItemsSupplements } from '../components/tresorier/ItemsSupplements'
 import { ConfigSite } from '../components/tresorier/ConfigSite'
 import { Dashboard } from '../components/tresorier/Dashboard'
+import { SejoursFactures } from '../components/responsable/SejoursFactures'
 
-type TresorierTab = 'tarifs' | 'items' | 'config' | 'dashboard'
+type TresorierTab = 'tarifs' | 'items' | 'config' | 'dashboard' | 'sejours'
 
 /** Layout trésorier */
 export function TresorierPage() {
@@ -43,12 +44,20 @@ export function TresorierPage() {
           >
             📊 Tableau de bord
           </button>
+          <button
+            type="button"
+            className={`${styles.dtab} ${tab === 'sejours' ? styles.dtabActive : ''}`}
+            onClick={() => setTab('sejours')}
+          >
+            🗂️ Séjours &amp; factures
+          </button>
         </div>
 
         {tab === 'tarifs'    && <TarifsPersonne />}
         {tab === 'items'     && <ItemsSupplements />}
         {tab === 'config'    && <ConfigSite />}
         {tab === 'dashboard' && <Dashboard />}
+        {tab === 'sejours'   && <SejoursFactures />}
       </div>
     </div>
   )

@@ -8,6 +8,8 @@ import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
 import { BonReservationSection } from './BonReservationSection'
+import { ModifierSejour } from './ModifierSejour'
+import { CorrigerSaisie } from './CorrigerSaisie'
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -40,6 +42,7 @@ export function SejoursFactures() {
   const [editModePaiement, setEditModePaiement] = useState('')
   const [editOptions, setEditOptions] = useState('')
   const [editSaving, setEditSaving] = useState(false)
+  const [correction, setCorrection] = useState(false)
 
   useEffect(() => {
     setLoading(true)
@@ -61,6 +64,7 @@ export function SejoursFactures() {
     setActionMsg(null)
     setActionError(null)
     setEditing(false)
+    setCorrection(false)
     try {
       const [fullSejour, paiements] = await Promise.all([
         sejourApi.getById(sejour.id),
@@ -302,10 +306,15 @@ export function SejoursFactures() {
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {(detail.statut === 'PLANIFIE' || detail.statut === 'NON_CONFIRME') && !editing && (
-                  <button type="button" className={styles.tblEdit} onClick={startEdit}>
-                    ✎ Modifier
-                  </button>
+                {detail.statut !== 'ANNULE' && !editing && !detailLoading && (
+                  <ModifierSejour
+                    sejour={detail}
+                    facture={detailFacture === 'none' ? null : detailFacture}
+                    onModifier={(invalidee) => {
+                      if (invalidee) setDetailFacture(null)
+                      startEdit()
+                    }}
+                  />
                 )}
                 <button type="button" className={modal.closeBtn} onClick={() => setDetail(null)}>✕</button>
               </div>
@@ -487,20 +496,35 @@ export function SejoursFactures() {
                   ))}
                 </div>
 
-                <BonReservationSection
-                  sejour={detail}
-                  onConfirme={() => {
-                    const confirme = { ...detail, statut: 'PLANIFIE' as const }
-                    setDetail(confirme)
-                    setSejours((prev) => prev.map((s) => (s.id === confirme.id ? { ...s, ...confirme } : s)))
-                  }}
-                />
+                {!isTresorier && (
+                  <BonReservationSection
+                    sejour={detail}
+                    onConfirme={() => {
+                      const confirme = { ...detail, statut: 'PLANIFIE' as const }
+                      setDetail(confirme)
+                      setSejours((prev) => prev.map((s) => (s.id === confirme.id ? { ...s, ...confirme } : s)))
+                    }}
+                  />
+                )}
 
                 {/* Facture */}
                 <div className={modal.section}>
                   <div className={modal.sectionTitle}>Facture</div>
+                  {detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
+                    <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
+                      Corriger effectifs et suppléments
+                    </button>
+                  )}
                   {detailFacture === null && (
-                    <div className={modal.emptyNote}>Pas encore générée</div>
+                    <div className={modal.emptyNote}>
+                      Pas de facture en cours{' '}
+                      {detail.statut !== 'NON_CONFIRME' && detail.statut !== 'ANNULE' && !editing
+                        && detail.dateArrivee <= new Date().toISOString().slice(0, 10) && (
+                        <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
+                          Corriger effectifs et suppléments
+                        </button>
+                      )}
+                    </div>
                   )}
                   {detailFacture && detailFacture !== 'none' && (
                     <div className={modal.factureCard}>
@@ -550,6 +574,12 @@ export function SejoursFactures() {
                     </div>
                   )}
                 </div>
+
+                {correction && (
+                  <div className={modal.section}>
+                    <CorrigerSaisie sejourId={detail.id} onClose={() => openDetail(detail)} />
+                  </div>
+                )}
 
                 {/* Paiements */}
                 {detailPaiements.length > 0 && (

@@ -84,3 +84,10 @@ SES_FROM=noreply@ucjgsalm.org
 | POST | `/sejours/{id}/confirmer` | resp. location | `NON_CONFIRME` → `PLANIFIE`, sinon `409` |
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé) |
+
+## Réouverture d'un séjour
+
+`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.
+La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : tout séjour ; gardien : séjour en cours).
+`DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
+`GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.

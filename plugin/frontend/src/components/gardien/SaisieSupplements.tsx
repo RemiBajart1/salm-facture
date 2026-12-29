@@ -3,7 +3,7 @@ import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { adminApi, sejourApi } from '../../services/api'
-import type { ConfigItem } from '../../types'
+import type { ConfigItem, LigneSejour } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 import { formatEuros } from '../../utils/calcul'
@@ -31,6 +31,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     { description: '', montant: '' },
   ])
   const [saving, setSaving] = useState(false)
+  const [saisies, setSaisies] = useState<LigneSejour[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
 
@@ -62,6 +63,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
             }
           })
         setQuantites(initial)
+        setSaisies(existingLignes.filter((l) => l.typeLigne === 'LIBRE' || !!l.configItemId))
 
         // Détecter l'état "déjà membre" depuis les lignes existantes
         const dejaM = new Set<string>()
@@ -97,6 +99,9 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     ADHESION:     'Adhésion',
   }
 
+  // Lignes sans bouton de quantité : saisies libres et articles désactivés depuis
+  const horsCatalogue = saisies.filter((l) => l.typeLigne === 'LIBRE' || !items.some((i) => i.id === l.configItemId))
+
   const handleQuantite = (itemId: string, delta: number) => {
     setQuantites((prev) => ({
       ...prev,
@@ -123,12 +128,32 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     )
   }
 
+  const retirerLibre = async (ligneId: string) => {
+    if (!sejour) return
+    try {
+      await sejourApi.removeSupplement(sejour.id, ligneId)
+      setSaisies((prev) => prev.filter((l) => l.id !== ligneId))
+    } catch (err) {
+      console.error('Erreur retrait supplément:', err)
+      setSaveError("La ligne n'a pas pu être retirée.")
+    }
+  }
+
   const handleSubmit = async () => {
     if (!sejour) return
     setSaving(true)
     setSaveError(null)
     try {
       const promises: Promise<unknown>[] = []
+
+      // Suppléments catalogue remis à zéro : la ligne existante est retirée
+      saisies
+        .filter((l) => regularItems.some((i) => i.id === l.configItemId) && (quantites[l.configItemId!] ?? 0) === 0)
+        .forEach((l) => promises.push(
+          // Oubliée dès son retrait : un nouvel essai ne doit pas la redemander
+          sejourApi.removeSupplement(sejour.id, l.id)
+            .then(() => setSaisies((prev) => prev.filter((s) => s.id !== l.id))),
+        ))
 
       // Suppléments catalogue (qty > 0 uniquement)
       regularItems
@@ -196,6 +221,19 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     <>
       <div className={styles.scrollArea}>
         {saveError && <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />}
+
+        {horsCatalogue.length > 0 && (
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Saisies libres et articles retirés du catalogue</div>
+            {horsCatalogue.map((l) => (
+              <div key={l.id} className={styles.recapLine}>
+                <span className={styles.recapLbl}>{l.designation}</span>
+                <span className={styles.recapVal}>{formatEuros(l.montant)}</span>
+                <button type="button" aria-label={`Retirer ${l.designation}`} onClick={() => retirerLibre(l.id)}>✕</button>
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Items obligatoires (adhésion) */}
         {adhesionItems.length > 0 && (

@@ -65,11 +65,15 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
     }
 
     public function test_resp_location_a_acces(): void {
-        $ligne_repo = Mockery::mock( LigneSejourRepository::class );
-        $ligne_repo->shouldReceive( 'find_by_sejour' )->once()->andReturn( [] );
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
+        $facture_service = Mockery::mock( FactureService::class );
+        $facture_service->shouldReceive( 'lignes' )->once()->with( 1 )->andReturn( [] );
+        $controller = new SejourController(
+            $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
 
-        $response = $this->controller( $ligne_repo )->get_lignes( $this->request( 'locagest_resp_location' ) );
-
-        $this->assertSame( 200, $response->get_status() );
+        $this->assertSame( 200, $controller->get_lignes( $this->request( 'locagest_resp_location' ) )->get_status() );
     }
 }
