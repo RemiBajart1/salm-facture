@@ -96,7 +96,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
           <span>🔒</span>
           <span>
             La facture a été émise — la saisie des personnes est verrouillée.
-            Pour modifier, invalidez la facture depuis le récapitulatif.
+            Pour modifier, annulez la facture depuis le récapitulatif.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

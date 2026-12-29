@@ -84,7 +84,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
               type="button"
               className={cardClass}
               onClick={() => onSelectSejour(sejour.id)}
-              disabled={nonConfirme}
+              disabled={nonConfirme || sejour.statut === 'ANNULE'}
             >
               <div className={styles.sejourListHeader}>
                 <div className={styles.sejourListDates}>
@@ -94,7 +94,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                   </span>
                 </div>
                 <span className={styles.sejourListBadge} data-statut={sejour.statut}>
-                  {isCurrent(sejour) && '● '}{statutLabel[sejour.statut] ?? sejour.statut}
+                  {isCurrent(sejour) && '● '}{sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>

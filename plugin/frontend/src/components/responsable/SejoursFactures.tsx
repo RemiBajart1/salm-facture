@@ -10,6 +10,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
+import { AnnulerSejour } from './AnnulerSejour'
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -71,6 +72,7 @@ export function SejoursFactures() {
         sejourApi.getPaiements(sejour.id),
       ])
       setDetail(fullSejour)
+      setSejours((prev) => prev.map((s) => (s.id === fullSejour.id ? { ...s, ...fullSejour } : s)))
       setDetailPaiements(paiements)
     } catch { /* paiements absents acceptables */ }
     try {
@@ -266,7 +268,7 @@ export function SejoursFactures() {
                         color: statutColor[sejour.statut],
                       }}
                     >
-                      {statutLabel[sejour.statut] ?? sejour.statut}
+                      {sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
                     </span>
                   </td>
                   <td style={{ display: 'flex', gap: 6 }}>
@@ -277,7 +279,7 @@ export function SejoursFactures() {
                     >
                       📄 Voir
                     </button>
-                    {sejour.statut === 'TERMINE' && (
+                    {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !sejour.annuleNonConfirme && !sejour.factureAnnulee)) && (
                       <button
                         type="button"
                         className={styles.tblEdit}
@@ -311,7 +313,12 @@ export function SejoursFactures() {
                     sejour={detail}
                     facture={detailFacture === 'none' ? null : detailFacture}
                     onModifier={(invalidee) => {
-                      if (invalidee) setDetailFacture(null)
+                      if (invalidee && detailFacture !== 'none') {
+                        const corrige = { ...detail, factureAnnulee: detailFacture?.numero }
+                        setDetail(corrige)
+                        setSejours((prev) => prev.map((s) => (s.id === corrige.id ? { ...s, ...corrige } : s)))
+                        setDetailFacture(null)
+                      }
                       startEdit()
                     }}
                   />
@@ -510,14 +517,16 @@ export function SejoursFactures() {
                 {/* Facture */}
                 <div className={modal.section}>
                   <div className={modal.sectionTitle}>Facture</div>
-                  {detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
+                  {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
                     <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
                       Corriger effectifs et suppléments
                     </button>
                   )}
                   {detailFacture === null && (
                     <div className={modal.emptyNote}>
-                      Pas de facture en cours{' '}
+                      {detail.factureAnnulee
+                        ? `En correction : la facture ${detail.factureAnnulee} est annulée`
+                        : 'Pas de facture en cours'}{' '}
                       {detail.statut !== 'NON_CONFIRME' && detail.statut !== 'ANNULE' && !editing
                         && detail.dateArrivee <= new Date().toISOString().slice(0, 10) && (
                         <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
@@ -574,6 +583,16 @@ export function SejoursFactures() {
                     </div>
                   )}
                 </div>
+
+                {!detailLoading && !editing && (
+                  <div className={modal.section}>
+                    <AnnulerSejour
+                      sejour={detail}
+                      facture={detailFacture === 'none' ? null : detailFacture}
+                      onChange={() => openDetail(detail)}
+                    />
+                  </div>
+                )}
 
                 {correction && (
                   <div className={modal.section}>

@@ -36,10 +36,9 @@ class FactureService {
         $sejour     = $this->sejour_service->get_detail( $sejour_id );
         $config     = $this->config_repo->get_all();
 
-        // Vérification immuabilité
-        $existing = $this->facture_repo->find_by_sejour( $sejour_id );
-        if ( $existing && in_array( $existing['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
-            throw new ImmuabiliteFactureException( $existing['numero'] );
+        $existing = $this->facture_modifiable( $sejour_id );
+        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+            throw new InvalidInputException( "Séjour annulé : seule la facture d'annulation peut être établie." );
         }
 
         [
@@ -49,8 +48,6 @@ class FactureService {
             'taxe_enfants' => $ligne_taxe_enfants,
         ] = $this->calculer_lignes( $sejour, $config );
 
-        // Supprimer les lignes calculées existantes et les recréer
-        $this->ligne_repo->delete_calculated_lines( $sejour_id );
         $lignes_calculees = [
             [ 'type' => 'HEBERGEMENT', 'data' => $ligne_heberg ],
             [ 'type' => 'ENERGIE',     'data' => $ligne_energie ],
@@ -60,7 +57,85 @@ class FactureService {
         if ( $ligne_taxe_enfants['prix_total'] > 0 || (int) ( $sejour['nb_enfants'] ?? 0 ) > 0 ) {
             $lignes_calculees[] = [ 'type' => 'TAXE', 'data' => $ligne_taxe_enfants ];
         }
-        foreach ( $lignes_calculees as $i => $entry ) {
+        $this->enregistrer_lignes( $sejour_id, $lignes_calculees );
+
+        // Montant suppléments (lignes déjà en base)
+        $all_lignes       = $this->ligne_repo->find_by_sejour( $sejour_id );
+        $montant_suppl    = 0.0;
+        foreach ( $all_lignes as $l ) {
+            if ( in_array( $l['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true ) ) {
+                $montant_suppl += (float) $l['prix_total'];
+            }
+        }
+
+        return $this->emettre( $sejour, $config, $existing, [
+            'montant_hebergement'  => $ligne_heberg['prix_total'],
+            'montant_energie'      => $ligne_energie['prix_total'],
+            'montant_taxe'         => $ligne_taxe['prix_total'],
+            'montant_taxe_enfants' => $ligne_taxe_enfants['prix_total'],
+            'montant_supplements'  => $montant_suppl,
+        ], $envoyer_email );
+    }
+
+    /**
+     * Annule une réservation confirmée et établit sa facture : acompte seul, ou base forfaitaire
+     * avec ou sans énergie. Ni suppléments ni taxe de séjour.
+     * Permet aussi de refaire la facture d'un séjour annulé, après réouverture.
+     */
+    public function annuler( int $sejour_id, string $facturation, bool $avec_energie, bool $envoyer_email ): array {
+        if ( ! in_array( $facturation, [ 'ACOMPTE', 'BASE' ], true ) ) {
+            throw new InvalidInputException( 'Facturation attendue : ACOMPTE ou BASE.' );
+        }
+        $sejour = $this->sejour_service->get_detail( $sejour_id );
+        if ( SejourService::jamais_confirme( $sejour ) ) {
+            throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
+        }
+        $existing = $this->facture_modifiable( $sejour_id );
+        $config   = $this->config_repo->get_all();
+
+        if ( $facturation === 'ACOMPTE' ) {
+            $montant = FactureCalculService::montant_acompte( $sejour );
+            $libelle = 'Annulation – acompte de réservation';
+        } else {
+            $montant = FactureCalculService::montant_forfait( $sejour );
+            $libelle = 'Annulation – forfait hébergement';
+        }
+        $lignes  = [ [ 'type' => 'HEBERGEMENT', 'data' => [ 'libelle' => $libelle, 'quantite' => 1, 'prix_unitaire' => $montant, 'prix_total' => $montant ] ] ];
+        $energie = 0.0;
+        if ( $facturation === 'BASE' && $avec_energie ) {
+            $ligne    = $this->calcul_service->calculer_energie(
+                (int) $sejour['nb_nuits'],
+                (int) ( $config['energie_nb_nuits'] ?? 2 ),
+                (float) ( $config['energie_prix_nuit'] ?? 80 )
+            );
+            $energie  = $ligne['prix_total'];
+            $lignes[] = [ 'type' => 'ENERGIE', 'data' => $ligne ];
+        }
+        $this->enregistrer_lignes( $sejour_id, $lignes );
+        $this->sejour_service->marquer_annule( $sejour_id );
+
+        return $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
+            'montant_hebergement'  => $montant,
+            'montant_energie'      => $energie,
+            'montant_taxe'         => 0.0,
+            'montant_taxe_enfants' => 0.0,
+            'montant_supplements'  => 0.0,
+        ], $envoyer_email );
+    }
+
+    /** La facture en cours d'un séjour, refusée si elle est déjà émise ou payée. */
+    private function facture_modifiable( int $sejour_id ): ?array {
+        $existing = $this->facture_repo->find_by_sejour( $sejour_id );
+        if ( $existing && in_array( $existing['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
+            throw new ImmuabiliteFactureException( $existing['numero'] );
+        }
+        return $existing;
+    }
+
+    /** Remplace les lignes calculées du séjour. */
+    private function enregistrer_lignes( int $sejour_id, array $lignes ): void {
+        $this->ligne_repo->delete_calculated_lines( $sejour_id );
+        foreach ( $lignes as $i => $entry ) {
             $this->ligne_repo->create( [
                 'sejour_id'     => $sejour_id,
                 'type_ligne'    => $entry['type'],
@@ -72,17 +147,19 @@ class FactureService {
                 'ordre'         => $i,
             ] );
         }
+    }
 
-        // Montant suppléments (lignes déjà en base)
-        $all_lignes       = $this->ligne_repo->find_by_sejour( $sejour_id );
-        $montant_suppl    = 0.0;
-        foreach ( $all_lignes as $l ) {
-            if ( in_array( $l['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true ) ) {
-                $montant_suppl += (float) $l['prix_total'];
-            }
-        }
+    /** Les lignes portées par la facture : une annulation ne facture pas les suppléments. */
+    private function lignes_facturees( array $sejour, int $sejour_id ): array {
+        $lignes = $this->ligne_repo->find_by_sejour( $sejour_id );
+        if ( ( $sejour['statut'] ?? '' ) !== 'ANNULE' ) return $lignes;
+        return array_values( array_filter( $lignes, fn( $l ) => in_array( $l['type_ligne'], [ 'HEBERGEMENT', 'ENERGIE' ], true ) ) );
+    }
 
-        $montant_total = $ligne_heberg['prix_total'] + $ligne_energie['prix_total'] + $ligne_taxe['prix_total'] + $ligne_taxe_enfants['prix_total'] + $montant_suppl;
+    /** Crée la facture et son PDF, en déduisant les paiements déjà encaissés sur le séjour. */
+    private function emettre( array $sejour, array $config, ?array $existing, array $montants, bool $envoyer_email ): array {
+        $sejour_id     = (int) $sejour['id'];
+        $montant_total = array_sum( $montants );
 
         // Snapshots locataire + config
         $locataire = $sejour['locataire_id'] ? $this->locataire_repo->find_by_id( (int) $sejour['locataire_id'] ) : [];
@@ -103,14 +180,9 @@ class FactureService {
             'siret_snapshot'               => $config['siret']               ?? '',
             'telephone_snapshot'           => $config['telephone_facturation'] ?? '',
             'date_echeance'                => $date_echeance,
-            'montant_hebergement'          => $ligne_heberg['prix_total'],
-            'montant_energie'              => $ligne_energie['prix_total'],
-            'montant_taxe'                 => $ligne_taxe['prix_total'],
-            'montant_taxe_enfants'         => $ligne_taxe_enfants['prix_total'],
-            'montant_supplements'          => $montant_suppl,
             'montant_total'                => $montant_total,
             'date_emission'                => $date_emission,
-        ];
+        ] + $montants;
 
         // Créer ou mettre à jour la facture
         if ( $existing ) {
@@ -124,15 +196,18 @@ class FactureService {
         }
 
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );
-        $lignes  = $this->ligne_repo->find_by_sejour( $sejour_id );
+        $lignes  = $this->lignes_facturees( $sejour, $sejour_id );
 
         // Générer le PDF
-        $pdf_content = $this->pdf_service->generer( $facture, $sejour, $locataire ?? [], $lignes, [] );
+        $paiements   = $this->paiement_repo->find_by_sejour( $sejour_id );
+        $pdf_content = $this->pdf_service->generer( $facture, $sejour, $locataire ?? [], $lignes, $paiements );
         $pdf_path    = $this->file_service->save_pdf( $pdf_content, $facture['numero'] );
-        // PDF OK → passer la facture à EMISE
-        $this->facture_repo->update( (int) $facture['id'], [ 'pdf_path' => $pdf_path, 'statut' => 'EMISE' ] );
+        // PDF OK → EMISE, ou PAYEE si les paiements déjà encaissés la couvrent
+        $encaisse = array_sum( array_column( $paiements, 'montant' ) );
+        $statut   = $paiements && round( $encaisse, 2 ) >= round( $montant_total, 2 ) ? 'PAYEE' : 'EMISE';
+        $this->facture_repo->update( (int) $facture['id'], [ 'pdf_path' => $pdf_path, 'statut' => $statut ] );
         $facture['pdf_path'] = $pdf_path;
-        $facture['statut']   = 'EMISE';
+        $facture['statut']   = $statut;
 
         // Envoyer par email si demandé et si email présent
         if ( $envoyer_email && ! empty( $facture['locataire_email_snapshot'] ) ) {
@@ -148,9 +223,11 @@ class FactureService {
     public function lignes( int $sejour_id ): array {
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
         if ( $facture && in_array( $facture['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
-            return $this->ligne_repo->find_by_sejour( $sejour_id );
+            return $this->lignes_facturees( $this->sejour_service->get_detail( $sejour_id ), $sejour_id );
         }
-        $calculees = $this->calculer_lignes( $this->sejour_service->get_detail( $sejour_id ), $this->config_repo->get_all() );
+        $sejour = $this->sejour_service->get_detail( $sejour_id );
+        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) return [];
+        $calculees = $this->calculer_lignes( $sejour, $this->config_repo->get_all() );
         $types     = [ 'hebergement' => 'HEBERGEMENT', 'energie' => 'ENERGIE', 'taxe' => 'TAXE', 'taxe_enfants' => 'TAXE' ];
         $apercu    = [];
         foreach ( $calculees as $cle => $ligne ) {
@@ -223,7 +300,7 @@ class FactureService {
         if ( ! $pdf_content ) {
             $sejour    = $this->sejour_service->get_detail( $sejour_id );
             $locataire = $sejour['locataire_id'] ? $this->locataire_repo->find_by_id( (int) $sejour['locataire_id'] ) : [];
-            $lignes    = $this->ligne_repo->find_by_sejour( $sejour_id );
+            $lignes    = $this->lignes_facturees( $sejour, $sejour_id );
             $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
             $pdf_content = $this->pdf_service->generer( $facture, $sejour, $locataire ?? [], $lignes, $paiements );
         }
@@ -241,7 +318,7 @@ class FactureService {
 
         $sejour    = $this->sejour_service->get_detail( $sejour_id );
         $locataire = $sejour['locataire_id'] ? $this->locataire_repo->find_by_id( (int) $sejour['locataire_id'] ) : [];
-        $lignes    = $this->ligne_repo->find_by_sejour( $sejour_id );
+        $lignes    = $this->lignes_facturees( $sejour, $sejour_id );
         $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
 
         $pdf_content = $this->pdf_service->generer( $facture, $sejour, $locataire ?? [], $lignes, $paiements );
@@ -274,7 +351,7 @@ class FactureService {
     public function get_by_sejour( int $sejour_id ): array {
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );
         if ( ! $facture ) throw new NotFoundException( "Aucune facture pour le séjour #$sejour_id." );
-        $facture['lignes']    = $this->ligne_repo->find_by_sejour( $sejour_id );
+        $facture['lignes']    = $this->lignes_facturees( $this->sejour_service->get_detail( $sejour_id ), $sejour_id );
         $facture['paiements'] = $this->paiement_repo->find_by_sejour( $sejour_id );
         if ( $facture['pdf_path'] ) {
             $facture['pdf_url'] = $this->file_service->url_temporaire( $facture['pdf_path'] );

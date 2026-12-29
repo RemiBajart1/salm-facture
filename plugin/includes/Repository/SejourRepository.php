@@ -8,11 +8,13 @@ class SejourRepository {
 
     private string $table;
     private string $table_locataire;
+    private string $table_facture;
 
     public function __construct() {
         global $wpdb;
         $this->table           = $wpdb->prefix . 'locagest_sejour';
         $this->table_locataire = $wpdb->prefix . 'locagest_locataire';
+        $this->table_facture   = $wpdb->prefix . 'locagest_facture';
     }
 
     /** SELECT de base avec JOIN locataire (snapshots nom / email / téléphone). */
@@ -21,7 +23,12 @@ class SejourRepository {
                        l.nom       AS locataire_nom_snapshot,
                        l.email     AS locataire_email_snapshot,
                        l.telephone AS locataire_telephone_snapshot,
-                       l.adresse   AS locataire_adresse_snapshot
+                       l.adresse   AS locataire_adresse_snapshot,
+                       (SELECT f.numero FROM {$this->table_facture} f
+                         WHERE f.sejour_id = s.id AND f.statut = 'INVALIDE'
+                           AND NOT EXISTS (SELECT 1 FROM {$this->table_facture} a
+                                            WHERE a.sejour_id = s.id AND a.statut IN ('EMISE', 'PAYEE'))
+                         ORDER BY f.id DESC LIMIT 1) AS facture_annulee
                 FROM {$this->table} s
                 LEFT JOIN {$this->table_locataire} l ON s.locataire_id = l.id";
     }

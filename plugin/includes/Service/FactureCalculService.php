@@ -127,4 +127,19 @@ class FactureCalculService {
             'prix_total'    => $total,
         ];
     }
+
+    /** Forfait hébergement seul : personnes minimum × prix de référence × nuits. */
+    public static function montant_forfait( array $sejour ): float {
+        $reference = self::categorie_reference( $sejour['categories'] ?? [], (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 ) );
+        if ( ! $reference ) return 0.0;
+        return round( (int) ( $sejour['min_personnes_total'] ?? 40 ) * (float) $reference['prix_nuit_snapshot'] * (int) $sejour['nb_nuits'], 2 );
+    }
+
+    /** Acompte retenu par le responsable, sinon la moitié du forfait. */
+    public static function montant_acompte( array $sejour ): float {
+        return isset( $sejour['montant_acompte'] )
+            ? (float) $sejour['montant_acompte']
+            : round( 0.5 * self::montant_forfait( $sejour ), 2 );
+    }
+
 }

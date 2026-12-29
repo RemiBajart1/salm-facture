@@ -70,7 +70,9 @@ class PdfService {
             $paiements_html .= "<tr><td>$mode</td><td>$date_p</td><td class=\"right\">$montant_p €</td></tr>";
         }
 
-        $solde      = number_format( (float) $facture['montant_total'] - $total_paye, 2, ',', ' ' );
+        $reste        = round( (float) $facture['montant_total'] - $total_paye, 2 );
+        $libelle_solde = $reste < 0 ? 'Trop-perçu à rembourser' : 'Solde restant';
+        $solde        = number_format( abs( $reste ), 2, ',', ' ' );
         $total_paye = number_format( $total_paye, 2, ',', ' ' );
 
         return <<<HTML
@@ -156,7 +158,7 @@ class PdfService {
     <tbody>$paiements_html</tbody>
     <tfoot>
       <tr><td colspan="2" style="font-weight:bold;">Total réglé</td><td class="right" style="font-weight:bold;">$total_paye €</td></tr>
-      <tr><td colspan="2" style="font-weight:bold;color:#c00;">Solde restant</td><td class="right" style="font-weight:bold;color:#c00;">$solde €</td></tr>
+      <tr><td colspan="2" style="font-weight:bold;color:#c00;">$libelle_solde</td><td class="right" style="font-weight:bold;color:#c00;">$solde €</td></tr>
     </tfoot>
   </table>
 

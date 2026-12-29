@@ -13,8 +13,6 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 
 class BonReservationService {
 
-    private const PART_ACOMPTE = 0.5;
-
     /** Catégorie sans nuitée, donc sans taxe de séjour. */
     private const PREFIXE_SANS_NUITEE = 'Présence journée';
 
@@ -84,13 +82,7 @@ class BonReservationService {
 
     /** 50 % de l'hébergement au forfait du séjour, au tarif de la catégorie de référence. */
     private function acompte_defaut( array $sejour ): float {
-        $reference = $this->categorie_reference( $sejour );
-        if ( ! $reference ) return 0.0;
-
-        return round(
-            self::PART_ACOMPTE * $this->min_personnes( $sejour ) * (float) $reference['prix_nuit_snapshot'] * (int) $sejour['nb_nuits'],
-            2
-        );
+        return FactureCalculService::montant_acompte( [ 'montant_acompte' => null ] + $sejour );
     }
 
     private function categorie_reference( array $sejour ): ?array {

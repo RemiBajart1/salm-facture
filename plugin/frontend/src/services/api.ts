@@ -91,6 +91,8 @@ function mapSejour(s: any): Sejour {
     nbAdultes:             s.nb_adultes != null ? Number(s.nb_adultes) : null,
     nbEnfants:             s.nb_enfants != null ? Number(s.nb_enfants) : null,
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
+    factureAnnulee:        s.facture_annulee ?? null,
+    annuleNonConfirme:     Boolean(Number(s.annule_non_confirme ?? 0)),
     tarifForfaitCategorieId: s.tarif_forfait_categorie_id != null ? String(s.tarif_forfait_categorie_id) : null,
     modePaiement:          s.mode_paiement,
     dateLimitePaiement:    s.date_limite_paiement ?? null,
@@ -361,6 +363,13 @@ export const sejourApi = {
 
   addSupplement: async (id: string, data: AddSupplementRequest) =>
     mapLigne(await request<unknown>('POST', `/sejours/${id}/supplements`, toWPAddSupplement(data))),
+
+  annuler: async (id: string, data: { facturation: 'ACOMPTE' | 'BASE'; avecEnergie: boolean; envoyerEmail: boolean }) =>
+    mapFacture(await request<unknown>('POST', `/sejours/${id}/annuler`, {
+      facturation: data.facturation,
+      avec_energie: data.avecEnergie,
+      envoyer_email: data.envoyerEmail,
+    })),
 
   removeSupplement: (id: string, ligneId: string) =>
     request<void>('DELETE', `/sejours/${id}/supplements/${ligneId}`),

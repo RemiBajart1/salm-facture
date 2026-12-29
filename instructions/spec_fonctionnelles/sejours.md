@@ -19,12 +19,22 @@
 ## Réouverture d'un séjour passé ou facturé
 
 - Un séjour dont la facture est `EMISE` ou `PAYEE` est verrouillé pour tous, resp. location et trésorier compris (`409`).
-- Le resp. location et le trésorier peuvent le corriger par l'action « Modification – réouvrir le séjour ». Après confirmation, la facture passe à `INVALIDE` (elle n'est ni modifiée ni supprimée).
+- Le resp. location et le trésorier peuvent le corriger par l'action « Modification – réouvrir le séjour ». Après confirmation, l'ancienne facture est « annulée » (statut technique `INVALIDE` ; elle n'est ni modifiée ni supprimée).
+- Tant que la nouvelle facture n'est pas établie, le séjour s'affiche « En correction » (son statut n'est pas écrasé).
+- Les paiements déjà encaissés sont repris sur la nouvelle facture : listés et déduits ; elle est `PAYEE` s'ils la couvrent ; un trop-perçu est affiché comme à rembourser.
 - Après réouverture, ils corrigent la fiche du séjour (dates, forfait, notes…) et, avec les écrans du gardien, les effectifs réels et les suppléments.
 - Une nouvelle facture, avec un nouveau numéro, est ensuite générée.
 - L'acompte d'un séjour facturé est verrouillé de la même façon.
 - L'écran des effectifs reprend les valeurs déjà saisies ; un supplément peut être retiré ; le récapitulatif affiche le montant qui sera facturé.
-- La fiche d'un séjour annulé n'est plus modifiable.
+- Un séjour annulé n'a plus de fiche, d'effectifs, d'horaires ni de suppléments modifiables.
+
+## Annulation d'une réservation confirmée
+
+- Le resp. location (ou le trésorier) annule en choisissant la facturation : **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
+- Ni suppléments (carte de membre comprise) ni taxe de séjour.
+- La facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
+- Elle se corrige comme une autre : réouverture, puis nouvelle facture d'annulation.
+- Une demande jamais confirmée s'annule sans facture.
 
 ---
 

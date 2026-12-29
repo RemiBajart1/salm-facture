@@ -31,7 +31,7 @@ class SupplementService {
      * }
      */
     public function ajouter( int $sejour_id, array $data ): array {
-        $this->sejour_service->find_or_fail( $sejour_id );
+        SejourService::check_non_annule( $this->sejour_service->find_or_fail( $sejour_id ) );
         $this->check_facture_not_locked( $sejour_id );
         $type = $data['type'] ?? 'SUPPLEMENT';
 
@@ -43,6 +43,7 @@ class SupplementService {
 
     /** Retire un supplément (catalogue ou libre) saisi sur ce séjour. */
     public function retirer( int $sejour_id, int $ligne_id ): void {
+        SejourService::check_non_annule( $this->sejour_service->find_or_fail( $sejour_id ) );
         $this->check_facture_not_locked( $sejour_id );
         $ligne = $this->ligne_repo->find_by_id( $ligne_id );
         if ( ! $ligne || (int) $ligne['sejour_id'] !== $sejour_id || ! in_array( $ligne['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true ) ) {

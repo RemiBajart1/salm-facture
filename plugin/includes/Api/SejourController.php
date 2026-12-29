@@ -96,6 +96,12 @@ class SejourController {
             'permission_callback' => $any,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/annuler', [
+            'methods'             => 'POST',
+            'callback'            => [ $this, 'annuler' ],
+            'permission_callback' => $resp,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture/invalider', [
             'methods'             => 'POST',
             'callback'            => [ $this, 'invalider_facture' ],
@@ -232,6 +238,21 @@ class SejourController {
             $this->supplement_service->retirer( $id, $ligne );
             AuditLog::log( $request, 'supplement.retirer', [ 'sejour_id' => $id, 'ligne_id' => $ligne ] );
             return [ 'message' => 'Supplément retiré.' ];
+        } );
+    }
+
+    public function annuler( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id      = (int) $request->get_param( 'id' );
+            $data    = (array) $request->get_json_params();
+            $facture = $this->facture_service->annuler(
+                $id,
+                (string) ( $data['facturation'] ?? '' ),
+                ! empty( $data['avec_energie'] ),
+                ! empty( $data['envoyer_email'] )
+            );
+            AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'], 'facturation' => $data['facturation'] ] );
+            return $facture;
         } );
     }
 

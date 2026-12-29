@@ -91,3 +91,5 @@ SES_FROM=noreply@ucjgsalm.org
 La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : tout séjour ; gardien : séjour en cours).
 `DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
 `GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
+`POST /sejours/{id}/annuler` `{ facturation: "ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier) annule une réservation confirmée et établit sa facture.
+`GET /sejours*` expose `facture_annulee` (numéro) tant qu'un séjour est « En correction ».

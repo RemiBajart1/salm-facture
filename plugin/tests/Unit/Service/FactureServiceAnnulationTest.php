@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Locagest\Tests\Unit\Service;
+
+use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Repository\FactureRepository;
+use Locagest\Repository\LigneSejourRepository;
+use Locagest\Repository\LocataireRepository;
+use Locagest\Repository\PaiementRepository;
+use Locagest\Service\EmailService;
+use Locagest\Service\FactureCalculService;
+use Locagest\Service\FactureService;
+use Locagest\Service\FileService;
+use Locagest\Service\PdfService;
+use Locagest\Service\SejourService;
+use Locagest\Tests\Unit\LocagestUnitTestCase;
+use Locagest\Utils\Exceptions\InvalidInputException;
+use Mockery;
+
+class FactureServiceAnnulationTest extends LocagestUnitTestCase {
+
+    private array $creee = [];
+    private ?string $statut_final = null;
+
+    protected function setUp(): void {
+        parent::setUp();
+        \Brain\Monkey\Functions\when( 'current_time' )->justReturn( '2026-07-15' );
+    }
+
+    private function service( array $sejour = [], array $paiements = [] ): FactureService {
+        $facture_repo = Mockery::mock( FactureRepository::class );
+        $facture_repo->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->creee ?: null );
+        $facture_repo->shouldReceive( 'next_numero' )->andReturn( 'FAC-2026-001' );
+        $facture_repo->shouldReceive( 'create' )->andReturnUsing( function ( $data ) {
+            $this->creee = $data + [ 'id' => 9 ];
+            return 9;
+        } );
+        $facture_repo->shouldReceive( 'update' )->andReturnUsing( function ( $id, $data ) {
+            $this->statut_final = $data['statut'] ?? $this->statut_final;
+        } );
+        $ligne_repo = Mockery::mock( LigneSejourRepository::class );
+        $ligne_repo->shouldReceive( 'delete_calculated_lines', 'create' );
+        $ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $paiement_repo = Mockery::mock( PaiementRepository::class );
+        $paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( $paiements );
+        $config = Mockery::mock( ConfigSiteRepository::class );
+        $config->shouldReceive( 'get_all' )->andReturn( [] );
+        $sejour_service = Mockery::mock( SejourService::class );
+        $sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour + [
+            'id' => 1, 'statut' => 'PLANIFIE', 'nb_nuits' => 2, 'min_personnes_total' => 40,
+            'tarif_forfait_categorie_id' => 1, 'locataire_id' => 0,
+            'categories' => [ [ 'tarif_personne_id' => 1, 'prix_nuit_snapshot' => 18 ] ],
+        ] );
+        $sejour_service->shouldReceive( 'marquer_annule' );
+        $pdf = Mockery::mock( PdfService::class );
+        $pdf->shouldReceive( 'generer' )->andReturn( '%PDF' );
+        $files = Mockery::mock( FileService::class );
+        $files->shouldReceive( 'save_pdf' )->andReturn( 'f.pdf' );
+
+        return new FactureService(
+            $facture_repo, $ligne_repo, $paiement_repo, $config, Mockery::mock( LocataireRepository::class ),
+            new FactureCalculService(), $pdf, $files, Mockery::mock( EmailService::class ), $sejour_service,
+        );
+    }
+
+    public function test_acompte_seul(): void {
+        $facture = $this->service()->annuler( 1, 'ACOMPTE', true, false );
+
+        $this->assertEquals( 720, array_sum( [ $facture['montant_hebergement'], $facture['montant_energie'] ] ) );
+        $this->assertEquals( 0, $facture['montant_taxe'] );
+    }
+
+    public function test_base_avec_energie(): void {
+        $facture = $this->service()->annuler( 1, 'BASE', true, false );
+
+        $this->assertEquals( 1440, $facture['montant_hebergement'] );
+        $this->assertEquals( 160, $facture['montant_energie'] );
+    }
+
+    public function test_les_paiements_encaisses_sont_repris(): void {
+        $facture = $this->service( [], [ [ 'montant' => '720.00' ] ] )->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'PAYEE', $facture['statut'] );
+        $this->assertSame( 'PAYEE', $this->statut_final );
+    }
+
+    public function test_refuse_une_reservation_jamais_confirmee(): void {
+        $this->expectException( InvalidInputException::class );
+        $this->service( [ 'statut' => 'NON_CONFIRME' ] )->annuler( 1, 'ACOMPTE', false, false );
+    }
+}

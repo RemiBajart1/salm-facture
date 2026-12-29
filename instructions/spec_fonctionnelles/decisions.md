@@ -28,9 +28,17 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Catégorie de référence du forfait absente ? | Prendre la catégorie normale (18 €). Implémenté comme la catégorie la plus chère du séjour, sans relire les tarifs (règle des snapshots). |
 
+## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
+
+| Question | Réponse |
+|---|---|
+| Comment afficher un séjour réouvert et son ancienne facture ? | Séjour « En correction » (statut conservé), ancienne facture « annulée ». |
+| Les paiements de l'ancienne facture sont-ils repris ? | Oui, listés et déduits. |
+| Un séjour annulé garde-t-il effectifs et suppléments ? | Non. On facture l'acompte seul ou la base de facturation (annulation tardive), sans suppléments ni taxe de séjour. |
+| Quand une annulation est-elle tardive ? | Au choix du resp. location au moment d'annuler. |
+| Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
+
 ## Écarts connus entre code et specs
 
-- Séjour annulé : le serveur refuse la fiche, le bon de réservation et la checklist ; l'API accepte encore effectifs, horaires (statut compris : le resp. location peut désannuler), suppléments et facture (frais d'annulation ?). À arbitrer.
-- Après invalidation puis nouvelle facture, les paiements déjà encaissés restent liés au séjour mais la nouvelle facture est `EMISE` (pas `PAYEE`) et son PDF ne les liste pas. À arbitrer.
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
 - [supplements_catalogue.md](supplements_catalogue.md) : les suppléments obligatoires doivent être ajoutés à la création du séjour. Le code ne crée la ligne que pour « déjà membre » ; sinon elle apparaît à la saisie des suppléments par le gardien.

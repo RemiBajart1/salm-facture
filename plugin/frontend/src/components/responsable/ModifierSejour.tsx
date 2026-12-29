@@ -22,7 +22,7 @@ export function ModifierSejour({ sejour, facture, onModifier }: Props) {
     if (!reouverture) return onModifier(false)
 
     const message = figee
-      ? `Réouvrir ce séjour ? La facture ${facture.numero} sera invalidée : une nouvelle facture, avec un nouveau numéro, devra être générée.`
+      ? `Réouvrir ce séjour ? La facture ${facture.numero} sera annulée : une nouvelle facture, avec un nouveau numéro, devra être générée.`
       : 'Réouvrir ce séjour passé pour le modifier ?'
     if (!window.confirm(message)) return
 
