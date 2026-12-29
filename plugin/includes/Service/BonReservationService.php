@@ -59,7 +59,8 @@ class BonReservationService {
         }
         if ( $acompte !== null ) {
             if ( $acompte < 0 ) throw new InvalidInputException( "L'acompte ne peut pas être négatif." );
-            $this->sejour_service->definir_acompte( $sejour_id, $acompte );
+            // Refus avant tout numéro ou PDF ; l'acompte n'est enregistré qu'une fois le bon établi.
+            $this->sejour_service->check_facture_not_locked( $sejour_id );
             $sejour['montant_acompte'] = $acompte;
         }
         $montant = isset( $sejour['montant_acompte'] ) ? (float) $sejour['montant_acompte'] : $this->acompte_defaut( $sejour );
@@ -76,6 +77,7 @@ class BonReservationService {
             'pdf_path'        => $this->file_service->save_bon( $pdf, $numero ),
             'user_id'         => $user_id,
         ] );
+        if ( $acompte !== null ) $this->sejour_service->definir_acompte( $sejour_id, $acompte );
 
         return $this->lister( $sejour_id );
     }

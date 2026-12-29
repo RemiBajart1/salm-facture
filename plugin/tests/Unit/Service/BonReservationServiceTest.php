@@ -54,6 +54,20 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         ] );
     }
 
+    public function test_un_echec_du_pdf_ne_change_pas_l_acompte(): void {
+        $this->sejour();
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( [] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [] );
+        $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2025-001' );
+        $this->pdf_service->shouldReceive( 'generer' )->andThrow( new \RuntimeException( 'PDF' ) );
+        $this->sejour_service->shouldReceive( 'check_facture_not_locked' );
+        $this->sejour_service->shouldNotReceive( 'definir_acompte' );
+
+        $this->expectException( \RuntimeException::class );
+        $this->service->generer( 1, 300.0, 7 );
+    }
+
     public function test_acompte_propose_vaut_la_moitie_du_forfait(): void {
         $this->sejour();
         $this->bon_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
@@ -83,6 +97,7 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [
             [ 'id' => '9', 'libelle' => 'Carte de membre', 'prix_unitaire' => '15.00', 'obligatoire' => '1' ],
         ] );
+        $this->sejour_service->shouldReceive( 'check_facture_not_locked' );
         $this->sejour_service->shouldReceive( 'definir_acompte' )->once()->with( 1, 300.0 );
         $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2025-001' );
         // 40 × 18 € × 2 nuits + énergie 160 € + taxe 25 × 2 × 0,88 € + carte 15 €
