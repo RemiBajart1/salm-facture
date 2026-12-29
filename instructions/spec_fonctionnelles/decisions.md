@@ -39,6 +39,13 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
 | Peut-on annuler sans frais ? | Oui ; choix par défaut si le séjour est dans plus de 2 mois. |
 
+## Sécurité (revue de décembre 2026)
+
+| Question | Réponse |
+|---|---|
+| Quels fichiers chiffrer au repos ? | Factures, bons de réservation et photos de chèques. |
+| Existe-t-il des fichiers déjà en production ? | Non : aucune migration de fichiers. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

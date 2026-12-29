@@ -26,9 +26,7 @@ function apiBase(): string {
 }
 
 function authToken(): string | null {
-  // Préfère le token injecté par WordPress (wp_localize_script) sur le localStorage,
-  // pour éviter d'utiliser un token périmé stocké en local après re-connexion WP.
-  return window.locagestConfig?.token ?? localStorage.getItem('locagest_jwt')
+  return window.locagestConfig?.token ?? null
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

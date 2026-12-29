@@ -44,6 +44,10 @@ use Locagest\Service\PaiementService;
 use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
 use Locagest\Service\SupplementService;
+use Locagest\Utils\AuditLog;
+use Locagest\Utils\Crypto;
+use Locagest\Utils\Exceptions\LocagestException;
+use Locagest\Utils\LimiteConnexion;
 
 class Plugin {
 
@@ -78,6 +82,31 @@ class Plugin {
         add_action( 'rest_api_init',         [ $instance, 'register_file_download_route' ] );
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
+        add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
+
+        // Anti force brute sur toutes les entrées WordPress.
+        add_filter( 'authenticate',          [ LimiteConnexion::class, 'verifier' ], 99, 2 );
+        add_action( 'wp_login_failed',       [ LimiteConnexion::class, 'echec' ], 10, 2 );
+        add_action( 'wp_login',              [ LimiteConnexion::class, 'reussite' ] );
+
+        // Traçabilité : connexions WordPress et toute requête de modification de l'API.
+        add_action( 'wp_login',              [ AuditLog::class, 'connexion' ] );
+        add_action( 'wp_login_failed',       [ AuditLog::class, 'echec_connexion' ] );
+        add_filter( 'rest_post_dispatch',    [ AuditLog::class, 'tracer_modification' ], 10, 3 );
+    }
+
+    public function signaler_secrets_manquants(): void {
+        if ( ! current_user_can( 'manage_options' ) ) return;
+        $alertes = [];
+        if ( ! Crypto::est_configure() ) {
+            $alertes[] = 'définissez LOCAGEST_ENCRYPTION_KEY (32 caractères minimum) dans wp-config.php. Sans elle, aucune facture ni photo ne peut être enregistrée.';
+        }
+        if ( strlen( (string) LOCAGEST_JWT_SECRET ) < 32 ) {
+            $alertes[] = 'LOCAGEST_JWT_SECRET doit faire 32 caractères minimum, sinon personne ne peut se connecter.';
+        }
+        foreach ( $alertes as $alerte ) {
+            echo '<div class="notice notice-error"><p>LocaGest : ' . esc_html( $alerte ) . '</p></div>';
+        }
     }
 
     public static function activate(): void {
@@ -203,6 +232,9 @@ class Plugin {
                     null,
                     true,
                 );
+                // Vite produit un module ES : ses variables ne doivent pas devenir des globales de l'admin WP.
+                add_filter( 'script_loader_tag', static fn( string $tag, string $handle ): string =>
+                    $handle === 'locagest-app' ? str_replace( '<script src=', '<script type="module" src=', $tag ) : $tag, 10, 2 );
                 foreach ( $entry['css'] ?? [] as $css_file ) {
                     wp_enqueue_style( 'locagest-app', $build_url . '/' . $css_file, [], null );
                 }
@@ -215,7 +247,8 @@ class Plugin {
         $wp_user = wp_get_current_user();
         if ( $wp_user && $wp_user->ID ) {
             $locagest_roles = Auth::locagest_roles( $wp_user );
-            if ( ! empty( $locagest_roles ) ) {
+            // Clé trop courte : php-jwt lèverait une erreur fatale ; l'avis d'administration l'explique.
+            if ( ! empty( $locagest_roles ) && strlen( (string) LOCAGEST_JWT_SECRET ) >= 32 ) {
                 $token_data = Auth::generate_token( $wp_user );
                 $token      = $token_data['token'];
                 $roles      = $token_data['roles'];
@@ -254,10 +287,24 @@ class Plugin {
                     return new \WP_REST_Response( [ 'message' => 'Accès refusé.' ], 403 );
                 }
 
-                header( 'Content-Type: application/pdf' );
+                $types = [ 'pdf' => 'application/pdf', 'jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp' ];
+                $type  = $types[ strtolower( pathinfo( $real_path, PATHINFO_EXTENSION ) ) ] ?? null;
+                if ( ! $type ) {
+                    return new \WP_REST_Response( [ 'message' => 'Accès refusé.' ], 403 );
+                }
+                try {
+                    $contenu = Crypto::dechiffrer( (string) file_get_contents( $real_path ) );
+                } catch ( LocagestException $e ) {
+                    error_log( '[LocaGest][ERROR] ' . $e->getMessage() . ' ' . basename( $real_path ) );
+                    return new \WP_REST_Response( [ 'message' => 'Fichier illisible.' ], 500 );
+                }
+
+                header( 'Content-Type: ' . $type );
                 header( 'Content-Disposition: inline; filename="' . basename( $real_path ) . '"' );
-                header( 'Content-Length: ' . filesize( $real_path ) );
-                readfile( $real_path );
+                header( 'Content-Length: ' . strlen( $contenu ) );
+                header( 'X-Content-Type-Options: nosniff' );
+                header( 'Cache-Control: private, no-store' );
+                echo $contenu;
                 exit;
             },
             'permission_callback' => '__return_true',

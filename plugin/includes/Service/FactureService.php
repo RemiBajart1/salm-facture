@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Utils\Crypto;
 use Locagest\Repository\FactureRepository;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Repository\PaiementRepository;
@@ -33,6 +34,7 @@ class FactureService {
      * Lance 409 si la facture est EMISE ou PAYEE.
      */
     public function generer( int $sejour_id, bool $envoyer_email = true ): array {
+        Crypto::exiger_cle();
         $sejour     = $this->sejour_service->get_detail( $sejour_id );
         $config     = $this->config_repo->get_all();
 
@@ -86,6 +88,8 @@ class FactureService {
         if ( ! in_array( $facturation, [ 'SANS_FRAIS', 'ACOMPTE', 'BASE' ], true ) ) {
             throw new InvalidInputException( 'Facturation attendue : SANS_FRAIS, ACOMPTE ou BASE.' );
         }
+        // Sinon le séjour passerait à ANNULE sans facture.
+        Crypto::exiger_cle();
         $sejour = $this->sejour_service->get_detail( $sejour_id );
         if ( SejourService::jamais_confirme( $sejour ) ) {
             throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
@@ -300,9 +304,7 @@ class FactureService {
         if ( empty( $facture['locataire_email_snapshot'] ) ) throw new InvalidInputException( 'Aucun email locataire pour ce séjour.' );
 
         // Lire le PDF existant depuis le disque
-        $uploads   = wp_upload_dir();
-        $pdf_path  = trailingslashit( $uploads['basedir'] ) . $facture['pdf_path'];
-        $pdf_content = file_exists( $pdf_path ) ? file_get_contents( $pdf_path ) : '';
+        $pdf_content = $facture['pdf_path'] ? $this->file_service->lire( $facture['pdf_path'] ) : '';
 
         // Si le PDF a disparu, le regénérer
         if ( ! $pdf_content ) {

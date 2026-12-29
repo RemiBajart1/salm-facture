@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Utils\Crypto;
 use Locagest\Utils\Exceptions\LocagestException;
 
 class FileService {
@@ -18,23 +19,15 @@ class FileService {
 
     /** Sauvegarde le PDF et retourne le chemin relatif stocké en base. */
     public function save_pdf( string $pdf_content, string $numero_facture ): string {
-        $this->ensure_dir( $this->factures_dir );
-        $filename = sanitize_file_name( $numero_facture ) . '.pdf';
-        $path     = $this->factures_dir . $filename;
-        if ( file_put_contents( $path, $pdf_content ) === false ) {
-            throw new LocagestException( "Impossible de sauvegarder le PDF $filename." );
-        }
+        $filename = $this->nom_non_devinable( sanitize_file_name( $numero_facture ), 'pdf' );
+        $this->ecrire( $this->factures_dir, $filename, $pdf_content, "le PDF $numero_facture" );
         return 'locagest/factures/' . $filename;
     }
 
     /** Sauvegarde un bon de réservation sous un nom non devinable. */
     public function save_bon( string $pdf_content, string $numero ): string {
-        $dir = dirname( $this->factures_dir ) . '/bons/';
-        $this->ensure_dir( $dir );
         $filename = sanitize_file_name( $numero . '-' . bin2hex( random_bytes( 8 ) ) ) . '.pdf';
-        if ( file_put_contents( $dir . $filename, $pdf_content ) === false ) {
-            throw new LocagestException( "Impossible de sauvegarder le bon $numero." );
-        }
+        $this->ecrire( dirname( $this->factures_dir ) . '/bons/', $filename, $pdf_content, "le bon $numero" );
         return 'locagest/bons/' . $filename;
     }
 
@@ -59,14 +52,9 @@ class FileService {
 
     /** Sauvegarde la photo d'un chèque. $index permet de nommer les photos multiples. */
     public function save_cheque( int $paiement_id, string $content, string $mime_type, int $index = 0 ): string {
-        $this->ensure_dir( $this->cheques_dir );
-        $ext      = self::extension_for_mime( $mime_type );
         $suffix   = $index > 0 ? "-{$index}" : '';
-        $filename = "cheque-{$paiement_id}{$suffix}.{$ext}";
-        $path     = $this->cheques_dir . $filename;
-        if ( file_put_contents( $path, $content ) === false ) {
-            throw new LocagestException( "Impossible de sauvegarder la photo de chèque $filename." );
-        }
+        $filename = $this->nom_non_devinable( "cheque-{$paiement_id}{$suffix}", self::extension_for_mime( $mime_type ) );
+        $this->ecrire( $this->cheques_dir, $filename, $content, "la photo de chèque du paiement $paiement_id" );
         return 'locagest/cheques/' . $filename;
     }
 
@@ -77,13 +65,38 @@ class FileService {
         return hash_equals( $expected, $token );
     }
 
+    /** Contenu déchiffré d'un fichier, ou chaîne vide s'il n'existe plus. */
+    public function lire( string $relative_path ): string {
+        $chemin = $this->get_upload_base() . $relative_path;
+        return is_file( $chemin ) ? Crypto::dechiffrer( (string) file_get_contents( $chemin ) ) : '';
+    }
+
     public function get_upload_base(): string {
         return wp_upload_dir()['basedir'] . '/';
+    }
+
+    /** Même nom à chaque réécriture, mais impossible à déduire du numéro. */
+    private function nom_non_devinable( string $base, string $extension ): string {
+        return $base . '-' . substr( hash_hmac( 'sha256', $base, LOCAGEST_JWT_SECRET ), 0, 32 ) . '.' . $extension;
+    }
+
+    private function ecrire( string $dir, string $filename, string $contenu, string $objet ): void {
+        $chiffre = Crypto::chiffrer( $contenu );
+        $this->ensure_dir( $dir );
+        if ( file_put_contents( $dir . $filename, $chiffre ) === false ) {
+            throw new LocagestException( "Impossible de sauvegarder $objet." );
+        }
     }
 
     private function ensure_dir( string $dir ): void {
         if ( ! is_dir( $dir ) ) {
             wp_mkdir_p( $dir );
+        }
+        // Accès HTTP direct interdit (Apache) et pas de listing du dossier.
+        foreach ( [ '.htaccess' => "Require all denied\n", 'index.php' => "<?php\n" ] as $nom => $contenu ) {
+            if ( ! file_exists( $dir . $nom ) ) {
+                file_put_contents( $dir . $nom, $contenu );
+            }
         }
     }
 }

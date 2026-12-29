@@ -27,9 +27,16 @@ define( 'LOCAGEST_CHEQUE_DIR', WP_CONTENT_DIR . '/uploads/locagest/cheques/' );
 // Clé secrète JWT — doit être définie dans wp-config.php via :
 //   define( 'LOCAGEST_JWT_SECRET', 'votre-clé-secrète-longue-et-aléatoire' );
 // Fallback : sel WordPress (déconseillé en production).
-if ( ! defined( 'LOCAGEST_JWT_SECRET' ) ) {
-    define( 'LOCAGEST_JWT_SECRET', wp_salt( 'auth' ) );
-}
+// wp_salt() n'existe qu'une fois les fichiers « pluggable » chargés.
+add_action( 'plugins_loaded', static function (): void {
+    if ( ! defined( 'LOCAGEST_JWT_SECRET' ) ) {
+        define( 'LOCAGEST_JWT_SECRET', wp_salt( 'auth' ) );
+    }
+} );
+
+// Chiffrement des factures, bons et photos de chèques — obligatoire, à définir dans wp-config.php :
+//   define( 'LOCAGEST_ENCRYPTION_KEY', '32 caractères aléatoires minimum' );
+// À sauvegarder à part : sans elle, les fichiers enregistrés sont irrécupérables.
 
 // Autoloader Composer (disponible après `composer install` dans plugin/)
 if ( file_exists( LOCAGEST_PLUGIN_DIR . 'vendor/autoload.php' ) ) {
