@@ -48,7 +48,7 @@ use Locagest\Service\SupplementService;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.7.0';
+    private const DB_VERSION        = '1.7.1';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;

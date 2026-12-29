@@ -74,8 +74,8 @@ class SejourService {
             'date_debut'                => $data['date_debut'],
             'date_fin'                  => $data['date_fin'],
             'nb_nuits'                  => $nb_nuits,
-            'heure_arrivee_prevue'      => $data['heure_arrivee_prevue'] ?? null,
-            'heure_depart_prevu'        => $data['heure_depart_prevu'] ?? null,
+            'heure_arrivee_prevue'      => ( $data['heure_arrivee_prevue'] ?? '' ) ?: null,
+            'heure_depart_prevu'        => ( $data['heure_depart_prevu'] ?? '' ) ?: null,
             'statut'                    => 'NON_CONFIRME',
             'min_personnes_total'       => $data['min_personnes_total'] ?? $min_def,
             'tarif_forfait_categorie_id'=> $data['tarif_forfait_categorie_id'] ?? null,
@@ -200,8 +200,11 @@ class SejourService {
             }
         }
 
-        if ( array_key_exists( 'date_limite_paiement', $update ) && ! $update['date_limite_paiement'] ) {
-            $update['date_limite_paiement'] = null;
+        // Champ effacé : NULL, et non '' que MariaDB enregistrerait comme 00:00.
+        foreach ( [ 'heure_arrivee_prevue', 'heure_depart_prevu', 'date_limite_paiement' ] as $champ ) {
+            if ( array_key_exists( $champ, $update ) && ! $update[ $champ ] ) {
+                $update[ $champ ] = null;
+            }
         }
 
         if ( $update ) {
@@ -244,9 +247,14 @@ class SejourService {
         $this->sejour_repo->update( $sejour_id, [ 'montant_acompte' => $montant ] );
     }
 
+    /** En attente de confirmation, ou annulée sans avoir été confirmée. */
+    public static function jamais_confirme( array $sejour ): bool {
+        return ( $sejour['statut'] ?? '' ) === 'NON_CONFIRME' || ! empty( $sejour['annule_non_confirme'] );
+    }
+
     /** Avant confirmation, un gardien ne voit que les dates prévisionnelles. */
     public function masquer_non_confirme( array $sejour ): array {
-        if ( ( $sejour['statut'] ?? '' ) !== 'NON_CONFIRME' ) return $sejour;
+        if ( ! self::jamais_confirme( $sejour ) ) return $sejour;
 
         $visibles = [ 'id', 'statut', 'date_debut', 'date_fin', 'nb_nuits', 'heure_arrivee_prevue', 'heure_depart_prevu' ];
         return array_intersect_key( $sejour, array_flip( $visibles ) ) + [ 'categories' => [] ];
@@ -256,14 +264,16 @@ class SejourService {
     public function update_horaires( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $update = [];
-        if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'];
-        if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'];
+        if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'] ?: null;
+        if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'] ?: null;
         if ( isset( $data['statut'] ) ) {
-            // La confirmation passe uniquement par confirmer().
-            if ( $data['statut'] === 'NON_CONFIRME' || $sejour['statut'] === 'NON_CONFIRME' ) {
+            // La confirmation passe uniquement par confirmer() ; une demande en attente peut être annulée.
+            if ( $data['statut'] === 'NON_CONFIRME' || ( $sejour['statut'] === 'NON_CONFIRME' && $data['statut'] !== 'ANNULE' ) ) {
                 throw new InvalidInputException( 'Changement de statut non autorisé.' );
             }
             $update['statut'] = $data['statut'];
+            // Jamais validée : elle doit rester cachée aux gardiens après annulation.
+            if ( $sejour['statut'] === 'NON_CONFIRME' ) $update['annule_non_confirme'] = 1;
         }
         if ( $update ) $this->sejour_repo->update( $sejour_id, $update );
         return $this->get_detail( $sejour_id );

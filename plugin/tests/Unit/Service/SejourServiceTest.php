@@ -188,6 +188,28 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_horaires( 1, [ 'statut' => 'NON_CONFIRME' ] );
     }
 
+    public function test_une_reservation_non_confirmee_peut_etre_annulee(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'statut' => 'ANNULE', 'annule_non_confirme' => 1 ] );
+
+        $this->service->update_horaires( 1, [ 'statut' => 'ANNULE' ] );
+    }
+
+    public function test_un_horaire_efface_est_enregistre_a_null(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'heure_arrivee_prevue' => null ] );
+
+        $this->service->update_sejour( 1, [ 'heure_arrivee_prevue' => '' ] );
+    }
+
+    public function test_annulee_sans_confirmation_reste_masquee(): void {
+        $sejour = [ 'id' => 1, 'statut' => 'ANNULE', 'annule_non_confirme' => '1', 'locataire_nom_snapshot' => 'Dupont' ];
+
+        $this->assertArrayNotHasKey( 'locataire_nom_snapshot', $this->service->masquer_non_confirme( $sejour ) );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {

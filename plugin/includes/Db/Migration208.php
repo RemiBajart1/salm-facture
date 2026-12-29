@@ -20,6 +20,7 @@ class Migration208 {
             'date_limite_paiement' => 'DATE NULL',
             'options_presaisies'   => 'TEXT NULL',
             'montant_acompte'      => 'DECIMAL(10,2) NULL',
+            'annule_non_confirme'  => 'TINYINT(1) NOT NULL DEFAULT 0',
         ];
         foreach ( $cols as $col => $definition ) {
             $exists = (int) $wpdb->get_var( $wpdb->prepare(

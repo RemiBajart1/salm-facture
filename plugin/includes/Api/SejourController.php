@@ -188,9 +188,12 @@ class SejourController {
     public function patch_horaires( \WP_REST_Request $request ): \WP_REST_Response {
         if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
 
-        return ExceptionHandler::handle( fn() =>
-            $this->sejour_service->update_horaires( (int) $request->get_param( 'id' ), (array) $request->get_json_params() )
-        );
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $data = (array) $request->get_json_params();
+            // Le gardien saisit les horaires, pas le statut du séjour.
+            if ( $this->est_restreint( $request ) ) unset( $data['statut'] );
+            return $this->sejour_service->update_horaires( (int) $request->get_param( 'id' ), $data );
+        } );
     }
 
     public function patch_personnes( \WP_REST_Request $request ): \WP_REST_Response {
@@ -351,7 +354,7 @@ class SejourController {
         if ( ! $this->est_restreint( $request ) ) return null;
 
         $sejour = $this->sejour_repo->find_by_id( (int) $request->get_param( 'id' ) );
-        if ( ( $sejour['statut'] ?? '' ) !== 'NON_CONFIRME' ) return null;
+        if ( ! SejourService::jamais_confirme( $sejour ?? [] ) ) return null;
 
         return new \WP_REST_Response( [ 'code' => 'locagest_error', 'message' => "La réservation n'est pas encore confirmée." ], 403 );
     }

@@ -115,7 +115,7 @@ export function Dashboard() {
                               : 'var(--teal)',
                       }}
                     >
-                      {sejour.statut}
+                      {sejour.statut === 'NON_CONFIRME' ? 'Non confirmé' : sejour.statut}
                     </span>
                   </td>
                 </tr>

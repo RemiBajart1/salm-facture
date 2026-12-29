@@ -69,7 +69,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
         {sejours.map((sejour) => {
           const past = isPast(sejour)
           const highlighted = sejour.id === highlightedId
-          const nonConfirme = sejour.statut === 'NON_CONFIRME'
+          // Annulée avant confirmation : le serveur la renvoie sans aucune catégorie.
+          const nonConfirme = sejour.statut === 'NON_CONFIRME' || (sejour.statut === 'ANNULE' && sejour.categories.length === 0)
           const cardClass = [
             styles.sejourListCard,
             past ? styles.sejourCardDimmed : '',
@@ -96,7 +97,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>
-                {nonConfirme ? 'Réservation en attente' : sejour.nomGroupe || sejour.nomLocataire}
+                {nonConfirme ? (sejour.statut === 'ANNULE' ? 'Réservation annulée' : 'Réservation en attente') : sejour.nomGroupe || sejour.nomLocataire}
                 {sejour.objetSejour && <> — {sejour.objetSejour}</>}
               </div>
             </button>

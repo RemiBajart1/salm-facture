@@ -48,6 +48,22 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         }
     }
 
+    public function test_le_gardien_ne_change_pas_le_statut(): void {
+        $sejour_service = Mockery::mock( SejourService::class );
+        $sejour_service->shouldReceive( 'update_horaires' )->once()
+            ->with( 1, [ 'heure_depart_reel' => '10:00' ] )->andReturn( [] );
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $controller = new SejourController(
+            $sejour_repo, $sejour_service, Mockery::mock( FactureService::class ), Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+        $request = $this->request( 'locagest_gardien' );
+        $request->shouldReceive( 'get_json_params' )->andReturn( [ 'heure_depart_reel' => '10:00', 'statut' => 'ANNULE' ] );
+
+        $this->assertSame( 200, $controller->patch_horaires( $request )->get_status() );
+    }
+
     public function test_resp_location_a_acces(): void {
         $ligne_repo = Mockery::mock( LigneSejourRepository::class );
         $ligne_repo->shouldReceive( 'find_by_sejour' )->once()->andReturn( [] );

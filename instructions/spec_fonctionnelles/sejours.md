@@ -62,7 +62,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 ### Décisions d'implémentation
 
 - Un séjour créé par le resp. location est `NON_CONFIRME`. Le resp. location le confirme (bouton), il passe à `PLANIFIE`. Les séjours existants restent confirmés.
-- Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`).
+- Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`). Une demande annulée avant confirmation reste masquée. Le gardien ne peut pas changer le statut d'un séjour.
 - Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location.
 - Numérotation `BR-AAAA-NNN`. Chaque génération crée un nouveau PDF ; seul le dernier est valide.
 - Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour, toutes les personnes prévues étant considérées comme adultes (mentionné sur le bon).
