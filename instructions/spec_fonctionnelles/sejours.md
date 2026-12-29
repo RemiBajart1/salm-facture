@@ -65,7 +65,8 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 - Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`). Une demande annulée avant confirmation reste masquée. Le gardien ne peut pas changer le statut d'un séjour.
 - Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location.
 - Numérotation `BR-AAAA-NNN`. Chaque génération crée un nouveau PDF ; seul le dernier est valide.
-- Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour, toutes les personnes prévues étant considérées comme adultes (mentionné sur le bon).
+- Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour : toutes les personnes prévues avec nuitée sont considérées comme adultes (mentionné sur le bon) ; la « Présence journée » est exclue.
+- Une fois la réservation confirmée, le gardien peut ouvrir le bon valide (pas les précédents).
 - Modèle : mise en page fixe ; introduction, conditions et pied de page éditables par le trésorier (`bon_introduction`, `bon_conditions`, `bon_pied` dans la configuration du site).
 
 ---

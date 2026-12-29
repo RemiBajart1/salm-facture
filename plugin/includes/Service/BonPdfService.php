@@ -114,7 +114,7 @@ class BonPdfService {
     <tr class="total"><td>Total estimé (taxe de séjour comprise)</td><td class="right">{$this->euros( $contenu['total_estime'] )}</td></tr>
     <tr class="total"><td>Acompte à verser</td><td class="right">{$this->euros( $contenu['acompte'] )}</td></tr>
   </table>
-  <p>Estimation établie en considérant les {$contenu['nb_personnes']} personnes prévues comme des adultes pour la taxe de séjour. La facture finale tient compte des effectifs réels.</p>
+  <p>Estimation établie en considérant les {$contenu['nb_personnes']} personnes prévues avec nuitée comme des adultes pour la taxe de séjour. La facture finale tient compte des effectifs réels.</p>
   $virement
   $conditions
   <div class="pied">$pied</div>

@@ -82,5 +82,5 @@ SES_FROM=noreply@ucjgsalm.org
 | Méthode | Route | Rôle | Description |
 |---|---|---|---|
 | POST | `/sejours/{id}/confirmer` | resp. location | `NON_CONFIRME` → `PLANIFIE`, sinon `409` |
-| GET | `/sejours/{id}/bons` | resp. location | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
+| GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé) |

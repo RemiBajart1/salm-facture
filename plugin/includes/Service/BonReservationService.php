@@ -15,6 +15,9 @@ class BonReservationService {
 
     private const PART_ACOMPTE = 0.5;
 
+    /** Catégorie sans nuitée, donc sans taxe de séjour. */
+    private const PREFIXE_SANS_NUITEE = 'Présence journée';
+
     public function __construct(
         private readonly BonReservationRepository $bon_repo,
         private readonly SejourService            $sejour_service,
@@ -116,8 +119,12 @@ class BonReservationService {
             ),
         ];
 
-        // Effectifs prévus tous considérés comme adultes (mentionné sur le bon).
-        $nb_personnes = (int) array_sum( array_column( $sejour['categories'], 'nb_previsionnel' ) );
+        // Effectifs prévus avec nuitée, tous considérés comme adultes (mentionné sur le bon).
+        $avec_nuitee  = array_filter(
+            $sejour['categories'],
+            fn( $c ) => ! str_starts_with( (string) ( $c['nom_snapshot'] ?? '' ), self::PREFIXE_SANS_NUITEE )
+        );
+        $nb_personnes = (int) array_sum( array_column( $avec_nuitee, 'nb_previsionnel' ) );
         $lignes[]     = $this->calcul_service->calculer_taxe( $nb_personnes, $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
 
         $items_saisis = [];

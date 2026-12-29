@@ -116,6 +116,25 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         $this->service->generer( 1, null, 7 );
     }
 
+    public function test_la_presence_journee_ne_paie_pas_la_taxe(): void {
+        $this->sejour( [ 'categories' => [
+            [ 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => '18.00', 'nb_previsionnel' => 20 ],
+            [ 'tarif_personne_id' => 4, 'nom_snapshot' => 'Présence journée sans nuitée (par jour)', 'prix_nuit_snapshot' => '8.00', 'nb_previsionnel' => 5 ],
+        ] ] );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( [ 'taxe_adulte_nuit' => '0.88' ] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [] );
+        $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2025-001' );
+        $this->pdf_service->shouldReceive( 'generer' )->once()
+            ->withArgs( fn( $c ) => $c['nb_personnes'] === 20 )
+            ->andReturn( '%PDF' );
+        $this->file_service->shouldReceive( 'save_bon' )->andReturn( 'locagest/bons/b.pdf' );
+        $this->bon_repo->shouldReceive( 'create' )->once();
+        $this->bon_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+
+        $this->service->generer( 1, null, 7 );
+    }
+
     public function test_generer_refuse_un_acompte_negatif(): void {
         $this->sejour();
         $this->bon_repo->shouldNotReceive( 'create' );

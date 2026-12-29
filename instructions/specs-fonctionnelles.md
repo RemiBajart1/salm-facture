@@ -20,6 +20,7 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 |---|---|-----------------------------------------|---|---|
 | **Facturation — séjour en cours** | ✏️ Saisie (effectifs réels, suppléments, paiement) | 👁️ Lecture                             | 👁️ Lecture | ❌ |
 | **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification      | 📊 Dashboard | ❌ |
+| **Bon de réservation** | 👁️ Bon valide, après confirmation | ✏️ Confirmation, génération | ❌ | ❌ |
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
 | **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
@@ -28,6 +29,8 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 | **Travaux** *(TODO)* | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
 | **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |
 
+> Arbitrages et précisions : [decisions.md](spec_fonctionnelles/decisions.md).
+>
 > **Légende :** ✏️ Lecture + écriture · 👁️ Lecture seule · ❌ Pas d'accès
 
 ## Modules

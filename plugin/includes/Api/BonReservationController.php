@@ -8,6 +8,7 @@ use Locagest\Service\BonReservationService;
 use Locagest\Service\SejourService;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
+use Locagest\Utils\Exceptions\ForbiddenException;
 
 /** Réservation : confirmation du séjour et bons de réservation (resp. location). */
 class BonReservationController {
@@ -22,8 +23,10 @@ class BonReservationController {
     public function register_routes(): void {
         $resp = Auth::require_role( 'locagest_resp_location' );
 
+        $lecture = Auth::require_role( 'locagest_resp_location', 'locagest_gardien' );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/bons', [
-            [ 'methods' => 'GET', 'callback' => [ $this, 'lister' ], 'permission_callback' => $resp ],
+            [ 'methods' => 'GET', 'callback' => [ $this, 'lister' ], 'permission_callback' => $lecture ],
             [ 'methods' => 'POST', 'callback' => [ $this, 'generer' ], 'permission_callback' => $resp ],
         ] );
 
@@ -35,7 +38,19 @@ class BonReservationController {
     }
 
     public function lister( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->service->lister( (int) $request['id'] ) );
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id = (int) $request['id'];
+            if ( in_array( 'locagest_resp_location', (array) $request->get_param( '_jwt_user_roles' ), true ) ) {
+                return $this->service->lister( $id );
+            }
+            // Gardien : seulement après confirmation, et seulement le bon valide.
+            if ( SejourService::jamais_confirme( $this->sejour_service->find_or_fail( $id ) ) ) {
+                throw new ForbiddenException( "La réservation n'est pas encore confirmée." );
+            }
+            $reservation         = $this->service->lister( $id );
+            $reservation['bons'] = array_slice( $reservation['bons'], 0, 1 );
+            return $reservation;
+        } );
     }
 
     public function generer( \WP_REST_Request $request ): \WP_REST_Response {

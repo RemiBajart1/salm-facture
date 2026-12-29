@@ -4,6 +4,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
+import { BonGardien } from './BonGardien'
 
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
@@ -102,9 +103,12 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
               </div>
             </button>
             {!nonConfirme && (
-              <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
-                ☑️ Checklist
-              </button>
+              <>
+                <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
+                  ☑️ Checklist
+                </button>
+                <BonGardien sejourId={sejour.id} />
+              </>
             )}
             </div>
           )
