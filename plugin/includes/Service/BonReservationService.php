@@ -89,12 +89,7 @@ class BonReservationService {
     }
 
     private function categorie_reference( array $sejour ): ?array {
-        foreach ( $sejour['categories'] as $cat ) {
-            if ( (int) $cat['tarif_personne_id'] === (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 ) ) {
-                return $cat;
-            }
-        }
-        return $sejour['categories'][0] ?? null;
+        return FactureCalculService::categorie_reference( $sejour['categories'], (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 ) );
     }
 
     private function min_personnes( array $sejour ): int {
@@ -121,6 +116,10 @@ class BonReservationService {
             ),
         ];
 
+        // Effectifs prévus tous considérés comme adultes (mentionné sur le bon).
+        $nb_personnes = (int) array_sum( array_column( $sejour['categories'], 'nb_previsionnel' ) );
+        $lignes[]     = $this->calcul_service->calculer_taxe( $nb_personnes, $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
+
         $items_saisis = [];
         foreach ( $this->ligne_repo->find_by_sejour( (int) $sejour['id'] ) as $ligne ) {
             if ( $ligne['type_ligne'] === 'SUPPLEMENT' ) {
@@ -129,11 +128,13 @@ class BonReservationService {
             }
         }
 
-        // Items obligatoires (carte de membre) sans quantité connue : annoncés hors total.
-        $obligatoires = array_values( array_filter(
-            $this->item_repo->find_all_actifs(),
-            fn( $i ) => $i['obligatoire'] && ! in_array( (int) $i['id'], $items_saisis, true )
-        ) );
+        // Items obligatoires (carte de membre) non encore saisis : quantité 1 par défaut.
+        // « Déjà membre » a déjà créé une ligne à 0.
+        foreach ( $this->item_repo->find_all_actifs() as $item ) {
+            if ( $item['obligatoire'] && ! in_array( (int) $item['id'], $items_saisis, true ) ) {
+                $lignes[] = [ 'libelle' => $item['libelle'], 'prix_total' => (float) $item['prix_unitaire'] ];
+            }
+        }
 
         return [
             'numero'          => $numero,
@@ -141,10 +142,9 @@ class BonReservationService {
             'sejour'          => $sejour,
             'config'          => $config,
             'lignes'          => $lignes,
-            'obligatoires'    => $obligatoires,
             'total_estime'    => array_sum( array_column( $lignes, 'prix_total' ) ),
             'acompte'         => $acompte,
-            'taxe_adulte'     => (float) ( $config['taxe_adulte_nuit'] ?? 0 ),
+            'nb_personnes'    => $nb_personnes,
         ];
     }
 }

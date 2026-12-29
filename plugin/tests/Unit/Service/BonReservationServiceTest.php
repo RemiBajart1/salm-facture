@@ -80,18 +80,40 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         $this->sejour();
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( [ 'energie_nb_nuits' => '2', 'energie_prix_nuit' => '80', 'taxe_adulte_nuit' => '0.88' ] );
         $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [] );
+        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [
+            [ 'id' => '9', 'libelle' => 'Carte de membre', 'prix_unitaire' => '15.00', 'obligatoire' => '1' ],
+        ] );
         $this->sejour_service->shouldReceive( 'definir_acompte' )->once()->with( 1, 300.0 );
         $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2025-001' );
-        // 40 × 18 € × 2 nuits + énergie 160 €
+        // 40 × 18 € × 2 nuits + énergie 160 € + taxe 25 × 2 × 0,88 € + carte 15 €
         $this->pdf_service->shouldReceive( 'generer' )->once()
-            ->withArgs( fn( $c ) => $c['total_estime'] === 1600.0 && $c['acompte'] === 300.0 )
+            ->withArgs( fn( $c ) => $c['total_estime'] === 1659.0 && $c['nb_personnes'] === 25 && $c['acompte'] === 300.0 )
             ->andReturn( '%PDF' );
         $this->file_service->shouldReceive( 'save_bon' )->andReturn( 'locagest/bons/b.pdf' );
         $this->bon_repo->shouldReceive( 'create' )->once()->withArgs( fn( $d ) => $d['montant_acompte'] === 300.0 );
         $this->bon_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
 
         $this->service->generer( 1, 300.0, 7 );
+    }
+
+    public function test_deja_membre_n_ajoute_pas_la_carte_une_seconde_fois(): void {
+        $this->sejour();
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( [] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [
+            [ 'type_ligne' => 'SUPPLEMENT', 'config_item_id' => '9', 'libelle' => 'Carte – Déjà membre', 'prix_total' => '0.00' ],
+        ] );
+        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [
+            [ 'id' => '9', 'libelle' => 'Carte', 'prix_unitaire' => '15.00', 'obligatoire' => '1' ],
+        ] );
+        $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2025-001' );
+        $this->pdf_service->shouldReceive( 'generer' )->once()
+            ->withArgs( fn( $c ) => $c['total_estime'] === 1440.0 )
+            ->andReturn( '%PDF' );
+        $this->file_service->shouldReceive( 'save_bon' )->andReturn( 'locagest/bons/b.pdf' );
+        $this->bon_repo->shouldReceive( 'create' )->once();
+        $this->bon_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+
+        $this->service->generer( 1, null, 7 );
     }
 
     public function test_generer_refuse_un_acompte_negatif(): void {
