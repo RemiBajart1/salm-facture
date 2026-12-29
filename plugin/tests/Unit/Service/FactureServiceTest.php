@@ -147,6 +147,26 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->assertSame( 'EMISE', $result['statut'] );
     }
 
+    public function test_generer_remplace_une_categorie_forfait_orpheline(): void {
+        $this->stub_wp_functions();
+        $sejour = $this->sejour_detail();
+        $sejour['tarif_forfait_categorie_id'] = 99;
+        $sejour['categories'][] = [ 'tarif_personne_id' => 2, 'nb_reelles' => 3, 'prix_nuit_snapshot' => 15.0 ];
+        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( null );
+
+        // La référence transmise au calcul doit être la première catégorie du séjour
+        $this->calcul_service->shouldReceive( 'calculer_hebergement' )
+            ->with( Mockery::any(), 2, 40, 1 )
+            ->once()
+            ->andThrow( new \RuntimeException( 'stop' ) );
+
+        $this->expectExceptionMessage( 'stop' );
+        $this->service->generer( 1 );
+    }
+
     // ── Statut BROUILLON avant PDF, EMISE après ───────────────────────────────────
 
     public function test_generer_sauvegarde_brouillon_avant_pdf(): void {

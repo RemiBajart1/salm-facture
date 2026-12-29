@@ -46,9 +46,13 @@ class FactureService {
         // Calcul des lignes
         $min_personnes = (int) ( $sejour['min_personnes_total'] ?? $config['min_personnes_defaut'] ?? 40 );
         $forfait_id    = (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 );
-        // Fallback : si non défini, utiliser la première catégorie non-présence comme référence forfait
-        if ( $forfait_id === 0 && ! empty( $categories ) ) {
-            $forfait_id = (int) $categories[0]['tarif_personne_id'];
+        // Fallback : si non défini ou orphelin (catégorie absente du séjour), utiliser la première catégorie
+        if ( ! empty( $categories ) ) {
+            $cat_ids = array_map( fn( $c ) => (int) $c['tarif_personne_id'], $categories );
+            if ( $forfait_id === 0 || ! in_array( $forfait_id, $cat_ids, true ) ) {
+                error_log( "[LocaGest][WARN] Séjour #$sejour_id : référence forfait #$forfait_id absente, repli sur la première catégorie." );
+                $forfait_id = (int) $categories[0]['tarif_personne_id'];
+            }
         }
 
         $ligne_heberg = $this->calcul_service->calculer_hebergement(
