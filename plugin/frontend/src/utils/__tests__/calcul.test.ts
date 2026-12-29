@@ -3,7 +3,7 @@ import {
   calculerHebergement,
   calculerTaxeSejour,
   calculerEnergie,
-  formatEuros,
+  formatEuros, prixForfaitReference
 } from '../calcul'
 import type { SejourCategorie } from '../../types'
 
@@ -134,5 +134,17 @@ describe('formatEuros', () => {
     const result = formatEuros(135.52)
     expect(result).toContain('135')
     expect(result).toContain('52')
+  })
+})
+
+describe('prixForfaitReference', () => {
+  const categories = [{ tarifPersonneId: '2', prixNuit: 15 }, { tarifPersonneId: '1', prixNuit: 18 }]
+
+  it('retient la catégorie choisie', () => {
+    expect(prixForfaitReference(categories, '2')).toBe(15)
+  })
+
+  it('retombe sur le tarif plein si la référence manque', () => {
+    expect(prixForfaitReference(categories, null)).toBe(18)
   })
 })

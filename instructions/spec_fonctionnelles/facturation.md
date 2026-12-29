@@ -48,6 +48,7 @@ Les catégories de tarifs (`sejour_categorie`) s'appliquent normalement. Le **fo
 Le responsable location choisit, à la création du séjour, une catégorie parmi celles sélectionnées.
 Le `prix_nuit_snapshot` de cette catégorie est utilisé comme prix unitaire du forfait.
 Stocké dans `sejour.tarif_forfait_categorie_id` (DTO : `tarifForfaitCategorieId`).
+Si elle n'est pas définie ou ne figure pas dans le séjour, on retient le tarif plein : la catégorie la plus chère du séjour (18 € par défaut).
 
 **Calcul par nuit :**
 ```

@@ -61,6 +61,7 @@ export class ApiError extends Error {
 function mapSejourCategorie(c: any): SejourCategorie {
   return {
     id:         String(c.id),
+    tarifPersonneId: c.tarif_personne_id != null ? String(c.tarif_personne_id) : undefined,
     nom:        c.nom_snapshot ?? c.nom,
     prixNuit:   Number(c.prix_nuit_snapshot ?? c.prix_nuit ?? 0),
     nbPrevues:  Number(c.nb_previsionnel ?? c.nb_prevues ?? 0),
@@ -86,6 +87,7 @@ function mapSejour(s: any): Sejour {
     nbAdultes:             s.nb_adultes != null ? Number(s.nb_adultes) : null,
     nbEnfants:             s.nb_enfants != null ? Number(s.nb_enfants) : null,
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
+    tarifForfaitCategorieId: s.tarif_forfait_categorie_id != null ? String(s.tarif_forfait_categorie_id) : null,
     modePaiement:          s.mode_paiement,
     dateLimitePaiement:    s.date_limite_paiement ?? null,
     optionsPresaisies:     s.options_presaisies ?? null,

@@ -151,13 +151,13 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->stub_wp_functions();
         $sejour = $this->sejour_detail();
         $sejour['tarif_forfait_categorie_id'] = 99;
-        $sejour['categories'][] = [ 'tarif_personne_id' => 2, 'nb_reelles' => 3, 'prix_nuit_snapshot' => 15.0 ];
+        array_unshift( $sejour['categories'], [ 'tarif_personne_id' => 2, 'nb_reelles' => 3, 'prix_nuit_snapshot' => 15.0 ] );
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
         $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( null );
 
-        // La référence transmise au calcul doit être la première catégorie du séjour
+        // La référence transmise au calcul doit être le tarif plein, même s'il n'est pas en premier
         $this->calcul_service->shouldReceive( 'calculer_hebergement' )
             ->with( Mockery::any(), 2, 40, 1 )
             ->once()

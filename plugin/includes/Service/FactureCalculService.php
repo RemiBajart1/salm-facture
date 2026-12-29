@@ -14,6 +14,23 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 class FactureCalculService {
 
     /**
+     * Catégorie de référence du forfait. Si elle n'est pas définie ou absente du séjour,
+     * on retient le tarif plein : la catégorie la plus chère du séjour (18 € par défaut).
+     */
+    public static function categorie_reference( array $categories, int $tarif_personne_id ): ?array {
+        $plein_tarif = null;
+        foreach ( $categories as $cat ) {
+            if ( (int) $cat['tarif_personne_id'] === $tarif_personne_id ) {
+                return $cat;
+            }
+            if ( $plein_tarif === null || (float) $cat['prix_nuit_snapshot'] > (float) $plein_tarif['prix_nuit_snapshot'] ) {
+                $plein_tarif = $cat;
+            }
+        }
+        return $plein_tarif;
+    }
+
+    /**
      * Calcule la ligne hébergement selon §4.1.
      *
      * @param array  $categories     Lignes sejour_categorie avec prix_nuit_snapshot et nb_reelles.

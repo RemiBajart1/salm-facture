@@ -5,7 +5,7 @@ import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 import { sejourApi } from '../../services/api'
-import { calculerHebergement, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
+import { calculerHebergement, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
 import type { GardienStep } from '../../pages/GardienPage'
 
 interface SaisiePersonnesProps {
@@ -47,10 +47,10 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
     [effectifs],
   )
 
-  const prixForfaitReference = useMemo(() => {
-    if (!sejour) return 0
-    return sejour.categories[0]?.prixNuit ?? 0
-  }, [sejour])
+  const prixReference = useMemo(
+    () => (sejour ? prixForfaitReference(sejour.categories, sejour.tarifForfaitCategorieId) : 0),
+    [sejour],
+  )
 
   const calcul = useMemo(() => {
     if (!sejour) return null
@@ -58,8 +58,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
       ...c,
       nbReelles: getEffectif(c.id, c.nbPrevues),
     }))
-    return calculerHebergement(catsAvecReel, sejour.nbNuits, sejour.minPersonnesTotal, prixForfaitReference)
-  }, [sejour, getEffectif, prixForfaitReference])
+    return calculerHebergement(catsAvecReel, sejour.nbNuits, sejour.minPersonnesTotal, prixReference)
+  }, [sejour, getEffectif, prixReference])
 
   const taxeSejour = useMemo(() => {
     if (!sejour) return 0
@@ -217,7 +217,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                 </div>
                 <div className={`${styles.recapLine} ${styles.recapLineForfait}`}>
                   <span className={styles.recapLbl}>
-                    Forfait min. {calcul.minPersonnesTotal} × {formatEuros(prixForfaitReference)} × {sejour.nbNuits} nuits
+                    Forfait min. {calcul.minPersonnesTotal} × {formatEuros(prixReference)} × {sejour.nbNuits} nuits
                   </span>
                   <span className={styles.recapVal}>
                     {formatEuros(calcul.montantTotal - sejour.categories.reduce(
