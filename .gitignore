@@ -1,5 +1,6 @@
 # Environnement local
 .env
+claude.sh
 
 # PHP / Composer
 plugin/vendor/
@@ -33,15 +34,12 @@ plugin/build/
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
-/claude.sh
 
 # Frontend
-frontend/node_modules/
-frontend/dist/
-frontend/.env.local
-frontend/.env*.local
-plugin/frontend/build/
 plugin/frontend/node_modules/
+plugin/frontend/dist/
+plugin/frontend/.env*.local
+plugin/frontend/build/
 
 # IntelliJ IDEA
 .idea/
