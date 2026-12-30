@@ -172,7 +172,8 @@ class SejourService {
             ] );
         }
 
-        $update = [];
+        $anciennes = $this->categorie_repo->find_by_sejour( $sejour_id );
+        $update    = [];
 
         // Locataire
         if ( ! empty( $data['locataire']['email'] ) || ! empty( $data['locataire']['nom'] ) ) {
@@ -231,6 +232,10 @@ class SejourService {
                     'ordre'              => $i,
                 ] );
             }
+        }
+
+        if ( ! empty( $data['categories'] ) || isset( $update['date_debut'] ) ) {
+            $this->reporter_effectifs( $sejour_id, $anciennes );
         }
 
         return $this->get_detail( $sejour_id );
@@ -307,31 +312,134 @@ class SejourService {
     }
 
     /**
-     * Met à jour les effectifs réels + nb_adultes.
-     * @param array $data { nb_adultes: int, categories: [{id: int, nb_reelles: int}] }
+     * Enregistre les effectifs réels, nuit par nuit et jour par jour.
+     *
+     * @param array $data {
+     *   nuits:    [{date: 'YYYY-MM-DD', nb_adultes: int, nb_enfants: int, categories: [{id: int, nb: int}]}],
+     *   journees: [{date: 'YYYY-MM-DD', categories: [{id: int, nb: int}]}]
+     * }
+     * @throws InvalidInputException
      */
     public function update_personnes( int $sejour_id, array $data ): array {
-        self::check_non_annule( $this->find_or_fail( $sejour_id ) );
+        $sejour = $this->get_detail( $sejour_id );
+        self::check_non_annule( $sejour );
         $this->check_facture_not_locked( $sejour_id );
 
-        // Les catégories doivent appartenir à ce séjour : sinon on écrirait chez un autre (masqué ou facturé).
-        if ( ! empty( $data['categories'] ) ) {
-            $ids = array_map( fn( $c ) => (int) $c['id'], $this->categorie_repo->find_by_sejour( $sejour_id ) );
-            foreach ( $data['categories'] as $cat ) {
-                if ( ! in_array( (int) $cat['id'], $ids, true ) ) {
-                    throw new InvalidInputException( "Catégorie #{$cat['id']} étrangère à ce séjour." );
-                }
-            }
+        $effectifs = $this->valider_effectifs( $sejour, $data );
+        $this->enregistrer_effectifs( $sejour_id, $sejour['categories'], $effectifs );
+        return $this->get_detail( $sejour_id );
+    }
+
+    private function valider_effectifs( array $sejour, array $data ): array {
+        $nuits_attendues = array_column( FactureCalculService::nuits( $sejour ), 'date' );
+        $jours           = array_merge( $nuits_attendues, [ $sejour['date_fin'] ] );
+        $journee_ids     = [];
+        $nuitee_ids      = [];
+        foreach ( $sejour['categories'] as $cat ) {
+            if ( FactureCalculService::est_journee( $cat ) ) $journee_ids[] = (int) $cat['id'];
+            else $nuitee_ids[] = (int) $cat['id'];
         }
 
-        $update = [];
-        if ( isset( $data['nb_adultes'] ) ) $update['nb_adultes'] = (int) $data['nb_adultes'];
-        if ( isset( $data['nb_enfants'] ) ) $update['nb_enfants'] = (int) $data['nb_enfants'];
-        if ( $update ) $this->sejour_repo->update( $sejour_id, $update );
-        foreach ( $data['categories'] ?? [] as $cat ) {
-            $this->categorie_repo->update_nb_reelles( (int) $cat['id'], (int) $cat['nb_reelles'] );
+        $nuits = [];
+        foreach ( (array) ( $data['nuits'] ?? [] ) as $nuit ) {
+            $lignes  = $this->valider_lignes( (array) ( $nuit['categories'] ?? [] ), $nuitee_ids );
+            $adultes = $this->nombre( $nuit['nb_adultes'] ?? 0 );
+            $enfants = $this->nombre( $nuit['nb_enfants'] ?? 0 );
+            if ( $adultes + $enfants !== array_sum( array_column( $lignes, 'nb' ) ) ) {
+                throw new InvalidInputException(
+                    'Le nombre total de personnes (adultes + enfants) doit être égal au nombre total saisi.'
+                );
+            }
+            $date           = (string) ( $nuit['date'] ?? '' );
+            $nuits[ $date ] = [ 'date' => $date, 'nb_adultes' => $adultes, 'nb_enfants' => $enfants, 'categories' => $lignes ];
         }
-        return $this->get_detail( $sejour_id );
+        ksort( $nuits );
+        if ( array_keys( $nuits ) !== $nuits_attendues ) {
+            throw new InvalidInputException( 'Les effectifs doivent être saisis pour chaque nuit du séjour.' );
+        }
+
+        $journees = [];
+        foreach ( (array) ( $data['journees'] ?? [] ) as $journee ) {
+            $date = (string) ( $journee['date'] ?? '' );
+            if ( ! in_array( $date, $jours, true ) || isset( $journees[ $date ] ) ) {
+                throw new InvalidInputException( "Journée invalide : $date." );
+            }
+            $journees[ $date ] = [ 'date' => $date, 'categories' => $this->valider_lignes( (array) ( $journee['categories'] ?? [] ), $journee_ids ) ];
+        }
+        ksort( $journees );
+
+        return [ 'nuits' => array_values( $nuits ), 'journees' => array_values( $journees ) ];
+    }
+
+    private function valider_lignes( array $lignes, array $ids_autorises ): array {
+        $valides = [];
+        foreach ( $lignes as $ligne ) {
+            $id = (int) ( $ligne['id'] ?? 0 );
+            if ( ! in_array( $id, $ids_autorises, true ) ) {
+                throw new InvalidInputException( "Catégorie #$id non autorisée pour cette saisie." );
+            }
+            $valides[ $id ] = [ 'id' => $id, 'nb' => $this->nombre( $ligne['nb'] ?? 0 ) ];
+        }
+        return array_values( $valides );
+    }
+
+    private function nombre( mixed $valeur ): int {
+        $nb = filter_var( $valeur, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0 ] ] );
+        if ( $nb === false ) throw new InvalidInputException( 'Les effectifs doivent être des nombres positifs.' );
+        return $nb;
+    }
+
+    /** Écrit le détail et les totaux qui en découlent (nuitées, nuitées adultes et enfants). */
+    private function enregistrer_effectifs( int $sejour_id, array $categories, array $effectifs ): void {
+        $this->sejour_repo->update( $sejour_id, [
+            'effectifs_jours' => json_encode( $effectifs ),
+            'nb_adultes'      => array_sum( array_column( $effectifs['nuits'], 'nb_adultes' ) ),
+            'nb_enfants'      => array_sum( array_column( $effectifs['nuits'], 'nb_enfants' ) ),
+        ] );
+        $totaux = [];
+        foreach ( array_merge( $effectifs['nuits'], $effectifs['journees'] ) as $saisie ) {
+            foreach ( $saisie['categories'] as $ligne ) {
+                $totaux[ $ligne['id'] ] = ( $totaux[ $ligne['id'] ] ?? 0 ) + $ligne['nb'];
+            }
+        }
+        foreach ( $categories as $cat ) {
+            $this->categorie_repo->update_nb_reelles( (int) $cat['id'], $totaux[ (int) $cat['id'] ] ?? 0 );
+        }
+    }
+
+    /**
+     * Après un changement de dates ou de catégories : garde la saisie des jours qui existent encore
+     * et la rattache aux catégories de même tarif.
+     *
+     * @param array $anciennes Catégories avant la modification.
+     */
+    private function reporter_effectifs( int $sejour_id, array $anciennes ): void {
+        $sejour = $this->get_detail( $sejour_id );
+        if ( empty( $sejour['effectifs'] ) ) return;
+
+        $tarif_par_ancien_id = array_column( $anciennes, 'tarif_personne_id', 'id' );
+        $id_par_tarif        = array_column( $sejour['categories'], 'id', 'tarif_personne_id' );
+        $nuits               = array_column( FactureCalculService::nuits( $sejour ), 'date' );
+        $jours               = array_merge( $nuits, [ $sejour['date_fin'] ] );
+
+        $garder = function ( array $saisies, array $dates ) use ( $tarif_par_ancien_id, $id_par_tarif ): array {
+            $gardees = [];
+            foreach ( $saisies as $saisie ) {
+                if ( ! in_array( $saisie['date'], $dates, true ) ) continue;
+                $lignes = [];
+                foreach ( $saisie['categories'] as $ligne ) {
+                    $id = $id_par_tarif[ $tarif_par_ancien_id[ $ligne['id'] ] ?? 0 ] ?? null;
+                    if ( $id !== null ) $lignes[] = [ 'id' => (int) $id, 'nb' => (int) $ligne['nb'] ];
+                }
+                $gardees[] = [ 'categories' => $lignes ] + $saisie;
+            }
+            return $gardees;
+        };
+
+        $this->enregistrer_effectifs( $sejour_id, $sejour['categories'], [
+            'nuits'    => $garder( $sejour['effectifs']['nuits'] ?? [], $nuits ),
+            'journees' => $garder( $sejour['effectifs']['journees'] ?? [], $jours ),
+        ] );
     }
 
     /**
@@ -354,7 +462,9 @@ class SejourService {
     public function get_detail( int $sejour_id ): array {
         $sejour     = $this->find_or_fail( $sejour_id );
         $categories = $this->categorie_repo->find_by_sejour( $sejour_id );
-        return array_merge( $sejour, [ 'categories' => $categories ] );
+        $effectifs  = json_decode( (string) ( $sejour['effectifs_jours'] ?? '' ), true );
+        unset( $sejour['effectifs_jours'] );
+        return array_merge( $sejour, [ 'categories' => $categories, 'effectifs' => $effectifs ] );
     }
 
     public function find_or_fail( int $id ): array {

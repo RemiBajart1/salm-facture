@@ -97,7 +97,9 @@ Exemple (tarif 18 €, minimum 40) : nuit 1 = 35 personnes, nuit 2 = 47.
 
 La taxe porte sur les personnes réellement présentes, pas sur le forfait.
 
-> **Écart avec le code** : un seul effectif par catégorie est enregistré (`sejour_categorie.nb_reelles`), puis multiplié par `nb_nuits` ; la taxe fait de même avec `nb_adultes`. La saisie par nuit reste à développer.
+La facture porte **une ligne d'hébergement par nuit**, et une ligne par jour pour les présences journée (saisies jour par jour, de l'arrivée au départ). `nb_reelles`, `nb_adultes` et `nb_enfants` totalisent les nuitées.
+
+L'estimation du bon de réservation reprend les effectifs prévus pour chaque nuit, et compte les présences journée prévues une seule fois.
 
 ### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
 

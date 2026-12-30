@@ -12,6 +12,7 @@ import type {
   CreateSejourRequest,
   UpdateSejourRequest,
   PatchPersonnesRequest,
+  EffectifCategorie,
   AddSupplementRequest,
   CreatePaiementRequest,
   PromouvoirLigneRequest,
@@ -88,6 +89,7 @@ function mapSejour(s: any): Sejour {
     heureDepartReel:       s.heure_depart_reel ?? null,
     nbAdultes:             s.nb_adultes != null ? Number(s.nb_adultes) : null,
     nbEnfants:             s.nb_enfants != null ? Number(s.nb_enfants) : null,
+    effectifs:             mapEffectifs(s.effectifs),
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
     factureAnnulee:        s.facture_annulee ?? null,
     factureActive:         s.facture_active ?? null,
@@ -268,13 +270,35 @@ function toWPUpdateSejour(data: UpdateSejourRequest): Record<string, unknown> {
 }
 
 function toWPPatchPersonnes(data: PatchPersonnesRequest): Record<string, unknown> {
+  const categories = (lignes: EffectifCategorie[]) =>
+    lignes.map((c) => ({ id: Number(c.categorieId), nb: c.nb }))
   return {
-    nb_adultes: data.nbAdultes,
-    nb_enfants: data.nbEnfants,
-    categories: data.categories.map((c) => ({
-      id:         Number(c.categorieId),
-      nb_reelles: c.nbReelles,
+    nuits: data.nuits.map((n) => ({
+      date:       n.date,
+      nb_adultes: n.nbAdultes,
+      nb_enfants: n.nbEnfants,
+      categories: categories(n.categories),
     })),
+    journees: data.journees.map((j) => ({ date: j.date, categories: categories(j.categories) })),
+  }
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapEffectifs(e: any): PatchPersonnesRequest | null {
+  if (!e) return null
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const categories = (lignes: any[] = []) =>
+    lignes.map((c) => ({ categorieId: String(c.id), nb: Number(c.nb) }))
+  return {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    nuits: (e.nuits ?? []).map((n: any) => ({
+      date:       n.date,
+      nbAdultes:  Number(n.nb_adultes),
+      nbEnfants:  Number(n.nb_enfants),
+      categories: categories(n.categories),
+    })),
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    journees: (e.journees ?? []).map((j: any) => ({ date: j.date, categories: categories(j.categories) })),
   }
 }
 

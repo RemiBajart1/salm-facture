@@ -42,12 +42,10 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $this->assertCount( 1, $sejour['categories'] );
 
         // 2. Saisir les effectifs réels (25 personnes < 40 min)
-        $sejour = $sejour_service->update_personnes( (int) $sejour['id'], [
-            'nb_adultes' => 22,
-            'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb_reelles' => 25 ] ],
-        ] );
+        $sejour = $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 25, 22 ) );
 
-        $this->assertSame( 25, (int) $sejour['categories'][0]['nb_reelles'] );
+        // nb_reelles totalise les nuitées : 25 personnes × nb_nuits
+        $this->assertSame( 25 * (int) $sejour['nb_nuits'], (int) $sejour['categories'][0]['nb_reelles'] );
 
         // 3. Ajouter un supplément catalogue (casse assiette × 3 = 15€)
         $item_id = self::$wpdb->insert( self::$wpdb->prefix . 'locagest_config_item', [
@@ -98,10 +96,7 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
             'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
             'tarif_forfait_categorie_id' => 1,
         ] );
-        $sejour_service->update_personnes( (int) $sejour['id'], [
-            'nb_adultes' => 35,
-            'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb_reelles' => 40 ] ],
-        ] );
+        $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 40, 35 ) );
 
         $facture = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
         $total   = (float) $facture['montant_total'];
@@ -143,10 +138,7 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
                 'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
                 'tarif_forfait_categorie_id' => 1,
             ] );
-            $sejour_service->update_personnes( (int) $sejour['id'], [
-                'nb_adultes' => 10,
-                'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb_reelles' => 40 ] ],
-            ] );
+            $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 40, 10 ) );
             $facture   = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
             $numeros[] = $facture['numero'];
         }
@@ -176,14 +168,22 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
             'tarif_forfait_categorie_id' => 1,
             'min_personnes_total'        => 40,
         ] );
-        $sejour_service->update_personnes( (int) $sejour['id'], [
-            'nb_adultes' => 48,
-            'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb_reelles' => 50 ] ],
-        ] );
+        $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 50, 48 ) );
 
         $facture = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
 
         // Calcul réel : 50×18×2 = 1800€ hébergement
         $this->assertSame( 1800.0, (float) $facture['montant_hebergement'] );
+    }
+
+    /** Mêmes effectifs chaque nuit, sur la première catégorie ; le reste des personnes est des enfants. */
+    private function saisie( array $sejour, int $nb, int $adultes ): array {
+        $nuits = \Locagest\Service\FactureCalculService::nuits( $sejour );
+        return [ 'nuits' => array_map( fn( $n ) => [
+            'date'       => $n['date'],
+            'nb_adultes' => $adultes,
+            'nb_enfants' => $nb - $adultes,
+            'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb' => $nb ] ],
+        ], $nuits ) ];
     }
 }

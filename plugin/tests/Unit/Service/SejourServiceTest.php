@@ -170,16 +170,6 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->confirmer( 1 );
     }
 
-    public function test_update_personnes_refuse_la_categorie_d_un_autre_sejour(): void {
-        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'EN_COURS' ] );
-        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => 10 ] ] );
-        $this->categorie_repo->shouldNotReceive( 'update_nb_reelles' );
-        $this->sejour_repo->shouldNotReceive( 'update' );
-
-        $this->expectException( InvalidInputException::class );
-        $this->service->update_personnes( 1, [ 'nb_adultes' => 5, 'categories' => [ [ 'id' => 99, 'nb_reelles' => 3 ] ] ] );
-    }
-
     public function test_update_horaires_ne_peut_pas_deconfirmer(): void {
         $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
         $this->sejour_repo->shouldNotReceive( 'update' );
@@ -293,36 +283,83 @@ class SejourServiceTest extends LocagestUnitTestCase {
 
     // ── update_personnes ─────────────────────────────────────────────────────────
 
-    public function test_update_personnes_met_a_jour_nb_adultes(): void {
-        $sejour = [ 'id' => 1, 'statut' => 'EN_COURS' ];
-        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( $sejour );
-        $this->sejour_repo->shouldReceive( 'update' )->with( 1, [ 'nb_adultes' => 22 ] )->once();
-        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 10, 25 )->once();
-        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => 10 ] ] );
-
-        $this->service->update_personnes( 1, [
-            'nb_adultes' => 22,
-            'categories' => [ [ 'id' => 10, 'nb_reelles' => 25 ] ],
+    private function sejour_a_saisir(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [
+            'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2,
+        ] )->byDefault();
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [
+            [ 'id' => 10, 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur' ],
+            [ 'id' => 11, 'tarif_personne_id' => 4, 'nom_snapshot' => 'Présence journée sans nuitée (par jour)' ],
         ] );
     }
 
-    public function test_update_personnes_met_a_jour_nb_adultes_et_nb_enfants(): void {
-        $sejour = [ 'id' => 1, 'statut' => 'EN_COURS' ];
-        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( $sejour );
-        $this->sejour_repo->shouldReceive( 'update' )
-            ->withArgs( fn( $id, $d ) => $d['nb_adultes'] === 20 && $d['nb_enfants'] === 5 )
-            ->once();
-        $this->categorie_repo->shouldNotReceive( 'update_nb_reelles' );
-        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+    private function nuit( string $date, int $nb, int $adultes, int $enfants = 0, int $categorie = 10 ): array {
+        return [ 'date' => $date, 'nb_adultes' => $adultes, 'nb_enfants' => $enfants, 'categories' => [ [ 'id' => $categorie, 'nb' => $nb ] ] ];
+    }
 
-        $this->service->update_personnes( 1, [ 'nb_adultes' => 20, 'nb_enfants' => 5 ] );
+    public function test_update_personnes_enregistre_le_detail_et_les_totaux(): void {
+        $this->sejour_a_saisir();
+        $this->sejour_repo->shouldReceive( 'update' )->withArgs( function ( $id, $d ) {
+            $detail = json_decode( $d['effectifs_jours'], true );
+            return $d['nb_adultes'] === 77 && $d['nb_enfants'] === 5 && $detail['nuits'][0]['date'] === '2027-01-02';
+        } )->once();
+        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 10, 82 )->once();
+        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 11, 3 )->once();
+
+        $this->service->update_personnes( 1, [
+            'nuits'    => [ $this->nuit( '2027-01-03', 47, 42, 5 ), $this->nuit( '2027-01-02', 35, 35 ) ],
+            'journees' => [ [ 'date' => '2027-01-04', 'categories' => [ [ 'id' => 11, 'nb' => 3 ] ] ] ],
+        ] );
+    }
+
+    /** @dataProvider saisies_refusees */
+    public function test_update_personnes_refuse_une_saisie_invalide( array $data, string $message ): void {
+        $this->sejour_a_saisir();
+        $this->sejour_repo->shouldNotReceive( 'update' );
+        $this->categorie_repo->shouldNotReceive( 'update_nb_reelles' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->expectExceptionMessage( $message );
+        $this->service->update_personnes( 1, $data );
+    }
+
+    public static function saisies_refusees(): array {
+        $nuit = fn( string $date, int $nb, int $adultes, int $categorie = 10 ) => [
+            'date' => $date, 'nb_adultes' => $adultes, 'nb_enfants' => 0, 'categories' => [ [ 'id' => $categorie, 'nb' => $nb ] ],
+        ];
+        $deux = [ $nuit( '2027-01-02', 5, 5 ), $nuit( '2027-01-03', 5, 5 ) ];
+        return [
+            'nuit manquante'          => [ [ 'nuits' => [ $deux[0] ] ], 'chaque nuit' ],
+            'adultes et enfants'      => [ [ 'nuits' => [ $nuit( '2027-01-02', 5, 4 ), $deux[1] ] ], 'adultes + enfants' ],
+            'catégorie étrangère'     => [ [ 'nuits' => [ $nuit( '2027-01-02', 5, 5, 99 ), $deux[1] ] ], 'non autorisée' ],
+            'journée en nuitée'       => [ [ 'nuits' => [ $nuit( '2027-01-02', 5, 5, 11 ), $deux[1] ] ], 'non autorisée' ],
+            'effectif négatif'        => [ [ 'nuits' => [ $nuit( '2027-01-02', -1, 0 ), $deux[1] ] ], 'positifs' ],
+            'journée hors séjour'     => [ [ 'nuits' => $deux, 'journees' => [ [ 'date' => '2027-02-01', 'categories' => [] ] ] ], 'Journée invalide' ],
+        ];
     }
 
     public function test_update_personnes_leve_not_found_si_sejour_absent(): void {
         $this->sejour_repo->shouldReceive( 'find_by_id' )->with( 99 )->andReturn( null );
 
         $this->expectException( NotFoundException::class );
-        $this->service->update_personnes( 99, [ 'nb_adultes' => 10 ] );
+        $this->service->update_personnes( 99, [] );
+    }
+
+    /** Dates raccourcies : la nuit disparue est retirée de la saisie et des totaux. */
+    public function test_changer_les_dates_retire_les_nuits_disparues(): void {
+        $detail = json_encode( [ 'journees' => [], 'nuits' => [ $this->nuit( '2027-01-02', 35, 35 ), $this->nuit( '2027-01-03', 47, 47 ) ] ] );
+        $avant  = [ 'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2 ];
+        $this->sejour_a_saisir();
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn(
+            $avant,
+            [ 'date_fin' => '2027-01-03', 'nb_nuits' => 1, 'effectifs_jours' => $detail ] + $avant
+        );
+        $this->sejour_repo->shouldReceive( 'update' )->with( 1, Mockery::on( fn( $d ) => isset( $d['date_debut'] ) ) )->once();
+        $this->sejour_repo->shouldReceive( 'update' )->with( 1, Mockery::on( fn( $d ) => ( $d['nb_adultes'] ?? null ) === 35 ) )->once();
+        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 10, 35 )->once();
+        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 11, 0 )->once();
+
+        $this->service->update_sejour( 1, [ 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03' ] );
     }
 
     // ── update_horaires ───────────────────────────────────────────────────────────

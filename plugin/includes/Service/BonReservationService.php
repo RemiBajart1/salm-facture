@@ -14,7 +14,6 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 class BonReservationService {
 
     /** Catégorie sans nuitée, donc sans taxe de séjour. */
-    private const PREFIXE_SANS_NUITEE = 'Présence journée';
 
     public function __construct(
         private readonly BonReservationRepository $bon_repo,
@@ -100,28 +99,30 @@ class BonReservationService {
         $config   = $this->config_repo->get_all();
         $nb_nuits = (int) $sejour['nb_nuits'];
 
-        $categories = array_map(
-            fn( $c ) => $c + [ 'nb_reelles' => $c['nb_previsionnel'] ],
-            $sejour['categories']
+        // Estimation : mêmes effectifs chaque nuit, et une seule journée pour les présences journée prévues.
+        $prevus    = [ 'categories' => array_map( fn( $c ) => [ 'id' => (int) $c['id'], 'nb' => (int) $c['nb_previsionnel'] ], $sejour['categories'] ) ];
+        $nuits     = array_map(
+            fn( $n ) => [ 'date' => $n['date'], 'effectifs' => FactureCalculService::effectifs( $prevus ) ],
+            FactureCalculService::nuits( $sejour )
         );
         $reference = $this->categorie_reference( $sejour );
 
-        $lignes = [
+        $lignes = array_merge(
             $this->calcul_service->calculer_hebergement(
-                $categories, $nb_nuits, $this->min_personnes( $sejour ), (int) ( $reference['tarif_personne_id'] ?? 0 )
+                $sejour['categories'], $nuits, $this->min_personnes( $sejour ), (int) ( $reference['tarif_personne_id'] ?? 0 )
             ),
-            $this->calcul_service->calculer_energie(
+            $this->calcul_service->calculer_presence_journee(
+                $sejour['categories'], [ [ 'date' => $sejour['date_debut'] ] + $prevus ]
+            ),
+            [ $this->calcul_service->calculer_energie(
                 $nb_nuits, (int) ( $config['energie_nb_nuits'] ?? 0 ), (float) ( $config['energie_prix_nuit'] ?? 0 )
-            ),
-        ];
+            ) ]
+        );
 
         // Effectifs prévus avec nuitée, tous considérés comme adultes (mentionné sur le bon).
-        $avec_nuitee  = array_filter(
-            $sejour['categories'],
-            fn( $c ) => ! str_starts_with( (string) ( $c['nom_snapshot'] ?? '' ), self::PREFIXE_SANS_NUITEE )
-        );
+        $avec_nuitee  = array_filter( $sejour['categories'], fn( $c ) => ! FactureCalculService::est_journee( $c ) );
         $nb_personnes = (int) array_sum( array_column( $avec_nuitee, 'nb_previsionnel' ) );
-        $lignes[]     = $this->calcul_service->calculer_taxe( $nb_personnes, $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
+        $lignes[]     = $this->calcul_service->calculer_taxe( $nb_personnes * $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
 
         $items_saisis = [];
         foreach ( $this->ligne_repo->find_by_sejour( (int) $sejour['id'] ) as $ligne ) {

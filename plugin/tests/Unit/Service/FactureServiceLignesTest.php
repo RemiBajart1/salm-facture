@@ -34,8 +34,8 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
         $config->shouldReceive( 'get_all' )->andReturn( [] );
         $sejour = Mockery::mock( SejourService::class );
         $sejour->shouldReceive( 'get_detail' )->andReturn( [
-            'id' => 1, 'nb_nuits' => 2, 'min_personnes_total' => 40, 'tarif_forfait_categorie_id' => 1, 'nb_adultes' => 0,
-            'categories' => [ [ 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => 18, 'nb_previsionnel' => 10, 'nb_reelles' => 10 ] ],
+            'id' => 1, 'date_debut' => '2027-01-02', 'nb_nuits' => 2, 'min_personnes_total' => 40, 'tarif_forfait_categorie_id' => 1, 'nb_adultes' => 0,
+            'categories' => [ [ 'id' => 10, 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => 18, 'nb_previsionnel' => 10, 'nb_reelles' => 10 ] ],
         ] );
 
         return ( new FactureService(
@@ -52,8 +52,9 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
     public function test_sans_facture_recalcule_et_garde_les_supplements(): void {
         $lignes = $this->lignes( null );
         $totaux = array_column( $lignes, 'prix_total', 'type_ligne' );
+        $nuits  = array_filter( $lignes, fn( $l ) => $l['type_ligne'] === 'HEBERGEMENT' );
 
-        $this->assertEquals( 40 * 18 * 2, $totaux['HEBERGEMENT'] );
+        $this->assertEquals( [ 720, 720 ], array_column( $nuits, 'prix_total' ) );
         $this->assertEquals( 10, $totaux['LIBRE'] );
     }
 }

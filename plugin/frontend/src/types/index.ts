@@ -66,6 +66,8 @@ export interface Sejour {
   heureDepartReel?: string | null
   nbAdultes?: number | null
   nbEnfants?: number | null
+  /** Détail saisi par le gardien ; absent tant que rien n'est enregistré */
+  effectifs?: PatchPersonnesRequest | null
   minPersonnesTotal: number
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
@@ -198,13 +200,28 @@ export interface UpdateSejourRequest {
   }[]
 }
 
-export interface PatchPersonnesRequest {
-  categories: {
-    categorieId: string  // UUID
-    nbReelles: number
-  }[]
+export interface EffectifCategorie {
+  categorieId: string
+  nb: number
+}
+
+/** Effectifs d'une nuit (date de l'arrivée dans la nuit) */
+export interface NuitEffectifs {
+  date: string
   nbAdultes: number
-  nbEnfants?: number
+  nbEnfants: number
+  categories: EffectifCategorie[]
+}
+
+/** Présences journée d'un jour */
+export interface JourneeEffectifs {
+  date: string
+  categories: EffectifCategorie[]
+}
+
+export interface PatchPersonnesRequest {
+  nuits: NuitEffectifs[]
+  journees: JourneeEffectifs[]
 }
 
 export interface AddSupplementRequest {
@@ -243,7 +260,6 @@ export interface PagedResponse<T> {
 export interface CalculHebergementResult {
   montantTotal: number
   forfaitApplique: boolean
-  totalReelParNuit: number
   minPersonnesTotal: number
   details: {
     nuit: number

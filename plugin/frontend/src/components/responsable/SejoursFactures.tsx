@@ -198,8 +198,9 @@ export function SejoursFactures() {
                 .filter((s) => s.statut === 'TERMINE')
                 .reduce((sum, s) => {
                   return sum + s.categories.reduce((catSum, c) => {
-                    const eff = c.nbReelles ?? c.nbPrevues
-                    return catSum + eff * c.prixNuit * s.nbNuits
+                    // nbReelles totalise déjà toutes les nuits
+                    const nuitees = c.nbReelles ?? c.nbPrevues * s.nbNuits
+                    return catSum + nuitees * c.prixNuit
                   }, 0)
                 }, 0),
             )}
@@ -496,7 +497,7 @@ export function SejoursFactures() {
                       <div className={modal.catNbs}>
                         <span>Prévu : <strong>{c.nbPrevues}</strong></span>
                         {c.nbReelles != null && (
-                          <span>Réel : <strong>{c.nbReelles}</strong></span>
+                          <span>Réel : <strong>{c.nbReelles}</strong> nuitées</span>
                         )}
                       </div>
                     </div>

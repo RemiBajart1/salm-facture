@@ -104,7 +104,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 Le gardien saisit, pendant ou à la fin du séjour :
 - Horaires d'arrivée et de départ réels
-- Effectifs réels par catégorie de tarif (selon les catégories configurées par le resp. location pour ce séjour), **nuit par nuit**, avec le nombre d'adultes et d'enfants de chaque nuit ([facturation.md §4.1](facturation.md)) *(TODO)*
+- Effectifs réels par catégorie de tarif (selon les catégories configurées par le resp. location pour ce séjour), **nuit par nuit**, avec le nombre d'adultes et d'enfants de chaque nuit ([facturation.md §4.1](facturation.md))
 - Suppléments (items du catalogue ou saisies libres)
 - Encaissement du paiement (montant, mode de paiement, photo du chèque)
 

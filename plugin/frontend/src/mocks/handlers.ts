@@ -321,12 +321,16 @@ export const handlers = [
   http.patch(`${BASE}/sejours/:id/personnes`, async ({ params, request }) => {
     const sejour = mockSejours.find((s) => String(s.id) === String(params.id))
     if (!sejour) return HttpResponse.json({ message: 'Séjour introuvable' }, { status: 404 })
-    const body = await request.json() as { categories: { id: number; nb_reelles: number }[]; nb_adultes: number }
-    body.categories.forEach(({ id, nb_reelles }) => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cat = sejour.categories.find((c: any) => c.id === id)
-      if (cat) cat.nb_reelles = nb_reelles
+    const body = await request.json() as {
+      nuits: { categories: { id: number; nb: number }[] }[]
+      journees: { categories: { id: number; nb: number }[] }[]
+    }
+    const lignes = [...body.nuits, ...body.journees].flatMap((saisie) => saisie.categories)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    sejour.categories.forEach((cat: any) => {
+      cat.nb_reelles = lignes.filter((l) => l.id === cat.id).reduce((somme, l) => somme + l.nb, 0)
     })
+    Object.assign(sejour, { effectifs: body })
     return new HttpResponse(null, { status: 204 })
   }),
 

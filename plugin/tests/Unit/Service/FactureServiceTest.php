@@ -69,6 +69,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
     private function sejour_detail(): array {
         return [
             'id'                         => 1,
+            'date_debut'                 => '2025-07-11',
             'nb_nuits'                   => 2,
             'nb_adultes'                 => 22,
             'locataire_id'               => 5,
@@ -127,7 +128,8 @@ class FactureServiceTest extends LocagestUnitTestCase {
 
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => '', 'adresse' => '' ] );
 
-        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ 'libelle' => 'Héb', 'quantite' => 2.0, 'prix_unitaire' => 720.0, 'prix_total' => 1440.0 ] );
+        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ [ 'libelle' => 'Héb', 'quantite' => 1.0, 'prix_unitaire' => 720.0, 'prix_total' => 720.0 ] ] );
+        $this->calcul_service->shouldReceive( 'calculer_presence_journee' )->andReturn( [] );
         $this->calcul_service->shouldReceive( 'calculer_energie' )->andReturn( [ 'libelle' => 'Énergie', 'quantite' => 2.0, 'prix_unitaire' => 80.0, 'prix_total' => 160.0 ] );
         $this->calcul_service->shouldReceive( 'calculer_taxe' )->andReturn( [ 'libelle' => 'Taxe', 'quantite' => 44.0, 'prix_unitaire' => 1.0, 'prix_total' => 44.0 ] );
         $this->calcul_service->shouldReceive( 'calculer_taxe_enfants' )->andReturn( [ 'libelle' => 'Taxe enfants', 'quantite' => 0.0, 'prix_unitaire' => 0.0, 'prix_total' => 0.0 ] );
@@ -160,7 +162,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
 
         // La référence transmise au calcul doit être le tarif plein, même s'il n'est pas en premier
         $this->calcul_service->shouldReceive( 'calculer_hebergement' )
-            ->with( Mockery::any(), 2, 40, 1 )
+            ->with( Mockery::any(), Mockery::on( fn( $nuits ) => count( $nuits ) === 2 ), 40, 1 )
             ->once()
             ->andThrow( new \RuntimeException( 'stop' ) );
 
@@ -182,7 +184,8 @@ class FactureServiceTest extends LocagestUnitTestCase {
 
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => 'test@test.fr', 'adresse' => '' ] );
 
-        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ 'libelle' => 'H', 'quantite' => 2.0, 'prix_unitaire' => 720.0, 'prix_total' => 1440.0 ] );
+        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ [ 'libelle' => 'H', 'quantite' => 1.0, 'prix_unitaire' => 720.0, 'prix_total' => 720.0 ] ] );
+        $this->calcul_service->shouldReceive( 'calculer_presence_journee' )->andReturn( [] );
         $this->calcul_service->shouldReceive( 'calculer_energie' )->andReturn( [ 'libelle' => 'E', 'quantite' => 2.0, 'prix_unitaire' => 80.0, 'prix_total' => 160.0 ] );
         $this->calcul_service->shouldReceive( 'calculer_taxe' )->andReturn( [ 'libelle' => 'T', 'quantite' => 44.0, 'prix_unitaire' => 1.0, 'prix_total' => 44.0 ] );
         $this->calcul_service->shouldReceive( 'calculer_taxe_enfants' )->andReturn( [ 'libelle' => 'Taxe enfants', 'quantite' => 0.0, 'prix_unitaire' => 0.0, 'prix_total' => 0.0 ] );

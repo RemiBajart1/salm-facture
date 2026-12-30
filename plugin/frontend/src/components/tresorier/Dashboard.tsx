@@ -32,7 +32,7 @@ export function Dashboard() {
 
   // Estimations
   const nbPersonnesFact = sejours.reduce(
-    (sum, s) => sum + s.categories.reduce((cs, c) => cs + (c.nbReelles ?? c.nbPrevues), 0),
+    (sum, s) => sum + s.categories.reduce((cs, c) => cs + (c.nbReelles ?? c.nbPrevues * s.nbNuits), 0),
     0,
   )
 
@@ -52,7 +52,7 @@ export function Dashboard() {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statVal}>{nbPersonnesFact}</div>
-          <div className={styles.statLbl}>Personnes facturées (total)</div>
+          <div className={styles.statLbl}>Nuitées (total)</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statVal}>{sejoursTermines.length}</div>
@@ -92,7 +92,7 @@ export function Dashboard() {
                     {sejour.categories.map((c) => (
                       <div key={c.id} style={{ fontSize: 12 }}>
                         {c.nom} :{' '}
-                        {c.nbReelles ?? c.nbPrevues} ×{' '}
+                        {c.nbReelles ?? c.nbPrevues * sejour.nbNuits} nuitées ×{' '}
                         {formatEuros(c.prixNuit)}/nuit
                       </div>
                     ))}
