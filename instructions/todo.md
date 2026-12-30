@@ -1,6 +1,8 @@
 # TODO — LocaGest
 
 ## Bugs à corriger
+- [ ] **Effectifs par nuit** (`facturation.md` §4.1) : le gardien ne peut saisir qu'un effectif pour tout le séjour, au lieu d'un par nuitée, avec adultes et enfants (hébergement et taxe)
+- [ ] **Présence journée dans un séjour avec nuitées** (§4.1 bis) : elle compte aujourd'hui dans le minimum de 40 et elle est multipliée par le nombre de nuits
 
 
 ##  Charte graphique  
@@ -44,7 +46,8 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
-- Initialisation d'un séjour par le rôle « Externe » depuis le calendrier WordPress (`sejours.md`) — plugin calendrier, champs et protection du formulaire public à préciser
+- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; développer la facturation à la journée (`facturation.md` §4.1 bis) ; obtenir les sources du plugin calendrier (hooks à valider)
+- Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) *(TODO)* — saisie gardien, relevés, consultation

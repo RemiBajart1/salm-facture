@@ -37,6 +37,7 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 
 - [Facturation](spec_fonctionnelles/facturation.md) — règles de calcul, immuabilité, suppléments
 - [Séjours](spec_fonctionnelles/sejours.md) — liste, création, saisie gardien, facturation séjour en cours
+- [Demande depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — pré-réservation web → séjour
 - [Configuration](spec_fonctionnelles/configuration.md) — tarifs hébergement, config globale *(trésorier)*
 - [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres, promotion, snapshot
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien

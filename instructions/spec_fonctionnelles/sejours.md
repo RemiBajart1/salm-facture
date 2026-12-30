@@ -31,6 +31,7 @@
 ## Annulation d'une réservation confirmée
 
 - Le resp. location (ou le trésorier) annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture, les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
+- Journée sans nuitée : seul l'acompte est facturable ([facturation.md §4.1 bis](facturation.md)) *(TODO)*.
 - Ni suppléments (carte de membre comprise) ni taxe de séjour.
 - Sauf sans frais, la facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
 - Elle se corrige comme une autre : réouverture, puis nouvelle facture d'annulation.
@@ -46,6 +47,8 @@
 | **Gardien**        | ❌ Pas d'accès                                                                                       |
 | **Resp. location** | ✏️ Création                                                                                         |
 | **Trésorier**      | ❌ Pas d'accès                                                                                       |
+
+La demande externe est décrite dans [reservation_calendrier.md](reservation_calendrier.md).
 
 Le resp. location crée le séjour avec :
 - Les dates (arrivée / départ prévus)
@@ -83,7 +86,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 - Un séjour créé par le resp. location est `NON_CONFIRME`. Le resp. location le confirme (bouton), il passe à `PLANIFIE`. Les séjours existants restent confirmés.
 - Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`). Une demande annulée avant confirmation reste masquée. Le gardien ne peut pas changer le statut d'un séjour.
-- Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location.
+- Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location. Journée sans nuitée : voir [facturation.md §4.1 bis](facturation.md) *(TODO)*.
 - Numérotation `BR-AAAA-NNN`. Chaque génération crée un nouveau PDF ; seul le dernier est valide.
 - Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour : toutes les personnes prévues avec nuitée sont considérées comme adultes (mentionné sur le bon) ; la « Présence journée » est exclue.
 - Une fois la réservation confirmée, le gardien peut ouvrir le bon valide (pas les précédents).
@@ -101,7 +104,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 Le gardien saisit, pendant ou à la fin du séjour :
 - Horaires d'arrivée et de départ réels
-- Effectifs réels par catégorie de tarif (selon les catégories configurées par le resp. location pour ce séjour)
+- Effectifs réels par catégorie de tarif (selon les catégories configurées par le resp. location pour ce séjour), **nuit par nuit**, avec le nombre d'adultes et d'enfants de chaque nuit ([facturation.md §4.1](facturation.md)) *(TODO)*
 - Suppléments (items du catalogue ou saisies libres)
 - Encaissement du paiement (montant, mode de paiement, photo du chèque)
 
