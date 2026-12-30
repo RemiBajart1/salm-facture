@@ -23,6 +23,7 @@ Catégories par défaut (à la création de la feature) :
 ## Configuration globale
 
 - Forfait minimum par défaut (`config_site.min_personnes_defaut`) — défaut : 40 personnes
+- Minimum de facturation d'une journée sans nuitée (`min_personnes_journee`) *(TODO)* — défaut : 15 personnes ([facturation.md §4.1 bis](facturation.md))
 - Tarif énergie (`energie_nb_nuits`, `energie_prix_nuit`) — défaut : `min(nb_nuits, 2) × 80 €`
 - Taxe de séjour (`taxe_adulte_nuit`) — défaut : 0,88 €/adulte/nuit
 - Coordonnées sur la facture (snapshots au moment de la génération) :

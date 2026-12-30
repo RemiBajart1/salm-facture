@@ -47,6 +47,8 @@
 | **Resp. location** | ✏️ Création                                                                                         |
 | **Trésorier**      | ❌ Pas d'accès                                                                                       |
 
+La demande externe est décrite dans [reservation_calendrier.md](reservation_calendrier.md).
+
 Le resp. location crée le séjour avec :
 - Les dates (arrivée / départ prévus)
 - Les catégories de tarifs applicables et effectifs prévisionnels par catégorie
@@ -83,7 +85,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 - Un séjour créé par le resp. location est `NON_CONFIRME`. Le resp. location le confirme (bouton), il passe à `PLANIFIE`. Les séjours existants restent confirmés.
 - Tant qu'il n'est pas confirmé, le gardien et l'administrateur ne voient que les dates et horaires prévus ; toute action sur le séjour est refusée (`403`). Une demande annulée avant confirmation reste masquée. Le gardien ne peut pas changer le statut d'un séjour.
-- Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location.
+- Acompte proposé : 50 % × forfait du séjour (`minPersonnesTotal`) × prix/nuit de la catégorie de référence × nombre de nuits. Modifiable par le resp. location. Journée sans nuitée : voir [facturation.md §4.1 bis](facturation.md) *(TODO)*.
 - Numérotation `BR-AAAA-NNN`. Chaque génération crée un nouveau PDF ; seul le dernier est valide.
 - Estimation sur les effectifs prévisionnels : hébergement, énergies, suppléments présélectionnés, supplément obligatoire (quantité 1, ou 0 si « déjà membre ») et taxe de séjour : toutes les personnes prévues avec nuitée sont considérées comme adultes (mentionné sur le bon) ; la « Présence journée » est exclue.
 - Une fois la réservation confirmée, le gardien peut ouvrir le bon valide (pas les précédents).

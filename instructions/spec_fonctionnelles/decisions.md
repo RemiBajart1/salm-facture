@@ -16,11 +16,31 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Comment une réservation est-elle validée ? | Bouton du responsable location. |
 | Comment est calculé l'acompte ? | 50 % de l'hébergement au forfait (40 personnes par défaut) au tarif de référence ; modifiable par le resp. location. |
 | Forme du modèle « modifiable par un non tech » ? | Mise en page fixe, textes éditables. |
-| Rôle « Externe » (formulaire du calendrier WordPress) ? | Plus tard. |
+| Rôle « Externe » (formulaire du calendrier WordPress) ? | Spécifié : [reservation_calendrier.md](reservation_calendrier.md). |
 | Que met-on dans le total estimé ? | La carte de membre et la taxe de séjour, toutes les personnes étant considérées adultes (mentionné sur le bon). |
 | La « Présence journée » paie-t-elle la taxe dans l'estimation ? | Non. |
 | Les gardiens voient-ils le bon après confirmation ? | Oui. |
 | Faut-il interdire de modifier un séjour dont la facture est émise ? | Oui, y compris pour le resp. location et le trésorier. Ils doivent pouvoir corriger un séjour existant, passé ou facturé, par une action explicite « Modification – réouvrir le séjour ». |
+
+## Demande depuis le calendrier ([reservation_calendrier.md](reservation_calendrier.md))
+
+| Question | Réponse |
+|---|---|
+| Quand le séjour apparaît-il dans LocaGest ? | Dès la demande, à l'état `NON_CONFIRME`. |
+| LocaGest est-il sur le même WordPress que le site public ? | Oui. |
+| Confirmer ou annuler agit-il sur le calendrier ? | Oui, synchronisation. |
+| Le site annonce 17 €, LocaGest 18 € : lequel fait foi ? | 18 € ; le site est à corriger. |
+| Peut-on réserver à la journée (0 nuit) ? | Oui, sans taxe de séjour. |
+| Un changement de dates modifie-t-il le calendrier ? | Oui. |
+| Un séjour saisi à la main bloque-t-il les dates du calendrier ? | Oui. |
+| Une action dans l'admin du calendrier est-elle répercutée dans LocaGest ? | Non. |
+| Reprend-on les réservations futures existantes ? | Oui, une fois. |
+| Email du plugin à l'approbation ? | À vérifier dans ses réglages. |
+| Qui peut modifier une fiche locataire existante ? | Resp. location et trésorier ; jamais la saisie du calendrier. |
+| Email connu mais coordonnées différentes ? | Conservées à part sur le séjour ; le resp. location choisit de mettre à jour ou de garder la fiche, avant tout bon de réservation. |
+| Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum 15 personnes (configurable) au tarif « Présence journée » ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
+| Que facture l'annulation d'une journée ? | L'acompte. |
+| Adresse de la maison ? | 53 rue du Haut-Fourneau, 67130 Grandfontaine. |
 
 ## Facturation ([facturation.md](facturation.md))
 

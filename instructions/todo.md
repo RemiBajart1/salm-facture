@@ -44,7 +44,8 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
-- Initialisation d'un séjour par le rôle « Externe » depuis le calendrier WordPress (`sejours.md`) — plugin calendrier, champs et protection du formulaire public à préciser
+- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; développer la facturation à la journée (`facturation.md` §4.1 bis) ; obtenir les sources du plugin calendrier
+- Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) *(TODO)* — saisie gardien, relevés, consultation

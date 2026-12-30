@@ -285,6 +285,21 @@ La table `locagest_config_site` (clé-valeur en base) stocke les paramètres mé
 
 ---
 
+## Intégration du calendrier public *(TODO)*
+
+Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md). LocaGest et WP Booking Calendar tournent sur le même WordPress : pas de route REST publique ni de connecteur.
+
+- **Un seul adaptateur** (`service/CalendrierService.php`) connaît le plugin tiers ; il appelle `SejourService::creer()`.
+- **Entrée** : hook `wpbc_track_new_booking`. `wpbc_booking_approved` existe aussi (inutile tant que Q4 = non).
+- **Stockage** : colonne `calendrier_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`) sur `sejour` ; elle assure l'idempotence.
+- **Plugin absent ou désactivé** : LocaGest fonctionne sans, la synchronisation est ignorée.
+- **Upsert locataire** : `upsert_by_email()` écrase la fiche existante ; la demande web doit utiliser une variante qui ne fait que rattacher.
+- **Coordonnées déclarées différentes** : colonne `coordonnees_declarees` (`TEXT NULL`, JSON) sur `sejour`, remise à `NULL` après le choix ; non nulle → `409` sur la génération du bon.
+
+**À vérifier dans les sources du plugin installé avant de coder** (édition payante, non disponible publiquement dans cette version) : paramètres du hook, format des données du formulaire en base, fonctions d'approbation et de mise à la corbeille, emails envoyés. Il faut aussi l'installer dans l'environnement Docker pour les tests d'intégration.
+
+---
+
 ## Décisions d'architecture
 
 ### Pourquoi WordPress ?

@@ -85,6 +85,19 @@ montant_total = Σ montant_nuit  (sur toutes les nuits)
 
      
 
+### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
+
+S'applique **uniquement** à un séjour sans nuitée (arrivée et départ le même jour), saisi à la main ou issu du calendrier. La « Présence journée » à l'intérieur d'un séjour avec nuitées n'est pas concernée.
+
+```
+montant = max(nb_participants, minimum_journee) × prix_nuit_snapshot « Présence journée » (8 € par défaut)
+acompte = 50 % × max(nb_participants_prévus, minimum_journee) × même prix
+```
+
+- `minimum_journee` : minimum de facturation d'une journée, configurable (défaut : 15). Il remplace le forfait de 40.
+- Ni énergie ni taxe de séjour.
+- Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
+
 ### 4.2 Énergies
 
 ```
