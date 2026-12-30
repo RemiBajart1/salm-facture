@@ -63,7 +63,7 @@ salm-facture/
 
 ### Prérequis
 - [Docker Desktop](https://docs.docker.com/get-docker/) (inclut Docker Compose v2)
-- Node 20+ via [fnm](https://github.com/Schniz/fnm) — pour le build et les tests frontend uniquement
+- Node 24+ via [fnm](https://github.com/Schniz/fnm) — pour le build et les tests frontend uniquement
 
 ### Démarrer la stack
 
@@ -97,7 +97,8 @@ Les variables disponibles :
 | `MYSQL_DATABASE` | `locagest_wp` | Nom de la base |
 | `MYSQL_USER` | `locagest` | Utilisateur applicatif |
 | `MYSQL_PASSWORD` | `locagest` | Mot de passe applicatif |
-| `LOCAGEST_JWT_SECRET` | `dev-secret-key-changeme` | **Changer en production** |
+| `LOCAGEST_JWT_SECRET` | `dev-secret-key-changeme-local-only` | **Changer en production** (32 caractères minimum) |
+| `LOCAGEST_ENCRYPTION_KEY` | `dev-encryption-key-local-only-000` | **Changer en production** et sauvegarder à part |
 
 ### Build du frontend
 
@@ -105,7 +106,7 @@ Le frontend React est servi par WordPress via les artefacts compilés dans `plug
 
 ```bash
 cd plugin/frontend
-fnm use 20
+fnm use 24
 npm install          # première fois uniquement
 npm run build        # → plugin/frontend/build/ (lu immédiatement par le conteneur)
 ```
@@ -144,7 +145,7 @@ docker compose exec db mariadb -u locagest -plocagest locagest_wp  # console SQL
 - WordPress 6.x avec PHP 8.2+
 - MySQL 8 ou MariaDB 10.6+
 - Composer (pour les dépendances PHP)
-- Node 20+ (pour le build frontend — à faire en amont, pas sur le serveur)
+- Node 24+ (pour le build frontend — à faire en amont, pas sur le serveur)
 
 ### Déployer le plugin
 
@@ -159,7 +160,10 @@ cp -r plugin/ /path/to/wordpress/wp-content/plugins/locagest/
 cd /path/to/wordpress/wp-content/plugins/locagest/
 composer install --no-dev --optimize-autoloader
 
-# 4. Activer le plugin dans WordPress Admin → Extensions
+# 4. Définir les deux secrets dans wp-config.php (32 caractères aléatoires minimum)
+#      define( 'LOCAGEST_JWT_SECRET', '...' );
+#      define( 'LOCAGEST_ENCRYPTION_KEY', '...' );   # à sauvegarder à part
+# 5. Activer le plugin dans WordPress Admin → Extensions
 ```
 
 L'activation crée automatiquement :
@@ -175,19 +179,19 @@ Les migrations s'appliquent aussi automatiquement à chaque mise à jour du plug
 
 Le frontend React tourne indépendamment grâce à **MSW** (Mock Service Worker) qui intercepte tous les appels API avec des données fictives.
 
-**Prérequis :** Node 20 (le projet utilise [fnm](https://github.com/Schniz/fnm))
+**Prérequis :** Node 24 (le projet utilise [fnm](https://github.com/Schniz/fnm))
 
 ```bash
 # Installer fnm (si pas déjà fait)
 curl -fsSL https://fnm.vercel.app/install | bash
-fnm install 20
+fnm install 24
 
 # Raccourci — lance le frontend en mode mocké
 ./dev-frontend.sh           # http://localhost:5173
 
 # Ou manuellement
 cd plugin/frontend
-fnm use 20
+fnm use 24
 npm install
 cp .env.example .env.local
 npm run dev

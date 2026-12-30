@@ -1,0 +1,1 @@
+Dans un sous agent, fait une relecture du code avant tout commit

@@ -47,8 +47,14 @@ class Auth {
         }
         try {
             $decoded = JWT::decode( substr( $header, 7 ), new Key( LOCAGEST_JWT_SECRET, self::ALGO ) );
-            $request->set_param( '_jwt_user_id',    $decoded->user_id );
-            $request->set_param( '_jwt_user_roles', (array) $decoded->roles );
+            // Rôles relus en base : un compte supprimé ou déclassé perd l'accès sans attendre l'expiration.
+            $user  = get_userdata( (int) $decoded->user_id );
+            $roles = $user ? self::locagest_roles( $user ) : [];
+            if ( ! $roles ) {
+                return new \WP_Error( 'rest_unauthorized', 'Compte désactivé.', [ 'status' => 401 ] );
+            }
+            $request->set_param( '_jwt_user_id',    (int) $decoded->user_id );
+            $request->set_param( '_jwt_user_roles', $roles );
             return true;
         } catch ( \Exception $e ) {
             return new \WP_Error( 'rest_unauthorized', 'Token invalide ou expiré.', [ 'status' => 401 ] );

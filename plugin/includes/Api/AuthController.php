@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Locagest\Api;
 
+use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
+use Locagest\Utils\LimiteConnexion;
 
 class AuthController {
 
@@ -32,9 +34,12 @@ class AuthController {
                 return new \WP_REST_Response( [ 'message' => 'Identifiants manquants.' ], 400 );
             }
 
+            // Échecs tracés et limités par les hooks WordPress (voir LimiteConnexion).
             $user = wp_authenticate( $username, $password );
             if ( is_wp_error( $user ) ) {
-                return new \WP_REST_Response( [ 'message' => 'Identifiants incorrects.' ], 401 );
+                return $user->get_error_code() === LimiteConnexion::CODE
+                    ? new \WP_REST_Response( [ 'message' => $user->get_error_message() ], 429 )
+                    : new \WP_REST_Response( [ 'message' => 'Identifiants incorrects.' ], 401 );
             }
 
             $roles = Auth::locagest_roles( $user );
@@ -42,6 +47,8 @@ class AuthController {
                 return new \WP_REST_Response( [ 'message' => 'Compte sans rôle LocaGest.' ], 403 );
             }
 
+            LimiteConnexion::reussite( $username );
+            AuditLog::connexion( $username );
             return new \WP_REST_Response( Auth::generate_token( $user ), 200 );
         } );
     }

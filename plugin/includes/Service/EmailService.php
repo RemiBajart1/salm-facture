@@ -20,18 +20,16 @@ class EmailService {
         $message = $this->build_message( $facture, $numero );
 
         $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
-        if ( $cc ) $headers[] = "Cc: $cc";
+        if ( is_email( $cc ) ) $headers[] = "Cc: $cc";
 
-        // Attacher le PDF via un fichier temporaire
-        $tmp = tempnam( sys_get_temp_dir(), 'locagest_' ) . '.pdf';
-        file_put_contents( $tmp, $pdf_content );
-
-        add_action( 'phpmailer_init', function ( $mailer ) use ( $tmp, $numero ) {
-            $mailer->addAttachment( $tmp, "Facture-{$numero}.pdf", 'base64', 'application/pdf' );
-        } );
-
+        // PDF joint depuis la mémoire : aucune copie en clair sur le disque.
+        $joindre = static function ( $mailer ) use ( $pdf_content, $numero ): void {
+            $mailer->addStringAttachment( $pdf_content, "Facture-{$numero}.pdf", 'base64', 'application/pdf' );
+        };
+        add_action( 'phpmailer_init', $joindre );
         wp_mail( $to, $subject, $message, $headers );
-        @unlink( $tmp );
+        // Sinon la pièce jointe suivrait les e-mails envoyés ensuite.
+        remove_action( 'phpmailer_init', $joindre );
     }
 
     private function build_message( array $facture, string $numero ): string {

@@ -244,6 +244,14 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service_avec_facture( 'BROUILLON' )->update_sejour( 1, [ 'notes' => 'corrigé' ] );
     }
 
+    public function test_un_statut_inconnu_est_refuse(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( \Locagest\Utils\Exceptions\InvalidInputException::class );
+        $this->service->update_horaires( 1, [ 'statut' => 'FOO' ] );
+    }
+
     // ── calc_nb_nuits ─────────────────────────────────────────────────────────────
 
     public function test_creer_calcule_nb_nuits_correctement(): void {

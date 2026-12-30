@@ -263,13 +263,25 @@ Contrairement à la version Lambda, la config est stockée dans `wp-config.php` 
 
 ```php
 // wp-config.php (ou .env via un plugin comme WP Dotenv)
-define('LOCAGEST_JWT_SECRET', 'clé secrète distincte de AUTH_KEY');
+define('LOCAGEST_JWT_SECRET', 'clé secrète distincte de AUTH_KEY');        // 32 caractères minimum
+define('LOCAGEST_ENCRYPTION_KEY', 'clé de chiffrement des fichiers');        // 32 caractères minimum, obligatoire
 define('LOCAGEST_SES_FROM', 'noreply@ucjgsalm.org');  // ou via wp_mail settings
 define('LOCAGEST_PDF_DIR', WP_CONTENT_DIR . '/uploads/locagest/factures/');
 define('LOCAGEST_CHEQUE_DIR', WP_CONTENT_DIR . '/uploads/locagest/cheques/');
 ```
 
 La table `locagest_config_site` (clé-valeur en base) stocke les paramètres métier modifiables par le trésorier (tarifs énergie, IBAN, délais, email resp.).
+
+---
+
+## Sécurité et traçabilité
+
+- **Authentification** : JWT sur toutes les routes, sauf `/auth/token` et `/files/download` (lien signé valable 15 min). `RoutesProtegeesTest` le vérifie. Les rôles sont relus en base à chaque requête.
+- **Force brute** : 5 échecs (par compte et IP) bloquent 15 min, sur `/auth/token` (429), `wp-login.php` et `xmlrpc.php`.
+- **Fichiers** (factures, bons, photos de chèques) : chiffrés au repos (`sodium_crypto_secretbox`), noms non devinables, accès HTTP direct interdit par `.htaccess`. Sous Nginx, ajouter la règle `location ^~ /wp-content/uploads/locagest/ { deny all; }`.
+- **Clé de chiffrement** : à sauvegarder séparément de la base et des fichiers. Perdue ou changée, les fichiers sont irrécupérables. Sans elle, aucun fichier n'est écrit.
+- **Non chiffré** : les données en base (coordonnées des locataires, IBAN de l'association).
+- **Audit** (journal PHP) : préfixe `[LocaGest][AUDIT]` pour chaque connexion (réussie ou non) et chaque requête de modification (utilisateur, méthode, route, statut).
 
 ---
 

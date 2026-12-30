@@ -113,4 +113,14 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
 
         $this->service->supprimer_item( 5, true );
     }
+
+    public function test_un_ordre_partiel_ou_etranger_est_refuse(): void {
+        $this->repo->shouldReceive( 'find_items' )->andReturn( [
+            [ 'id' => 1, 'checklist_id' => 2 ], [ 'id' => 3, 'checklist_id' => 2 ], [ 'id' => 4, 'checklist_id' => 9 ],
+        ] );
+        $this->repo->shouldNotReceive( 'update_item' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->ordonner_items( [ 3, 4 ] );
+    }
 }

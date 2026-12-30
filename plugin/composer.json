@@ -4,7 +4,7 @@
     "type": "wordpress-plugin",
     "require": {
         "php": ">=8.2",
-        "firebase/php-jwt": "^6.10",
+        "firebase/php-jwt": "^7.0",
         "dompdf/dompdf": "^3.1.6"
     },
     "require-dev": {
@@ -23,9 +23,6 @@
     },
     "config": {
         "optimize-autoloader": true,
-        "sort-packages": true,
-        "audit": {
-            "ignore": ["PKSA-y2cr-5h3j-g3ys"]
-        }
+        "sort-packages": true
     }
 }

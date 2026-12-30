@@ -16,9 +16,6 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-const JWT_KEY  = 'locagest_jwt'
-const USER_KEY = 'locagest_user'
-
 function roleFromWP(wpRole: string): UserRole {
   const map: Record<string, UserRole> = {
     locagest_gardien:       'gardien',
@@ -45,20 +42,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role,
         token: cfg.token,
       }
-      localStorage.setItem(JWT_KEY,  cfg.token)
-      localStorage.setItem(USER_KEY, JSON.stringify(autoUser))
       setUser(autoUser)
-      setLoading(false)
-      return
     }
-
-    // Fallback : session persistée en localStorage
-    const storedUser  = localStorage.getItem(USER_KEY)
-    const storedToken = localStorage.getItem(JWT_KEY)
-    if (storedUser && storedToken) {
-      try { setUser(JSON.parse(storedUser) as AuthUser) }
-      catch { localStorage.removeItem(USER_KEY); localStorage.removeItem(JWT_KEY) }
-    }
+    // Aucune copie du jeton dans le navigateur : la session WordPress fait foi.
     setLoading(false)
   }, [])
 

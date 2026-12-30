@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { HashRouter } from 'react-router-dom'
+import { HashRouter } from 'react-router'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import './styles/globals.css'
@@ -22,7 +22,7 @@ async function enableMocking() {
   if (!import.meta.env.DEV) return
   if (import.meta.env.VITE_USE_MOCK === 'false') return
   const { worker } = await import('./mocks/browser')
-  return worker.start({ onUnhandledRequest: 'bypass' })
+  return worker.start({ onUnhandledFrame: 'bypass' })
 }
 
 enableMocking().then(() => {

@@ -23,9 +23,10 @@ Avant tout travail sur ce projet, lire :
 
 - **Règles métier** : [`instructions/specs-fonctionnelles.md`](instructions/specs-fonctionnelles.md)
 - **Architecture** : [`instructions/specs-techniques-wordpress.md`](instructions/specs-techniques-wordpress.md)
-- **Architecture (archive Java)** : [`instructions/specs-techniques-java-OLD.md`](instructions/specs-techniques-java-OLD.md)
 - **API** : [`instructions/api.md`](instructions/api.md)
 - **TODO** : [`instructions/todo.md`](instructions/todo.md)
+- **Spécifications techniques** [`instructions/spec_techniques/*.md`](instructions/spec_techniques/*.md)
+
 
 ## Mode de travail et utilisation de ces fichiers
 - Mets à jour ces fichiers au fur et à mesure de l'avancement du projet, en ajoutant les informations pertinentes (ex: règles métier, décisions d'implémentation, etc.) et en corrigeant les erreurs ou incohérences.
@@ -57,6 +58,7 @@ Tu devras suivre les instructions demandées, en demandant confirmation si tu as
 N'invente rien, ne fais pas d'hypothèses (cette règle est TRES importante) sauf si explicitement demandé.
 Si tes instructions ne sont pas claires, demande des précisions avant de répondre.
 Idem si tu n'es pas d'accord avec les instructions, demande des précisions.
+Tiens toujours compte des spécifications techniques [`instructions/spec_techniques/*`](instructions/spec_techniques/)
                      
 # Gestion du repository git
 

@@ -10,6 +10,7 @@ use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
 use Locagest\Utils\ExceptionHandler;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
 class AdminController {
@@ -117,7 +118,7 @@ class AdminController {
 
     public function create_tarif( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
-            $data  = (array) $request->get_json_params();
+            $data  = $this->valider_tarif( (array) $request->get_json_params() );
             $max_o = max( array_column( $this->tarif_repo->find_all_actifs(), 'ordre' ) ?: [0] );
             $id    = $this->tarif_repo->create( $data['nom'], (float) $data['prix_nuit'], $max_o + 1 );
             return new \WP_REST_Response( $this->tarif_repo->find_by_id( $id ), 201 );
@@ -139,7 +140,7 @@ class AdminController {
     public function update_tarif( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
             $id   = (int) $request->get_param( 'id' );
-            $data = (array) $request->get_json_params();
+            $data = $this->valider_tarif( (array) $request->get_json_params(), partiel: true );
             if ( ! $this->tarif_repo->find_by_id( $id ) ) throw new NotFoundException( "Tarif #$id introuvable." );
             $this->tarif_repo->update( $id, array_filter( [
                 'nom'      => $data['nom']      ?? null,
@@ -186,6 +187,19 @@ class AdminController {
         } );
     }
 
+    private function valider_tarif( array $data, bool $partiel = false ): array {
+        if ( ! $partiel || isset( $data['nom'] ) ) {
+            $data['nom'] = sanitize_text_field( (string) ( $data['nom'] ?? '' ) );
+            if ( $data['nom'] === '' ) throw new InvalidInputException( 'Le nom du tarif est obligatoire.' );
+        }
+        if ( ! $partiel || isset( $data['prix_nuit'] ) ) {
+            if ( ! is_numeric( $data['prix_nuit'] ?? null ) || $data['prix_nuit'] < 0 ) {
+                throw new InvalidInputException( 'Le prix par nuit doit être un nombre positif.' );
+            }
+        }
+        return $data;
+    }
+
     public function get_config(): \WP_REST_Response {
         return ExceptionHandler::handle( fn() => $this->config_repo->list_all() );
     }
@@ -197,7 +211,14 @@ class AdminController {
             $map     = [];
             foreach ( $entries as $entry ) {
                 if ( isset( $entry['cle'], $entry['valeur'] ) ) {
-                    $map[ $entry['cle'] ] = $entry['valeur'];
+                    $cle    = sanitize_key( $entry['cle'] );
+                    // Texte conservé tel quel (« enfants < 6 ans ») : échappé à l'affichage et dans les PDF, SQL préparé.
+                    $valeur = trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', wp_check_invalid_utf8( (string) $entry['valeur'] ) ) );
+                    // Utilisée en en-tête d'e-mail.
+                    if ( str_starts_with( $cle, 'email' ) && $valeur !== '' && ! is_email( $valeur ) ) {
+                        throw new InvalidInputException( 'Adresse e-mail invalide.' );
+                    }
+                    $map[ $cle ] = $valeur;
                 }
             }
             $this->config_repo->patch( $map );
