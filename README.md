@@ -1,6 +1,6 @@
 # LocaGest — Système de facturation UCJG Salm
 
-> Maison de vacances YMCA · 53 rue du Haut-Fourneau, 67130 La Broque
+> Maison de vacances YMCA · 53 rue du Haut-Fourneau, 67130 Grandfontaine
 
 Plugin WordPress de gestion des séjours et de facturation pour la maison de vacances UCJG Salm.
 

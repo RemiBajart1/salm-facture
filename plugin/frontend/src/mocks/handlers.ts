@@ -193,7 +193,7 @@ const mockConfig = [
   { cle: 'iban',                 valeur: 'FR76 3000 1007 9412 3456 7890 185', description: 'IBAN pour virement bancaire' },
   { cle: 'email_responsable',    valeur: 'resp.location@ucjgsalm.org', description: 'Email du responsable location' },
   { cle: 'delai_paiement_jours', valeur: '14',   description: 'Délai de paiement en jours après émission facture' },
-  { cle: 'adresse_maison',       valeur: '53 rue du Haut-Fourneau, 67130 La Broque', description: 'Adresse de la maison' },
+  { cle: 'adresse_maison',       valeur: '53 rue du Haut-Fourneau, 67130 Grandfontaine', description: 'Adresse de la maison' },
 ]
 
 /* ── Helpers ── */
