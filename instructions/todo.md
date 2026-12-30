@@ -1,7 +1,7 @@
 # TODO — LocaGest
 
 ## Bugs à corriger
-- [ ] **Effectifs par nuit** (`facturation.md` §4.1) : le gardien ne peut saisir qu'un effectif pour tout le séjour, au lieu d'un par nuitée (hébergement et taxe)
+- [ ] **Effectifs par nuit** (`facturation.md` §4.1) : le gardien ne peut saisir qu'un effectif pour tout le séjour, au lieu d'un par nuitée, avec adultes et enfants (hébergement et taxe)
 - [ ] **Présence journée dans un séjour avec nuitées** (§4.1 bis) : elle compte aujourd'hui dans le minimum de 40 et elle est multipliée par le nombre de nuits
 
 

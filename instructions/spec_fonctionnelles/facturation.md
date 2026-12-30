@@ -85,7 +85,7 @@ montant_total = Σ montant_nuit  (sur toutes les nuits)
 
      
 
-**Saisie et calcul nuit par nuit :** le gardien saisit le nombre de personnes de **chaque nuitée** ; le minimum s'applique nuit par nuit.
+**Saisie et calcul nuit par nuit :** le gardien saisit le nombre de personnes de **chaque nuitée** ; le minimum s'applique nuit par nuit. Il saisit aussi, **pour chaque nuit, le nombre d'adultes et d'enfants** ; adultes + enfants = total de la nuit. La taxe de séjour est la somme sur toutes les nuits.
 
 Exemple (tarif 18 €, minimum 40) : nuit 1 = 35 personnes, nuit 2 = 47.
 
