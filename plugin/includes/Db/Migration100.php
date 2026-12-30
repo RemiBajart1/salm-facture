@@ -166,7 +166,7 @@ class Migration100 {
             [ 'energie_prix_nuit',   '80.00','Prix de l\'énergie par nuit' ],
             [ 'taxe_adulte_nuit',    '0.88', 'Taxe de séjour par adulte par nuit' ],
             [ 'iban',                '',     'IBAN de l\'association pour les virements' ],
-            [ 'adresse_facturation', '53 rue du Haut-Fourneau, 67130 La Broque', 'Adresse sur les factures' ],
+            [ 'adresse_facturation', '53 rue du Haut-Fourneau, 67130 Grandfontaine', 'Adresse sur les factures' ],
             [ 'email_resp_location', '',     'Email du responsable location (copie factures)' ],
             [ 'nom_association',     'UCJG Salm', 'Nom de l\'association sur les factures' ],
         ];
