@@ -5,14 +5,14 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FRONTEND_DIR="$SCRIPT_DIR/plugin/frontend"
 
-# ── Node 20 via fnm ────────────────────────────────────────────────────────
+# ── Node 24 via fnm ────────────────────────────────────────────────────────
 if command -v fnm &>/dev/null; then
   eval "$(fnm env)"
-  fnm use 20
+  fnm use 24
 elif command -v node &>/dev/null; then
   NODE_VERSION=$(node -e "process.stdout.write(process.versions.node.split('.')[0])")
-  if [[ "$NODE_VERSION" -lt 20 ]]; then
-    echo "⚠️  Node $NODE_VERSION détecté, Node 20 requis. Installez fnm : https://github.com/Schniz/fnm"
+  if [[ "$NODE_VERSION" -lt 24 ]]; then
+    echo "⚠️  Node $NODE_VERSION détecté, Node 24 requis. Installez fnm : https://github.com/Schniz/fnm"
     exit 1
   fi
 else
