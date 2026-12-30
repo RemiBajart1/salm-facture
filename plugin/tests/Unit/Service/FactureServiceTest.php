@@ -78,6 +78,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
             'categories'                 => [
                 [ 'tarif_personne_id' => 1, 'nb_reelles' => 25, 'prix_nuit_snapshot' => 18.0 ],
             ],
+            'effectifs'                  => [ 'nuits' => [ [ 'date' => '2025-07-11', 'categories' => [] ], [ 'date' => '2025-07-12', 'categories' => [] ] ], 'journees' => [] ],
         ];
     }
 
@@ -167,6 +168,16 @@ class FactureServiceTest extends LocagestUnitTestCase {
             ->andThrow( new \RuntimeException( 'stop' ) );
 
         $this->expectExceptionMessage( 'stop' );
+        $this->service->generer( 1 );
+    }
+
+    public function test_generer_refuse_un_sejour_jamais_saisi(): void {
+        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'effectifs' => null ] + $this->sejour_detail() );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
+
+        $this->expectExceptionMessage( 'chaque nuit' );
         $this->service->generer( 1 );
     }
 

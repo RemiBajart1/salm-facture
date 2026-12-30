@@ -140,15 +140,14 @@ class FactureService {
     }
 
     /**
-     * Une saisie devenue partielle (dates ou catégories modifiées) donnerait une facture fausse :
-     * les nuits manquantes seraient au forfait et sans taxe.
+     * Sans saisie pour chaque nuit (jamais faite, ou périmée après un changement de dates ou de
+     * catégories), les nuits manquantes seraient facturées au forfait et sans taxe.
      */
     private function exiger_saisie_complete( array $sejour ): void {
-        if ( empty( $sejour['effectifs'] ) ) return;
         $saisies = array_column( $sejour['effectifs']['nuits'] ?? [], 'date' );
         if ( array_diff( array_column( FactureCalculService::nuits( $sejour ), 'date' ), $saisies ) ) {
             throw new InvalidInputException(
-                'Le séjour a été modifié : saisissez à nouveau les personnes pour chaque nuit avant de facturer.'
+                'Saisissez les personnes pour chaque nuit du séjour avant de facturer.'
             );
         }
     }

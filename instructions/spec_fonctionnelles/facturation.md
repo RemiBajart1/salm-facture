@@ -72,7 +72,7 @@ montant_total = Σ montant_nuit  (sur toutes les nuits)
 - Forfait (total de la nuit < minimum) → `"Nuit du JJ/MM/AAAA – forfait N personnes (X présentes)"`
 - Réel → `"Nuit du JJ/MM/AAAA – X personnes"`
 
-**Saisie incomplète :** si un séjour saisi voit ses dates ou ses catégories modifiées, les nuits qui ne sont plus cohérentes sont à saisir de nouveau ; la facture est refusée tant qu'une nuit manque.
+**Saisie obligatoire :** la facture est refusée tant que le gardien n'a pas saisi les personnes de chaque nuit. Si un séjour saisi voit ses dates ou ses catégories modifiées, les nuits qui ne sont plus cohérentes sont à saisir de nouveau.
 
 **Exemples :**
 

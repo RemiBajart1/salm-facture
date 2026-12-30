@@ -57,6 +57,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Question | Réponse |
 |---|---|
 | Catégorie de référence du forfait absente ? | Prendre la catégorie normale (18 €). Implémenté comme la catégorie la plus chère du séjour, sans relire les tarifs (règle des snapshots). |
+| Facturer un séjour dont le gardien n'a pas saisi les personnes de chaque nuit ? | Refusé. |
 
 ## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
 
