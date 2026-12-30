@@ -50,6 +50,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Statut des réservations reprises ? | Approuvée → `PLANIFIE` ; en attente → `NON_CONFIRME`. |
 | Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |
 | Séjours à venir de LocaGest absents du calendrier à la mise en service ? | Ajoutés au calendrier. |
+| Que faire si le calendrier refuse une synchronisation ? | Action conservée, séjour marqué « À resynchroniser », avec une action de relance. |
 | Adresse de la maison ? | 53 rue du Haut-Fourneau, 67130 Grandfontaine. |
 
 ## Facturation ([facturation.md](facturation.md))
