@@ -41,6 +41,9 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum 15 personnes (configurable) au tarif « Présence journée » ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
 | Que facture l'annulation d'une journée ? | L'acompte. |
 | Peut-il y avoir des personnes en journée seule dans un séjour avec nuitées ? | Oui, en supplément des nuitées. |
+| Comptent-elles dans le minimum de 40 ? | Non : le minimum porte sur les nuitées de chaque nuit. |
+| Leur tarif est-il multiplié par le nombre de nuits ? | Non. |
+| Comment le gardien saisit-il les effectifs ? | Nuit par nuit ; le minimum est calculé pour chaque nuit ; la taxe porte sur les nuitées réelles. |
 | Les personnes en nuitée sont-elles aussi comptées en journée ? | Non. |
 | Statut des réservations reprises ? | Approuvée → `PLANIFIE` ; en attente → `NON_CONFIRME`. |
 | Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |

@@ -85,6 +85,20 @@ montant_total = Σ montant_nuit  (sur toutes les nuits)
 
      
 
+**Saisie et calcul nuit par nuit :** le gardien saisit le nombre de personnes de **chaque nuitée** ; le minimum s'applique nuit par nuit.
+
+Exemple (tarif 18 €, minimum 40) : nuit 1 = 35 personnes, nuit 2 = 47.
+
+| | Facturé | Montant |
+|---|---|---|
+| Nuit 1 | forfait 40 | 720 € |
+| Nuit 2 | 47 réelles | 846 € |
+| Taxe de séjour | 35 + 47 = 82 nuitées (toutes adultes) × 0,88 € | 72,16 € |
+
+La taxe porte sur les personnes réellement présentes, pas sur le forfait.
+
+> **Écart avec le code** : un seul effectif par catégorie est enregistré (`sejour_categorie.nb_reelles`), puis multiplié par `nb_nuits` ; la taxe fait de même avec `nb_adultes`. La saisie par nuit reste à développer.
+
 ### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
 
 S'applique **uniquement** à un séjour sans nuitée (arrivée et départ le même jour), saisi à la main ou issu du calendrier. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum de 15 ni l'acompte ci-dessous ne s'appliquent à elles.
@@ -100,7 +114,7 @@ acompte = 50 % × max(nb_participants_prévus, min_personnes_journee) × même p
 - Ni énergie ni taxe de séjour.
 - Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
 - À adapter : les calculs qui multiplient par `nb_nuits` (`FactureCalculService`, `calcul.ts`, estimation de `NouveauSejour.tsx`).
-- **À préciser** (séjour avec nuitées) : les personnes « Présence journée » comptent-elles dans le minimum de 40, et leur tarif est-il multiplié par le nombre de nuits ? Le code actuel fait les deux.
+- Dans un séjour avec nuitées, les personnes « Présence journée » ne comptent pas dans le minimum de 40 et leur tarif n'est pas multiplié par le nombre de nuits.
 
 ### 4.2 Énergies
 
