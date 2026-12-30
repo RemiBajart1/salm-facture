@@ -13,8 +13,6 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 
 class BonReservationService {
 
-    /** Catégorie sans nuitée, donc sans taxe de séjour. */
-
     public function __construct(
         private readonly BonReservationRepository $bon_repo,
         private readonly SejourService            $sejour_service,

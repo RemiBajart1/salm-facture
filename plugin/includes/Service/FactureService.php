@@ -43,6 +43,8 @@ class FactureService {
             throw new InvalidInputException( "Séjour annulé : seule la facture d'annulation peut être établie." );
         }
 
+        $this->exiger_saisie_complete( $sejour );
+
         [
             'hebergement'  => $lignes_heberg,
             'energie'      => $ligne_energie,
@@ -135,6 +137,20 @@ class FactureService {
             'montant_taxe_enfants' => 0.0,
             'montant_supplements'  => 0.0,
         ], $envoyer_email );
+    }
+
+    /**
+     * Une saisie devenue partielle (dates ou catégories modifiées) donnerait une facture fausse :
+     * les nuits manquantes seraient au forfait et sans taxe.
+     */
+    private function exiger_saisie_complete( array $sejour ): void {
+        if ( empty( $sejour['effectifs'] ) ) return;
+        $saisies = array_column( $sejour['effectifs']['nuits'] ?? [], 'date' );
+        if ( array_diff( array_column( FactureCalculService::nuits( $sejour ), 'date' ), $saisies ) ) {
+            throw new InvalidInputException(
+                'Le séjour a été modifié : saisissez à nouveau les personnes pour chaque nuit avant de facturer.'
+            );
+        }
     }
 
     /** La facture en cours d'un séjour, refusée si elle est déjà émise ou payée. */

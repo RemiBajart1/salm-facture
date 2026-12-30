@@ -351,6 +351,7 @@ class SejourService {
                 );
             }
             $date           = (string) ( $nuit['date'] ?? '' );
+            if ( isset( $nuits[ $date ] ) ) throw new InvalidInputException( "Nuit saisie deux fois : $date." );
             $nuits[ $date ] = [ 'date' => $date, 'nb_adultes' => $adultes, 'nb_enfants' => $enfants, 'categories' => $lignes ];
         }
         ksort( $nuits );
@@ -436,8 +437,14 @@ class SejourService {
             return $gardees;
         };
 
+        // Une nuit qui a perdu des personnes (catégorie retirée) ne vaut plus saisie : elle sera à refaire.
+        $coherentes = array_filter(
+            $garder( $sejour['effectifs']['nuits'] ?? [], $nuits ),
+            fn( $n ) => $n['nb_adultes'] + $n['nb_enfants'] === array_sum( array_column( $n['categories'], 'nb' ) )
+        );
+
         $this->enregistrer_effectifs( $sejour_id, $sejour['categories'], [
-            'nuits'    => $garder( $sejour['effectifs']['nuits'] ?? [], $nuits ),
+            'nuits'    => array_values( $coherentes ),
             'journees' => $garder( $sejour['effectifs']['journees'] ?? [], $jours ),
         ] );
     }

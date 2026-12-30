@@ -1,3 +1,4 @@
+import { estJournee } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
@@ -199,7 +200,7 @@ export function SejoursFactures() {
                 .reduce((sum, s) => {
                   return sum + s.categories.reduce((catSum, c) => {
                     // nbReelles totalise déjà toutes les nuits
-                    const nuitees = c.nbReelles ?? c.nbPrevues * s.nbNuits
+                    const nuitees = c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : s.nbNuits)
                     return catSum + nuitees * c.prixNuit
                   }, 0)
                 }, 0),

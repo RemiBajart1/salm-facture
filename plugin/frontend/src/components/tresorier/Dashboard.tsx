@@ -1,3 +1,4 @@
+import { estJournee } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -32,7 +33,7 @@ export function Dashboard() {
 
   // Estimations
   const nbPersonnesFact = sejours.reduce(
-    (sum, s) => sum + s.categories.reduce((cs, c) => cs + (c.nbReelles ?? c.nbPrevues * s.nbNuits), 0),
+    (sum, s) => sum + s.categories.reduce((cs, c) => cs + (c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : s.nbNuits)), 0),
     0,
   )
 
@@ -92,7 +93,7 @@ export function Dashboard() {
                     {sejour.categories.map((c) => (
                       <div key={c.id} style={{ fontSize: 12 }}>
                         {c.nom} :{' '}
-                        {c.nbReelles ?? c.nbPrevues * sejour.nbNuits} nuitées ×{' '}
+                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} nuitées ×{' '}
                         {formatEuros(c.prixNuit)}/nuit
                       </div>
                     ))}

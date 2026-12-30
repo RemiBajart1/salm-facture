@@ -68,9 +68,11 @@ Si total_reel_nuit < sejour.min_personnes_total :
 montant_total = Σ montant_nuit  (sur toutes les nuits)
 ```
 
-**Libellé :**
-- Si le forfait s'applique (totalReel < min_personnes_total) → `"Forfait hébergement – N personnes · M nuits"` (N = min_personnes_total)
-- Si facturation réelle (totalReel >= min_personnes_total) → `"Hébergement – X nuitées"` (X = totalReel × nbNuits)
+**Libellé (une ligne par nuit) :**
+- Forfait (total de la nuit < minimum) → `"Nuit du JJ/MM/AAAA – forfait N personnes (X présentes)"`
+- Réel → `"Nuit du JJ/MM/AAAA – X personnes"`
+
+**Saisie incomplète :** si un séjour saisi voit ses dates ou ses catégories modifiées, les nuits qui ne sont plus cohérentes sont à saisir de nouveau ; la facture est refusée tant qu'une nuit manque.
 
 **Exemples :**
 
@@ -129,13 +131,13 @@ Par défaut : `min(nb_nuits, 2) × 80 €`. Les nuits suivantes sont incluses.
 
 **Adultes :**
 ```
-nb_adultes × nb_nuits × taxe_adulte_nuit
+Σ adultes de chaque nuit × taxe_adulte_nuit
 ```
-Par défaut : `nb_adultes × nb_nuits × 0,88 €`
+Par défaut : `nuitées adultes × 0,88 €`
 
 **Enfants :**
 ```
-nb_enfants × nb_nuits × taxe_enfant_nuit
+Σ enfants de chaque nuit × taxe_enfant_nuit
 ```
 Par défaut : `taxe_enfant_nuit = 0,00 €` (les enfants sont exonérés de taxe de séjour en France).
 

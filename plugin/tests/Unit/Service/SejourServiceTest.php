@@ -345,6 +345,30 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_personnes( 99, [] );
     }
 
+    public function test_retirer_une_categorie_invalide_les_nuits_concernees(): void {
+        $detail = json_encode( [ 'journees' => [], 'nuits' => [ [
+            'date' => '2027-01-02', 'nb_adultes' => 47, 'nb_enfants' => 0,
+            'categories' => [ [ 'id' => 10, 'nb' => 30 ], [ 'id' => 12, 'nb' => 17 ] ],
+        ] ] ] );
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [
+            'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03', 'nb_nuits' => 1,
+            'effectifs_jours' => $detail,
+        ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn(
+            [ [ 'id' => 10, 'tarif_personne_id' => 1 ], [ 'id' => 12, 'tarif_personne_id' => 2 ] ],
+            [ [ 'id' => 20, 'tarif_personne_id' => 1 ] ]
+        );
+        $this->categorie_repo->shouldReceive( 'delete_by_sejour' );
+        $this->categorie_repo->shouldReceive( 'create' );
+        $this->tarif_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'nom' => 'Extérieur', 'prix_nuit' => 18.0 ] );
+        $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, Mockery::on(
+            fn( $d ) => $d['nb_adultes'] === 0 && json_decode( $d['effectifs_jours'], true )['nuits'] === []
+        ) );
+        $this->categorie_repo->shouldReceive( 'update_nb_reelles' )->with( 20, 0 )->once();
+
+        $this->service->update_sejour( 1, [ 'categories' => [ [ 'tarif_personne_id' => 1 ] ] ] );
+    }
+
     /** Dates raccourcies : la nuit disparue est retirée de la saisie et des totaux. */
     public function test_changer_les_dates_retire_les_nuits_disparues(): void {
         $detail = json_encode( [ 'journees' => [], 'nuits' => [ $this->nuit( '2027-01-02', 35, 35 ), $this->nuit( '2027-01-03', 47, 47 ) ] ] );

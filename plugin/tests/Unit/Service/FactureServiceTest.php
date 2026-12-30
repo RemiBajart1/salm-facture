@@ -170,6 +170,17 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->service->generer( 1 );
     }
 
+    public function test_generer_refuse_une_saisie_devenue_partielle(): void {
+        $sejour = [ 'effectifs' => [ 'nuits' => [ [ 'date' => '2025-07-11', 'categories' => [] ] ], 'journees' => [] ] ] + $this->sejour_detail();
+        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
+
+        $this->expectExceptionMessage( 'chaque nuit' );
+        $this->service->generer( 1 );
+    }
+
     // ── Statut BROUILLON avant PDF, EMISE après ───────────────────────────────────
 
     public function test_generer_sauvegarde_brouillon_avant_pdf(): void {
