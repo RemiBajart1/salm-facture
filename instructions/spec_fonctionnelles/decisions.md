@@ -40,6 +40,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Email connu mais coordonnées différentes ? | Conservées à part sur le séjour ; le resp. location choisit de mettre à jour ou de garder la fiche, avant tout bon de réservation. |
 | Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum 15 personnes (configurable) au tarif « Présence journée » ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
 | Que facture l'annulation d'une journée ? | L'acompte. |
+| Peut-il y avoir des personnes en journée seule dans un séjour avec nuitées ? | Oui, en supplément des nuitées. |
 | Les personnes en nuitée sont-elles aussi comptées en journée ? | Non. |
 | Statut des réservations reprises ? | Approuvée → `PLANIFIE` ; en attente → `NON_CONFIRME`. |
 | Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |

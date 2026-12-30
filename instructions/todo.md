@@ -44,7 +44,7 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
-- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; développer la facturation à la journée (`facturation.md` §4.1 bis) ; obtenir les sources du plugin calendrier
+- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; développer la facturation à la journée (`facturation.md` §4.1 bis) ; obtenir les sources du plugin calendrier (hooks à valider) ; préciser la « Présence journée » avec nuitées (`facturation.md` §4.1 bis)
 - Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi

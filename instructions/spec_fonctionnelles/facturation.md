@@ -87,19 +87,20 @@ montant_total = Σ montant_nuit  (sur toutes les nuits)
 
 ### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
 
-S'applique **uniquement** à un séjour sans nuitée (arrivée et départ le même jour), saisi à la main ou issu du calendrier. La « Présence journée » à l'intérieur d'un séjour avec nuitées n'est pas concernée.
+S'applique **uniquement** à un séjour sans nuitée (arrivée et départ le même jour), saisi à la main ou issu du calendrier. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum de 15 ni l'acompte ci-dessous ne s'appliquent à elles.
 
 ```
-montant = max(nb_participants, minimum_journee) × prix_nuit_snapshot « Présence journée » (8 € par défaut)
-acompte = 50 % × max(nb_participants_prévus, minimum_journee) × même prix
+montant = max(nb_participants, min_personnes_journee) × prix_nuit_snapshot « Présence journée » (8 € par défaut)
+acompte = 50 % × max(nb_participants_prévus, min_personnes_journee) × même prix
 ```
 
-- `minimum_journee` : minimum de facturation d'une journée, configurable (défaut : 15). Il remplace le forfait de 40.
+- `min_personnes_journee` : minimum de facturation d'une journée, [configurable](configuration.md) (défaut : 15). C'est un forfait distinct de celui de 40, valable uniquement sans nuitée.
 - Une personne en nuitée n'est jamais comptée en plus en « Présence journée ».
 - Le minimum est copié sur le séjour à sa création (`min_personnes_total`) : changer le réglage ne modifie pas les séjours existants.
 - Ni énergie ni taxe de séjour.
 - Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
 - À adapter : les calculs qui multiplient par `nb_nuits` (`FactureCalculService`, `calcul.ts`, estimation de `NouveauSejour.tsx`).
+- **À préciser** (séjour avec nuitées) : les personnes « Présence journée » comptent-elles dans le minimum de 40, et leur tarif est-il multiplié par le nombre de nuits ? Le code actuel fait les deux.
 
 ### 4.2 Énergies
 
