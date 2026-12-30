@@ -3,7 +3,7 @@
 ## Contexte métier
 
 UCJG Salm loue une maison de vacances à la semaine.
-> 53 rue du Haut-Fourneau, 67130 La Broque
+> 53 rue du Haut-Fourneau, 67130 Grandfontaine
 
 ### Rôles
 
