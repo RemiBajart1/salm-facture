@@ -85,6 +85,10 @@ SES_FROM=noreply@ucjgsalm.org
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé) |
 
+## Demande depuis le calendrier *(TODO)*
+
+Routes à définir : reprise des demandes manquantes, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
+
 ## Réouverture d'un séjour
 
 `PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.

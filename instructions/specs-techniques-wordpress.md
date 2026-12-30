@@ -290,10 +290,14 @@ La table `locagest_config_site` (clé-valeur en base) stocke les paramètres mé
 Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md). LocaGest et WP Booking Calendar tournent sur le même WordPress : pas de route REST publique ni de connecteur.
 
 - **Un seul adaptateur** (`service/CalendrierService.php`) connaît le plugin tiers ; il appelle `SejourService::creer()`.
-- **Entrée** : hook `wpbc_track_new_booking`. `wpbc_booking_approved` existe aussi (inutile tant que Q4 = non).
+- **Entrée** : hook `wpbc_track_new_booking`. `wpbc_booking_approved` existe aussi (inutile : une action dans l'admin du calendrier n'est pas répercutée).
 - **Stockage** : colonne `calendrier_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`) sur `sejour` ; elle assure l'idempotence.
 - **Plugin absent ou désactivé** : LocaGest fonctionne sans, la synchronisation est ignorée.
-- **Upsert locataire** : `upsert_by_email()` écrase la fiche existante ; la demande web doit utiliser une variante qui ne fait que rattacher.
+- **Upsert locataire** : `upsert_by_email()` écrase la fiche existante ; `SejourService::creer()` l'appelle : il faut le modifier pour que la demande web ne fasse que rattacher.
+- **`creer()`** doit aussi accepter `calendrier_booking_id` et `coordonnees_declarees`, et devenir transactionnel : un échec ne doit laisser ni séjour partiel ni identifiant réservé.
+- **Réentrance** : une réservation créée par LocaGest dans le calendrier (séjour saisi à la main) ne doit pas recréer un séjour via le hook.
+- **Chemins à synchroniser** : `update_sejour()` (dates), `confirmer()`, `update_horaires()` (annulation d'une demande non confirmée), `FactureService::annuler()` (annulation confirmée, « sans frais » comprise).
+- **Tarif « Présence journée »** : l'identifier par une clé de configuration contenant son id, pas par son nom.
 - **Coordonnées déclarées différentes** : colonne `coordonnees_declarees` (`TEXT NULL`, JSON) sur `sejour`, remise à `NULL` après le choix ; non nulle → `409` sur la génération du bon.
 
 **À vérifier dans les sources du plugin installé avant de coder** (édition payante, non disponible publiquement dans cette version) : paramètres du hook, format des données du formulaire en base, fonctions d'approbation et de mise à la corbeille, emails envoyés. Il faut aussi l'installer dans l'environnement Docker pour les tests d'intégration.

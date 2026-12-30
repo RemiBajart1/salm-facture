@@ -31,6 +31,7 @@
 ## Annulation d'une réservation confirmée
 
 - Le resp. location (ou le trésorier) annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture, les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
+- Journée sans nuitée : seul l'acompte est facturable ([facturation.md §4.1 bis](facturation.md)) *(TODO)*.
 - Ni suppléments (carte de membre comprise) ni taxe de séjour.
 - Sauf sans frais, la facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
 - Elle se corrige comme une autre : réouverture, puis nouvelle facture d'annulation.

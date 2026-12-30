@@ -95,8 +95,10 @@ acompte = 50 % × max(nb_participants_prévus, minimum_journee) × même prix
 ```
 
 - `minimum_journee` : minimum de facturation d'une journée, configurable (défaut : 15). Il remplace le forfait de 40.
+- Le minimum est copié sur le séjour à sa création (`min_personnes_total`) : changer le réglage ne modifie pas les séjours existants.
 - Ni énergie ni taxe de séjour.
 - Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
+- À adapter : les calculs qui multiplient par `nb_nuits` (`FactureCalculService`, `calcul.ts`, estimation de `NouveauSejour.tsx`).
 
 ### 4.2 Énergies
 

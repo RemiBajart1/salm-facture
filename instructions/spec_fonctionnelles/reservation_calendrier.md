@@ -94,7 +94,13 @@ Quand l'email est connu mais que le nom, le téléphone ou l'adresse déclarés 
 
 Une réservation d'un seul jour est autorisée : `date_fin = date_debut`, `nb_nuits = 0`. **Pas de taxe de séjour.**
 
-Facturation : [facturation.md §4.1 bis](facturation.md). Une demande web d'un seul jour place les personnes sur la catégorie « Présence journée ».
+Facturation : [facturation.md §4.1 bis](facturation.md). Pour une demande web d'un seul jour, la [correspondance des données](#correspondance-des-données) change ainsi :
+
+| Donnée | Valeur pour une journée |
+|---|---|
+| Catégorie recevant les personnes | « Présence journée » (et non « Extérieur ») |
+| `tarif_forfait_categorie_id` | « Présence journée » |
+| `min_personnes_total` | minimum de la journée (15 par défaut) |
 
 LocaGest ne le permet pas aujourd'hui : `SejourService` refuse `date_fin <= date_debut`, et l'hébergement et l'acompte sont multipliés par `nb_nuits`, donc nuls.
 
@@ -105,6 +111,17 @@ LocaGest ne le permet pas aujourd'hui : `SejourService` refuse `date_fin <= date
 - Une action faite dans l'admin du calendrier n'est pas répercutée : après mise en service, tout se fait dans LocaGest.
 - Les réservations futures déjà présentes sont reprises une fois, avec le bouton de reprise.
 - Email du plugin à l'approbation : vérifier dans ses réglages s'il est envoyé, puis le conserver ou non.
+
+## À décider
+
+Ces propositions ne sont pas arbitrées.
+
+| # | Question | Proposition |
+|---|---|---|
+| Q11 | Sur une journée, qui compte dans les participants ? | Tout le monde au tarif « Présence journée » : c'est la seule catégorie du séjour. |
+| Q12 | Quel statut pour une réservation déjà approuvée lors de la reprise ? | `PLANIFIE` (en attente → `NON_CONFIRME`). |
+| Q13 | Comment éviter de recréer un séjour déjà saisi à la main ? | Mêmes dates : rien n'est créé, le resp. location choisit de rattacher la réservation au séjour. |
+| Q14 | À la mise en service, les séjours à venir de LocaGest absents du calendrier y sont-ils ajoutés ? | Oui. |
 
 ## Hors périmètre
 
