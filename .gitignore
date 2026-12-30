@@ -44,7 +44,5 @@ plugin/frontend/build/
 # IntelliJ IDEA
 .idea/
 *.iml
-/backend/build/
-/backend/.gradle/
 /.mcp.json
 /.playwright-mcp/
