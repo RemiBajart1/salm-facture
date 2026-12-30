@@ -109,19 +109,10 @@ LocaGest ne le permet pas aujourd'hui : `SejourService` refuse `date_fin <= date
 - Un changement de dates dans LocaGest modifie la réservation du calendrier.
 - Un séjour saisi à la main dans LocaGest bloque les dates du calendrier.
 - Une action faite dans l'admin du calendrier n'est pas répercutée : après mise en service, tout se fait dans LocaGest.
-- Les réservations futures déjà présentes sont reprises une fois, avec le bouton de reprise.
+- Les réservations futures déjà présentes sont reprises une fois, avec le bouton de reprise : approuvée → `PLANIFIE`, en attente → `NON_CONFIRME`.
+- Reprise d'un séjour déjà saisi à la main (mêmes dates) : rien n'est créé, le resp. location rattache la réservation au séjour.
+- À la mise en service, les séjours à venir de LocaGest absents du calendrier y sont ajoutés.
 - Email du plugin à l'approbation : vérifier dans ses réglages s'il est envoyé, puis le conserver ou non.
-
-## À décider
-
-Ces propositions ne sont pas arbitrées.
-
-| # | Question | Proposition |
-|---|---|---|
-| Q11 | Sur une journée, qui compte dans les participants ? | Tout le monde au tarif « Présence journée » : c'est la seule catégorie du séjour. |
-| Q12 | Quel statut pour une réservation déjà approuvée lors de la reprise ? | `PLANIFIE` (en attente → `NON_CONFIRME`). |
-| Q13 | Comment éviter de recréer un séjour déjà saisi à la main ? | Mêmes dates : rien n'est créé, le resp. location choisit de rattacher la réservation au séjour. |
-| Q14 | À la mise en service, les séjours à venir de LocaGest absents du calendrier y sont-ils ajoutés ? | Oui. |
 
 ## Hors périmètre
 

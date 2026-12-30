@@ -40,6 +40,10 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Email connu mais coordonnées différentes ? | Conservées à part sur le séjour ; le resp. location choisit de mettre à jour ou de garder la fiche, avant tout bon de réservation. |
 | Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum 15 personnes (configurable) au tarif « Présence journée » ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
 | Que facture l'annulation d'une journée ? | L'acompte. |
+| Les personnes en nuitée sont-elles aussi comptées en journée ? | Non. |
+| Statut des réservations reprises ? | Approuvée → `PLANIFIE` ; en attente → `NON_CONFIRME`. |
+| Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |
+| Séjours à venir de LocaGest absents du calendrier à la mise en service ? | Ajoutés au calendrier. |
 | Adresse de la maison ? | 53 rue du Haut-Fourneau, 67130 Grandfontaine. |
 
 ## Facturation ([facturation.md](facturation.md))
