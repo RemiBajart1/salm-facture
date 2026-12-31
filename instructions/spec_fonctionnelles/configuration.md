@@ -22,8 +22,10 @@ Catégories par défaut (à la création de la feature) :
 
 ## Configuration globale
 
+- Prix par personne d'une réservation sans nuitée (`prix_journee_seule`) — défaut : 10 € ; le chauffage en option est un article du catalogue (80 €)
+
 - Forfait minimum par défaut (`config_site.min_personnes_defaut`) — défaut : 40 personnes
-- Minimum de facturation d'une journée sans nuitée (`min_personnes_journee`) — défaut : 15 personnes, réglé par le trésorier, modifiable par le resp. location à la réservation ([facturation.md §4.1 bis](facturation.md))
+- Minimum de facturation d'une journée sans nuitée (`min_personnes_journee`) — défaut : 40 personnes, réglé par le trésorier, modifiable par le resp. location à la réservation ([facturation.md §4.1 bis](facturation.md))
 - Tarif énergie (`energie_nb_nuits`, `energie_prix_nuit`) — défaut : `min(nb_nuits, 2) × 80 €`
 - Taxe de séjour (`taxe_adulte_nuit`) — défaut : 0,88 €/adulte/nuit
 - Coordonnées sur la facture (snapshots au moment de la génération) :

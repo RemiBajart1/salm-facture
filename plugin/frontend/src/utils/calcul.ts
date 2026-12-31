@@ -8,6 +8,11 @@ import type { SejourCategorie, CalculHebergementResult, NuitEffectifs, JourneeEf
 
 const PREFIXE_JOURNEE = 'Présence journée'
 
+/** Option du catalogue réservée aux journées sans nuitée. */
+export function estChauffage(libelle: string): boolean {
+  return libelle.startsWith('Chauffage')
+}
+
 /** Une catégorie « présence journée » ne compte ni en nuitées ni dans le minimum (§4.1 bis). */
 export function estJournee(nom: string): boolean {
   return nom.startsWith(PREFIXE_JOURNEE)

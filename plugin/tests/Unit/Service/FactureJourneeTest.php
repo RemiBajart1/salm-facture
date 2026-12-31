@@ -37,8 +37,20 @@ class FactureJourneeTest extends TestCase {
         $this->assertSame( 60.0, FactureCalculService::montant_acompte( $sejour ) );
     }
 
+    public function test_l_acompte_d_une_journee_compte_le_chauffage(): void {
+        $sejour = [
+            'nb_nuits' => 0, 'min_personnes_total' => 40,
+            'categories' => [ [ 'prix_nuit_snapshot' => '10.00' ] + self::CATEGORIES[0] ],
+            'montant_chauffage' => FactureCalculService::montant_chauffage( [
+                [ 'libelle' => 'Chauffage (journée sans nuitée)', 'prix_total' => '80.00' ],
+                [ 'libelle' => 'Assiette cassée', 'prix_total' => '2.00' ],
+            ] ),
+        ];
+        $this->assertSame( 240.0, FactureCalculService::montant_acompte( $sejour ) );
+    }
+
     public function test_le_minimum_par_defaut_depend_du_type_de_sejour(): void {
-        $this->assertSame( 15, FactureCalculService::min_personnes( [ 'nb_nuits' => 0 ], [] ) );
+        $this->assertSame( 40, FactureCalculService::min_personnes( [ 'nb_nuits' => 0 ], [] ) );
         $this->assertSame( 40, FactureCalculService::min_personnes( [ 'nb_nuits' => 2 ], [] ) );
     }
 }

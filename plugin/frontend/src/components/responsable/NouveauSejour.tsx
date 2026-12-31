@@ -3,7 +3,7 @@ import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { adminApi, locataireApi, sejourApi } from '../../services/api'
 import type { TarifPersonne, Locataire, ModePaiement, ConfigItem } from '../../types'
-import { formatEuros } from '../../utils/calcul'
+import { estChauffage, formatEuros } from '../../utils/calcul'
 
 // Libellé exact du tarif de présence journée tel qu'inséré en base par Migration100.
 // Si ce libellé est modifié en base par le trésorier, ce mécanisme se désactivera silencieusement.
@@ -43,7 +43,7 @@ export function NouveauSejour() {
 
   // Catégories
   const [categories, setCategories] = useState<CategorieSelectionnee[]>([])
-  const [minimums, setMinimums] = useState({ nuit: 40, journee: 15 })
+  const [minimums, setMinimums] = useState({ nuit: 40, journee: 40, prixJournee: 10 })
   // Valeur saisie par le responsable ; null = le minimum par défaut du type de séjour
   // Vaut pour le type de séjour (journée ou nuits) sur lequel il a été saisi
   const [minSaisi, setMinSaisi] = useState<{ valeur: number; journee: boolean } | null>(null)
@@ -134,14 +134,14 @@ export function NouveauSejour() {
     const presences = montant(true)
     if (aLaJournee) {
       const tarif = tarifs.find((t) => categories.some((c) => c.isPresenceJournee && c.tarifId === t.id))
-      return Math.max(totalEffectif, minPersonnes) * (tarif?.prixNuit ?? 0)
+      return tarif ? Math.max(totalEffectif, minPersonnes) * minimums.prixJournee : 0
     }
     if (totalEffectif < minPersonnes && tarifForfaitCategorieId) {
       const tarifRef = tarifs.find((t) => t.id === tarifForfaitCategorieId)
       if (tarifRef) return minPersonnes * tarifRef.prixNuit * nbNuits + presences
     }
     return montant(false) * nbNuits + presences
-  }, [categories, tarifs, nbNuits, aLaJournee, totalEffectif, minPersonnes, tarifForfaitCategorieId])
+  }, [categories, tarifs, nbNuits, aLaJournee, totalEffectif, minPersonnes, tarifForfaitCategorieId, minimums.prixJournee])
 
   const handleSelectLocataire = (l: Locataire) => {
     setLocataireNom(l.nom)
@@ -195,6 +195,10 @@ export function NouveauSejour() {
     })
   }
 
+  // Le chauffage en option n'existe que pour une journée
+  const proposes = catalogueItems.filter((i) => aLaJournee || !estChauffage(i.designation))
+  const preselectionnes = proposes.filter((i) => preselectedIds.has(i.id)).map((i) => i.id)
+
   const handleSubmit = async () => {
     setSaving(true)
     setSaveError(null)
@@ -225,7 +229,7 @@ export function NouveauSejour() {
         objetSejour,
         nomGroupe: nomGroupe || undefined,
         dejaMembreItemIds: dejaMembreIds.size > 0 ? Array.from(dejaMembreIds) : undefined,
-        preselectedItemIds: preselectedIds.size > 0 ? Array.from(preselectedIds) : undefined,
+        preselectedItemIds: preselectionnes.length > 0 ? preselectionnes : undefined,
         categories: catsActives,
       })
       setSaveSuccess(true)
@@ -420,8 +424,9 @@ export function NouveauSejour() {
                 const cat = categories[idx]
                 if (!cat || (aLaJournee && !cat.isPresenceJournee)) return null
                 const isPresence = cat.isPresenceJournee
+                const prix = aLaJournee ? minimums.prixJournee : tarif.prixNuit
                 const sousTot = cat.active && (nbNuits > 0 || aLaJournee)
-                  ? cat.nbPrevues * tarif.prixNuit * (isPresence ? 1 : nbNuits)
+                  ? cat.nbPrevues * prix * (isPresence ? 1 : nbNuits)
                   : null
                 return (
                   <tr key={tarif.id} style={{ opacity: cat.active ? 1 : 0.5 }}>
@@ -444,7 +449,7 @@ export function NouveauSejour() {
                         </span>
                       )}
                     </td>
-                    <td><span className={styles.priceCell}>{formatEuros(tarif.prixNuit)}</span></td>
+                    <td><span className={styles.priceCell}>{formatEuros(prix)}</span></td>
                     <td>
                       <input
                         className={styles.dformInput}
@@ -459,7 +464,7 @@ export function NouveauSejour() {
                     </td>
                     <td style={{ fontWeight: 600, color: 'var(--forest)' }}>
                       {sousTot !== null && cat.nbPrevues > 0
-                        ? `${cat.nbPrevues} × ${tarif.prixNuit}${isPresence ? '' : ` × ${nbNuits}`} = ${formatEuros(sousTot)}`
+                        ? `${cat.nbPrevues} × ${prix}${isPresence ? '' : ` × ${nbNuits}`} = ${formatEuros(sousTot)}`
                         : '—'}
                     </td>
                     <td style={{ textAlign: 'center' }}>

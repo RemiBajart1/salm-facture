@@ -14,6 +14,8 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 class FactureCalculService {
 
     public const PREFIXE_JOURNEE = 'Présence journée';
+    /** Option du catalogue réservée aux journées sans nuitée. */
+    public const PREFIXE_CHAUFFAGE = 'Chauffage';
 
     /**
      * Catégorie de référence du forfait. Si elle n'est pas définie ou absente du séjour,
@@ -58,6 +60,15 @@ class FactureCalculService {
         return array_column( $saisie['categories'] ?? [], 'nb', 'id' );
     }
 
+    public static function est_chauffage( array $item ): bool {
+        return str_starts_with( (string) ( $item['libelle'] ?? '' ), self::PREFIXE_CHAUFFAGE );
+    }
+
+    /** Montant de l'option chauffage parmi les lignes d'un séjour. */
+    public static function montant_chauffage( array $lignes ): float {
+        return (float) array_sum( array_column( array_filter( $lignes, [ self::class, 'est_chauffage' ] ), 'prix_total' ) );
+    }
+
     /** Journée sans nuitée (§4.1 bis) : arrivée et départ le même jour. */
     public static function est_a_la_journee( array $sejour ): bool {
         return (int) $sejour['nb_nuits'] === 0;
@@ -66,7 +77,7 @@ class FactureCalculService {
     /** Minimum facturé du séjour ; à défaut, le réglage correspondant à son type. */
     public static function min_personnes( array $sejour, array $config ): int {
         return (int) ( $sejour['min_personnes_total'] ?? ( self::est_a_la_journee( $sejour )
-            ? $config['min_personnes_journee'] ?? 15
+            ? $config['min_personnes_journee'] ?? 40
             : $config['min_personnes_defaut'] ?? 40 ) );
     }
 
@@ -222,11 +233,11 @@ class FactureCalculService {
         return round( (int) ( $sejour['min_personnes_total'] ?? 40 ) * (float) $reference['prix_nuit_snapshot'] * (int) $sejour['nb_nuits'], 2 );
     }
 
-    /** Acompte retenu par le responsable, sinon la moitié du forfait. */
+    /** Acompte retenu par le responsable, sinon la moitié du forfait (chauffage d'une journée compris). */
     public static function montant_acompte( array $sejour ): float {
         return isset( $sejour['montant_acompte'] )
             ? (float) $sejour['montant_acompte']
-            : round( 0.5 * self::montant_forfait( $sejour ), 2 );
+            : round( 0.5 * ( self::montant_forfait( $sejour ) + (float) ( $sejour['montant_chauffage'] ?? 0 ) ), 2 );
     }
 
 }

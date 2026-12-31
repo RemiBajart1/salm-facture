@@ -31,12 +31,13 @@ class SupplementService {
      * }
      */
     public function ajouter( int $sejour_id, array $data ): array {
-        SejourService::check_non_annule( $this->sejour_service->find_or_fail( $sejour_id ) );
+        $sejour = $this->sejour_service->find_or_fail( $sejour_id );
+        SejourService::check_non_annule( $sejour );
         $this->check_facture_not_locked( $sejour_id );
         $type = $data['type'] ?? 'SUPPLEMENT';
 
         if ( $type === 'SUPPLEMENT' ) {
-            return $this->ajouter_catalogue( $sejour_id, $data );
+            return $this->ajouter_catalogue( $sejour, $data );
         }
         return $this->ajouter_libre( $sejour_id, $data );
     }
@@ -56,13 +57,18 @@ class SupplementService {
         $this->ligne_repo->delete( $ligne_id );
     }
 
-    private function ajouter_catalogue( int $sejour_id, array $data ): array {
+    private function ajouter_catalogue( array $sejour, array $data ): array {
+        $sejour_id = (int) $sejour['id'];
         if ( empty( $data['config_item_id'] ) ) {
             throw new InvalidInputException( 'config_item_id requis pour un supplément catalogue.' );
         }
         $item = $this->item_repo->find_by_id( (int) $data['config_item_id'] );
         if ( ! $item || ! $item['actif'] ) {
             throw new NotFoundException( "Item catalogue #{$data['config_item_id']} introuvable ou inactif." );
+        }
+
+        if ( FactureCalculService::est_chauffage( $item ) && (int) ( $sejour['nb_nuits'] ?? 0 ) > 0 ) {
+            throw new InvalidInputException( "Le chauffage en option est réservé aux journées sans nuitée." );
         }
 
         if ( (bool) ( $item['obligatoire'] ?? false ) ) {

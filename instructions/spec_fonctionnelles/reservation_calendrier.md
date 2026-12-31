@@ -100,7 +100,7 @@ Facturation : [facturation.md §4.1 bis](facturation.md). Pour une demande web d
 |---|---|
 | Catégorie recevant les personnes | « Présence journée » (et non « Extérieur ») |
 | `tarif_forfait_categorie_id` | « Présence journée » |
-| `min_personnes_total` | `min_personnes_journee` (15 par défaut), et non 40 |
+| `min_personnes_total` | `min_personnes_journee` (40 par défaut), et non 40 |
 
 ## Synchronisation et reprise
 

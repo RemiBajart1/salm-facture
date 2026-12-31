@@ -109,6 +109,9 @@ class FactureService {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
         }
         $sejour['min_personnes_total'] = FactureCalculService::min_personnes( $sejour, $config );
+        if ( FactureCalculService::est_a_la_journee( $sejour ) ) {
+            $sejour['montant_chauffage'] = FactureCalculService::montant_chauffage( $this->ligne_repo->find_by_sejour( $sejour_id ) );
+        }
         if ( $facturation === 'ACOMPTE' ) {
             $montant = FactureCalculService::montant_acompte( $sejour );
             $libelle = 'Annulation – acompte de réservation';

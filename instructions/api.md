@@ -97,7 +97,7 @@ Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les 
 
 ## Journée sans nuitée
 
-`GET /sejours/minimums` (resp. location, trésorier) : `{ min_personnes_defaut, min_personnes_journee }`.
+`GET /sejours/minimums` (resp. location, trésorier) : `{ min_personnes_defaut, min_personnes_journee, prix_journee_seule }`.
 `POST /sejours` accepte `date_fin = date_debut` avec la seule catégorie « Présence journée » ; `PUT` refuse de passer d'une journée à un séjour avec nuits, et l'inverse (`400`).
 
 ## Réouverture d'un séjour

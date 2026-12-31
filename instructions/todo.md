@@ -12,7 +12,7 @@
   - 
 
 ## Recette à faire par un humain
-- [ ] **Journée sans nuitée** : création (minimum proposé à 15), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
+- [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
 - [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)
 - [ ] **Checklist** : gestion des listes (rôle administrateur) et saisie par le gardien pendant le séjour

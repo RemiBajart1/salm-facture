@@ -6,7 +6,7 @@ import { adminApi, sejourApi } from '../../services/api'
 import type { ConfigItem, LigneSejour } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
-import { formatEuros } from '../../utils/calcul'
+import { estChauffage, formatEuros } from '../../utils/calcul'
 import { buildAdhesionPayloads } from '../../utils/supplements'
 
 interface SaisieSupplementsProps {
@@ -81,7 +81,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
   }, [sejour])
 
   const adhesionItems = useMemo(() => items.filter((i) => i.obligatoire), [items])
-  const regularItems  = useMemo(() => items.filter((i) => !i.obligatoire), [items])
+  const regularItems  = useMemo(() => items.filter((i) => !i.obligatoire && (sejour?.nbNuits === 0 || !estChauffage(i.designation))), [items, sejour])
 
   const groupedItems = useMemo(() =>
     regularItems.reduce<Record<string, ConfigItem[]>>((acc, item) => {

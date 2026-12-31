@@ -98,7 +98,7 @@ class SejourService {
                 'sejour_id'          => $sejour_id,
                 'tarif_personne_id'  => $tarif['id'],
                 'nom_snapshot'       => $tarif['nom'],
-                'prix_nuit_snapshot' => $tarif['prix_nuit'],
+                'prix_nuit_snapshot' => $this->prix_snapshot( $tarif, $nb_nuits === 0 ),
                 'nb_previsionnel'    => $cat_data['nb_previsionnel'] ?? 0,
                 'nb_reelles'         => 0,
                 'ordre'              => $i,
@@ -128,7 +128,8 @@ class SejourService {
         if ( ! empty( $data['preselected_item_ids'] ) && $this->item_repo && $this->ligne_repo ) {
             foreach ( (array) $data['preselected_item_ids'] as $item_id ) {
                 $item = $this->item_repo->find_by_id( (int) $item_id );
-                if ( $item && $item['actif'] && ! $item['obligatoire'] ) {
+                if ( $item && $item['actif'] && ! $item['obligatoire']
+                    && ( $nb_nuits === 0 || ! FactureCalculService::est_chauffage( $item ) ) ) {
                     $prix = (float) $item['prix_unitaire'];
                     $this->ligne_repo->create( [
                         'sejour_id'      => $sejour_id,
@@ -238,7 +239,7 @@ class SejourService {
                     'sejour_id'          => $sejour_id,
                     'tarif_personne_id'  => $tarif['id'],
                     'nom_snapshot'       => $tarif['nom'],
-                    'prix_nuit_snapshot' => $tarif['prix_nuit'],
+                    'prix_nuit_snapshot' => $this->prix_snapshot( $tarif, FactureCalculService::est_a_la_journee( $sejour ) ),
                     'nb_previsionnel'    => $cat_data['nb_previsionnel'] ?? 0,
                     'nb_reelles'         => 0,
                     'ordre'              => $i,
@@ -508,13 +509,23 @@ class SejourService {
         return [
             'min_personnes_defaut'  => $this->minimum_defaut( false ),
             'min_personnes_journee' => $this->minimum_defaut( true ),
+            'prix_journee_seule'    => $this->prix_journee_seule(),
         ];
     }
 
     private function minimum_defaut( bool $journee ): int {
         return $journee
-            ? (int) ( $this->config_repo->get( 'min_personnes_journee' ) ?? 15 )
+            ? (int) ( $this->config_repo->get( 'min_personnes_journee' ) ?? 40 )
             : (int) ( $this->config_repo->get( 'min_personnes_defaut' ) ?? 40 );
+    }
+
+    private function prix_journee_seule(): float {
+        return (float) ( $this->config_repo->get( 'prix_journee_seule' ) ?? 10 );
+    }
+
+    /** Une réservation sans nuit a son propre prix ; les visiteurs d'un séjour gardent celui du tarif. */
+    private function prix_snapshot( array $tarif, bool $journee_seule ): mixed {
+        return $journee_seule ? $this->prix_journee_seule() : $tarif['prix_nuit'];
     }
 
     /** Une journée sans nuitée ne porte que le tarif « Présence journée ». */

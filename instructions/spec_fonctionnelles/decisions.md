@@ -38,8 +38,11 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Email du plugin à l'approbation ? | À vérifier dans ses réglages. |
 | Qui peut modifier une fiche locataire existante ? | Resp. location et trésorier ; jamais la saisie du calendrier. |
 | Email connu mais coordonnées différentes ? | Conservées à part sur le séjour ; le resp. location choisit de mettre à jour ou de garder la fiche, avant tout bon de réservation. |
-| Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum 15 personnes (configurable) au tarif « Présence journée » ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
+| Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum configurable au tarif journée (15 puis 40 personnes, voir ci-dessous) ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
 | Que facture l'annulation d'une journée ? | L'acompte. |
+| Tarifs d'une journée seule ? | 10 €/personne, minimum 40 personnes (au lieu de 8 € et 15), option chauffage à 80 €. |
+| Les 10 € valent-ils pour les visiteurs d'un séjour avec nuits ? | Non, 8 € conservés pour eux. |
+| Qui choisit le chauffage d'une journée ? | Le resp. location à la réservation (bon et acompte) ; le gardien peut ajuster. |
 | La carte de membre est-elle due pour une journée ? | Oui : obligatoire pour tout séjour, journée comme nuitée. |
 | Qui règle le minimum d'une journée ? | Le trésorier (défaut 15) ; le resp. location peut le modifier à la saisie de la réservation. |
 | Peut-il y avoir des personnes en journée seule dans un séjour avec nuitées ? | Oui, en supplément des nuitées. |

@@ -32,6 +32,15 @@ class SupplementServiceTest extends LocagestUnitTestCase {
         $this->sejour_service->shouldReceive( 'find_or_fail' )->with( $id )->andReturn( [ 'id' => $id ] );
     }
 
+    public function test_le_chauffage_en_option_est_refuse_sur_un_sejour_avec_nuits(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->andReturn( [ 'id' => 1, 'nb_nuits' => 2 ] );
+        $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 12, 'libelle' => 'Chauffage (journée sans nuitée)', 'actif' => 1 ] );
+        $this->ligne_repo->shouldNotReceive( 'create' );
+
+        $this->expectExceptionMessage( 'journées sans nuitée' );
+        $this->service->ajouter( 1, [ 'config_item_id' => 12 ] );
+    }
+
     // ── Supplément catalogue ──────────────────────────────────────────────────────
 
     public function test_catalogue_echoue_sans_config_item_id(): void {

@@ -378,6 +378,18 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_sejour( 1, [ 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03', 'locataire' => [ 'nom' => 'X', 'email' => 'x@test.fr' ] ] );
     }
 
+    public function test_une_journee_seule_fige_son_propre_prix(): void {
+        $this->tarif_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 4, 'nom' => 'Présence journée sans nuitée (par jour)', 'prix_nuit' => '8.00' ] );
+        $this->config_repo->shouldReceive( 'get' )->with( 'min_personnes_journee' )->andReturn( '40' );
+        $this->config_repo->shouldReceive( 'get' )->with( 'prix_journee_seule' )->andReturn( '10' );
+        $this->sejour_repo->shouldReceive( 'create' )->once()->with( Mockery::on( fn( $d ) => $d['min_personnes_total'] === 40 ) )->andReturn( 1 );
+        $this->categorie_repo->shouldReceive( 'create' )->once()->with( Mockery::on( fn( $c ) => $c['prix_nuit_snapshot'] === 10.0 ) );
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1 ] );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+
+        $this->service->creer( [ 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-02', 'categories' => [ [ 'tarif_personne_id' => 4 ] ] ] );
+    }
+
     /** Dates raccourcies : la nuit disparue est retirée de la saisie et des totaux. */
     public function test_changer_les_dates_retire_les_nuits_disparues(): void {
         $detail = json_encode( [ 'journees' => [], 'nuits' => [ $this->nuit( '2027-01-02', 35, 35 ), $this->nuit( '2027-01-03', 47, 47 ) ] ] );
