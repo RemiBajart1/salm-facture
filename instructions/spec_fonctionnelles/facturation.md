@@ -119,6 +119,7 @@ acompte = 50 % × max(nb_participants_prévus, min_personnes_journee) × même p
 - La facture porte une seule ligne d'hébergement : « Journée sans nuitée – forfait N personnes (X présentes) » ou « … – X personnes ».
 - Une journée ne se transforme pas en séjour avec nuits (ni l'inverse) : annuler et créer une nouvelle réservation.
 - Ni énergie ni taxe de séjour.
+- La carte de membre, supplément obligatoire, s'applique comme à un séjour avec nuits.
 - Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
 - Dans un séjour avec nuitées, les personnes « Présence journée » ne comptent pas dans le minimum de 40 et leur tarif n'est pas multiplié par le nombre de nuits.
 
