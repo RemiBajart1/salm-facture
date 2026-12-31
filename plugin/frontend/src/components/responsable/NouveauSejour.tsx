@@ -33,8 +33,9 @@ export function NouveauSejour() {
   // Dates
   const [dateArrivee, setDateArrivee] = useState('')
   const [dateDepart, setDateDepart] = useState('')
-  const [heureArrivee, setHeureArrivee] = useState('15:00')
-  const [heureDepart, setHeureDepart] = useState('10:00')
+  // null = heure non saisie : 15:00 / 10:00 avec nuits, vide pour une journée
+  const [arriveeSaisie, setHeureArrivee] = useState<string | null>(null)
+  const [departSaisi, setHeureDepart] = useState<string | null>(null)
 
   // Infos séjour
   const [objetSejour, setObjetSejour] = useState('')
@@ -44,7 +45,8 @@ export function NouveauSejour() {
   const [categories, setCategories] = useState<CategorieSelectionnee[]>([])
   const [minimums, setMinimums] = useState({ nuit: 40, journee: 15 })
   // Valeur saisie par le responsable ; null = le minimum par défaut du type de séjour
-  const [minSaisi, setMinSaisi] = useState<number | null>(null)
+  // Vaut pour le type de séjour (journée ou nuits) sur lequel il a été saisi
+  const [minSaisi, setMinSaisi] = useState<{ valeur: number; journee: boolean } | null>(null)
   const [tarifForfaitCategorieId, setTarifForfaitCategorieId] = useState<string | null>(null)
 
   // Items adhésion déjà membres
@@ -113,7 +115,10 @@ export function NouveauSejour() {
 
   // Journée sans nuitée : seul le tarif « Présence journée » s'applique, avec son propre minimum
   const aLaJournee = dateArrivee !== '' && dateArrivee === dateDepart
-  const minPersonnes = minSaisi ?? (aLaJournee ? minimums.journee : minimums.nuit)
+  const minCorrige = minSaisi?.journee === aLaJournee ? minSaisi.valeur : null
+  const minPersonnes = minCorrige || (aLaJournee ? minimums.journee : minimums.nuit)
+  const heureArrivee = arriveeSaisie ?? (aLaJournee ? '' : '15:00')
+  const heureDepart = departSaisi ?? (aLaJournee ? '' : '10:00')
 
   // Avec nuits, « Présence journée » ne compte pas pour le forfait
   const totalEffectif = categories
@@ -404,7 +409,7 @@ export function NouveauSejour() {
               <tr>
                 <th style={{ width: 32 }}>✓</th>
                 <th>Catégorie</th>
-                <th>Prix / pers / nuit</th>
+                <th>Prix / pers / {aLaJournee ? 'jour' : 'nuit'}</th>
                 <th>Effectif prévu</th>
                 <th>Sous-total estimé ({aLaJournee ? 'journée' : `${nbNuits} nuits`})</th>
                 <th title="Catégorie utilisée comme tarif de référence pour le forfait minimum">Réf. forfait</th>
@@ -485,8 +490,8 @@ export function NouveauSejour() {
               className={styles.dformInput}
               type="number"
               min={1}
-              value={minPersonnes}
-              onChange={(e) => setMinSaisi(parseInt(e.target.value, 10) || null)}
+              value={(minCorrige ?? minPersonnes) || ''}
+              onChange={(e) => setMinSaisi({ valeur: parseInt(e.target.value, 10) || 0, journee: aLaJournee })}
             />
           </div>
           <div className={styles.summaryChip}>
@@ -633,6 +638,9 @@ export function NouveauSejour() {
               setLocataireNom('')
               setLocataireEmail('')
               setDateArrivee('')
+              setMinSaisi(null)
+              setHeureArrivee(null)
+              setHeureDepart(null)
               setDateDepart('')
               setObjetSejour('')
               setNomGroupe('')

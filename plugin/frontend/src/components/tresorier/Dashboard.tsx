@@ -93,8 +93,8 @@ export function Dashboard() {
                     {sejour.categories.map((c) => (
                       <div key={c.id} style={{ fontSize: 12 }}>
                         {c.nom} :{' '}
-                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} nuitées ×{' '}
-                        {formatEuros(c.prixNuit)}/nuit
+                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} {sejour.nbNuits === 0 ? 'personnes' : 'nuitées'} ×{' '}
+                        {formatEuros(c.prixNuit)}/{sejour.nbNuits === 0 ? 'jour' : 'nuit'}
                       </div>
                     ))}
                   </td>

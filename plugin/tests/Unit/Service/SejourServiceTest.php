@@ -369,6 +369,15 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service->update_sejour( 1, [ 'categories' => [ [ 'tarif_personne_id' => 1 ] ] ] );
     }
 
+    public function test_une_journee_ne_devient_pas_un_sejour_avec_nuits(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-02', 'nb_nuits' => 0 ] );
+        $this->locataire_repo->shouldNotReceive( 'upsert_by_email' );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectExceptionMessage( 'annulez et créez' );
+        $this->service->update_sejour( 1, [ 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03', 'locataire' => [ 'nom' => 'X', 'email' => 'x@test.fr' ] ] );
+    }
+
     /** Dates raccourcies : la nuit disparue est retirée de la saisie et des totaux. */
     public function test_changer_les_dates_retire_les_nuits_disparues(): void {
         $detail = json_encode( [ 'journees' => [], 'nuits' => [ $this->nuit( '2027-01-02', 35, 35 ), $this->nuit( '2027-01-03', 47, 47 ) ] ] );

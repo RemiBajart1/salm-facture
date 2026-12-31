@@ -1,3 +1,4 @@
+import { messageRefus } from '../../services/api'
 import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
@@ -113,7 +114,7 @@ export function SejoursFactures() {
         dateDepart: editDateDepart || undefined,
         heureArriveePrevue: editHeureArrivee,
         heureDepartPrevu: editHeureDepart,
-        minPersonnesTotal: editMinPersonnes,
+        minPersonnesTotal: editMinPersonnes || undefined,
         modePaiement: (editModePaiement || undefined) as 'CHEQUE' | 'VIREMENT' | undefined,
         optionsPresaisies: editOptions,
       })
@@ -123,7 +124,7 @@ export function SejoursFactures() {
       setActionMsg('Séjour mis à jour.')
     } catch (err) {
       console.error('Erreur mise à jour séjour:', err)
-      setActionError('Une erreur est survenue.')
+      setActionError(messageRefus(err) ?? 'Une erreur est survenue.')
     } finally {
       setEditSaving(false)
     }
@@ -376,7 +377,7 @@ export function SejoursFactures() {
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Min. personnes</label>
-                          <input className={styles.dformInput} type="number" min={1} value={editMinPersonnes} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 40)} />
+                          <input className={styles.dformInput} type="number" min={1} value={editMinPersonnes || ''} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 0)} />
                         </div>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Mode paiement</label>
@@ -493,12 +494,12 @@ export function SejoursFactures() {
                     <div key={c.id} className={modal.catRow}>
                       <div>
                         <strong>{c.nom}</strong>
-                        <span className={modal.catPrice}> · {formatEuros(c.prixNuit)}/nuit</span>
+                        <span className={modal.catPrice}> · {formatEuros(c.prixNuit)}/{detail.nbNuits === 0 ? 'jour' : 'nuit'}</span>
                       </div>
                       <div className={modal.catNbs}>
                         <span>Prévu : <strong>{c.nbPrevues}</strong></span>
                         {c.nbReelles != null && (
-                          <span>Réel : <strong>{c.nbReelles}</strong> nuitées</span>
+                          <span>Réel : <strong>{c.nbReelles}</strong> {detail.nbNuits === 0 ? 'personnes' : 'nuitées'}</span>
                         )}
                       </div>
                     </div>

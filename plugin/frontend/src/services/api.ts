@@ -58,6 +58,16 @@ export class ApiError extends Error {
   }
 }
 
+/** Motif d'un refus métier (400), renvoyé par l'API en JSON `{ message }`. */
+export function messageRefus(err: unknown): string | null {
+  if (!(err instanceof ApiError) || err.status !== 400) return null
+  try {
+    return (JSON.parse(err.message) as { message?: string }).message ?? null
+  } catch {
+    return null
+  }
+}
+
 // ── Mappers WP (snake_case) → TS (camelCase) ─────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -173,6 +173,18 @@ class SejourService {
             ] );
         }
 
+        // Refus avant toute écriture, y compris de la fiche locataire.
+        if ( isset( $data['date_debut'], $data['date_fin'] ) ) {
+            $this->validate_dates( $data['date_debut'], $data['date_fin'] );
+            // Les catégories et le minimum d'une journée et d'un séjour avec nuits sont incompatibles.
+            if ( ( $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] ) === 0 ) !== FactureCalculService::est_a_la_journee( $sejour ) ) {
+                throw new InvalidInputException( 'Une journée sans nuitée ne peut pas devenir un séjour avec nuits, ni l\'inverse : annulez et créez une nouvelle réservation.' );
+            }
+        }
+        if ( ! empty( $data['categories'] ) && FactureCalculService::est_a_la_journee( $sejour ) ) {
+            $this->exiger_categories_journee( $data['categories'] );
+        }
+
         $anciennes = $this->categorie_repo->find_by_sejour( $sejour_id );
         $update    = [];
 
@@ -190,18 +202,9 @@ class SejourService {
 
         // Dates
         if ( isset( $data['date_debut'], $data['date_fin'] ) ) {
-            $this->validate_dates( $data['date_debut'], $data['date_fin'] );
-            // Les catégories et le minimum d'une journée et d'un séjour avec nuits sont incompatibles.
-            if ( ( $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] ) === 0 ) !== FactureCalculService::est_a_la_journee( $sejour ) ) {
-                throw new InvalidInputException( 'Une journée sans nuitée ne peut pas devenir un séjour avec nuits, ni l\'inverse : annulez et créez une nouvelle réservation.' );
-            }
             $update['date_debut'] = $data['date_debut'];
             $update['date_fin']   = $data['date_fin'];
             $update['nb_nuits']   = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
-        }
-
-        if ( ! empty( $data['categories'] ) && FactureCalculService::est_a_la_journee( $sejour ) ) {
-            $this->exiger_categories_journee( $data['categories'] );
         }
 
         // Champs simples
