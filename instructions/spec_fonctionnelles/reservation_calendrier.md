@@ -119,6 +119,7 @@ LocaGest ne le permet pas aujourd'hui : `SejourService` refuse `date_fin <= date
 Vaut pour toute écriture vers le calendrier : confirmation, annulation, changement de dates, blocage d'un séjour saisi à la main. Dans ce dernier cas, le séjour est conservé même si le calendrier refuse.
 
 - Le séjour reste marqué **« À resynchroniser »** tant que le calendrier n'a pas accepté ; le repère est visible dans la liste et sur la fiche (resp. location).
+- Une écriture automatique suivante (confirmation, changement de dates, annulation) envoie **tout l'état du séjour** (dates et statut) : si le calendrier l'accepte, le repère disparaît aussi.
 - L'action **« Resynchroniser »** renvoie au calendrier l'état actuel du séjour (dates et statut). Elle crée la réservation si le séjour n'en a pas encore dans le calendrier (sans recréer de séjour en retour), la met à jour sinon. En cas de succès, le repère disparaît ; chaque tentative est tracée dans le journal d'audit.
 
 ## Hors périmètre

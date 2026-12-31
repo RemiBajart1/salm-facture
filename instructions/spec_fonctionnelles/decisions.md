@@ -51,6 +51,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |
 | Séjours à venir de LocaGest absents du calendrier à la mise en service ? | Ajoutés au calendrier. |
 | Que faire si le calendrier refuse une synchronisation ? | Action conservée, séjour marqué « À resynchroniser », avec une action de relance. |
+| Le repère disparaît-il si une écriture suivante réussit ? | Oui, chaque écriture envoyant tout l'état du séjour. |
 | Adresse de la maison ? | 53 rue du Haut-Fourneau, 67130 Grandfontaine. |
 
 ## Facturation ([facturation.md](facturation.md))
