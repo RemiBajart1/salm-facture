@@ -38,6 +38,7 @@ class PdfService {
         $debut   = date( 'd/m/Y', strtotime( $sejour['date_debut'] ) );
         $fin     = date( 'd/m/Y', strtotime( $sejour['date_fin'] ) );
         $nb_nuits = (int) $sejour['nb_nuits'];
+        $periode  = $nb_nuits === 0 ? "Le $debut (journée sans nuitée)" : "Du $debut au $fin ($nb_nuits nuit(s))";
 
         $lignes_html = '';
         foreach ( $lignes as $ligne ) {
@@ -128,7 +129,7 @@ class PdfService {
 
   <div class="section-title">Séjour</div>
   <table>
-    <tr><td style="width:30%;color:#555;">Période</td><td>Du $debut au $fin ($nb_nuits nuit(s))</td></tr>
+    <tr><td style="width:30%;color:#555;">Période</td><td>$periode</td></tr>
   </table>
 
   <div class="section-title">Détail de la facture</div>

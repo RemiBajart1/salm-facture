@@ -159,6 +159,23 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
         $this->service->generer( 1, null, 7 );
     }
 
+    public function test_le_bon_d_une_journee_n_a_ni_energie_ni_taxe(): void {
+        $this->sejour( [
+            'date_fin' => '2027-01-02', 'nb_nuits' => 0, 'min_personnes_total' => 15,
+            'categories' => [ [ 'id' => 11, 'tarif_personne_id' => 4, 'nom_snapshot' => 'Présence journée sans nuitée (par jour)', 'prix_nuit_snapshot' => '8.00', 'nb_previsionnel' => 10 ] ],
+        ] );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( [ 'taxe_adulte_nuit' => '0.88', 'energie_prix_nuit' => '80', 'energie_nb_nuits' => '2' ] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->item_repo->shouldReceive( 'find_all_actifs' )->andReturn( [] );
+        $this->bon_repo->shouldReceive( 'next_numero' )->andReturn( 'BR-2027-001' );
+        $this->pdf_service->shouldReceive( 'generer' )->once()->with( Mockery::on(
+            fn( $c ) => count( $c['lignes'] ) === 1 && $c['total_estime'] === 120.0 && $c['acompte'] === 60.0
+        ) )->andThrow( new \RuntimeException( 'stop' ) );
+
+        $this->expectException( \RuntimeException::class );
+        $this->service->generer( 1, null, 7 );
+    }
+
     public function test_generer_refuse_un_acompte_negatif(): void {
         $this->sejour();
         $this->bon_repo->shouldNotReceive( 'create' );

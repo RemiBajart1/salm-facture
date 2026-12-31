@@ -12,6 +12,7 @@
   - 
 
 ## Recette à faire par un humain
+- [ ] **Journée sans nuitée** : création (minimum proposé à 15), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
 - [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)
 - [ ] **Checklist** : gestion des listes (rôle administrateur) et saisie par le gardien pendant le séjour
@@ -45,7 +46,7 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
-- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; développer la facturation à la journée (`facturation.md` §4.1 bis) ; obtenir les sources du plugin calendrier (hooks à valider)
+- [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; obtenir les sources du plugin calendrier (hooks à valider)
 - Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi

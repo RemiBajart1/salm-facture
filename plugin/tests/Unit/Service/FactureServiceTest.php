@@ -192,6 +192,16 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->service->generer( 1 );
     }
 
+    public function test_annuler_une_journee_sur_base_forfaitaire_est_refuse(): void {
+        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'nb_nuits' => 0, 'statut' => 'PLANIFIE' ] + $this->sejour_detail() );
+        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
+
+        $this->expectExceptionMessage( 'seul l\'acompte' );
+        $this->service->annuler( 1, 'BASE', false, false );
+    }
+
     // ── Statut BROUILLON avant PDF, EMISE après ───────────────────────────────────
 
     public function test_generer_sauvegarde_brouillon_avant_pdf(): void {

@@ -37,6 +37,13 @@ class BonPdfService {
         $arrivee      = $this->date_heure( $sejour['date_debut'], $sejour['heure_arrivee_prevue'] ?? null );
         $depart       = $this->date_heure( $sejour['date_fin'], $sejour['heure_depart_prevu'] ?? null );
         $nb_nuits     = (int) $sejour['nb_nuits'];
+        $duree        = $nb_nuits === 0 ? 'Journée, sans nuitée' : "$nb_nuits nuit(s)";
+        $unite        = $nb_nuits === 0 ? 'jour' : 'nuit';
+        // Journée : ni énergie ni taxe de séjour
+        $libelle_total = $nb_nuits === 0 ? 'Total estimé' : 'Total estimé (taxe de séjour comprise)';
+        $mention       = $nb_nuits === 0
+            ? 'La facture finale tient compte des effectifs réels.'
+            : "Estimation établie en considérant les {$contenu['nb_personnes']} personnes prévues avec nuitée comme des adultes pour la taxe de séjour. La facture finale tient compte des effectifs réels.";
 
         $locataire = '';
         foreach ( [
@@ -55,7 +62,7 @@ class BonPdfService {
         $tarifs = '';
         foreach ( $sejour['categories'] as $cat ) {
             $tarifs .= "<tr><td>{$this->texte( $cat['nom_snapshot'] )}</td>"
-                . "<td class=\"right\">{$this->euros( $cat['prix_nuit_snapshot'] )} / nuit</td>"
+                . "<td class=\"right\">{$this->euros( $cat['prix_nuit_snapshot'] )} / $unite</td>"
                 . '<td class="right">' . (int) $cat['nb_previsionnel'] . ' prévu(s)</td></tr>';
         }
 
@@ -98,7 +105,7 @@ class BonPdfService {
   <table>
     <tr><td class="label">Arrivée</td><td>$arrivee</td></tr>
     <tr><td class="label">Départ</td><td>$depart</td></tr>
-    <tr><td class="label">Durée</td><td>$nb_nuits nuit(s)</td></tr>
+    <tr><td class="label">Durée</td><td>$duree</td></tr>
   </table>
 
   <div class="titre">Locataire</div>
@@ -111,10 +118,10 @@ class BonPdfService {
   <div class="titre">Estimation</div>
   <table>
     $lignes
-    <tr class="total"><td>Total estimé (taxe de séjour comprise)</td><td class="right">{$this->euros( $contenu['total_estime'] )}</td></tr>
+    <tr class="total"><td>$libelle_total</td><td class="right">{$this->euros( $contenu['total_estime'] )}</td></tr>
     <tr class="total"><td>Acompte à verser</td><td class="right">{$this->euros( $contenu['acompte'] )}</td></tr>
   </table>
-  <p>Estimation établie en considérant les {$contenu['nb_personnes']} personnes prévues avec nuitée comme des adultes pour la taxe de séjour. La facture finale tient compte des effectifs réels.</p>
+  <p>$mention</p>
   $virement
   $conditions
   <div class="pied">$pied</div>

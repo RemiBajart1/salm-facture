@@ -1,4 +1,4 @@
-import { estJournee } from '../../utils/calcul'
+import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -86,15 +86,15 @@ export function Dashboard() {
                   <td>
                     {formatDate(sejour.dateArrivee)} – {formatDate(sejour.dateDepart)}
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sejour.nbNuits} nuit{sejour.nbNuits > 1 ? 's' : ''}
+                      {formatDuree(sejour.nbNuits)}
                     </div>
                   </td>
                   <td>
                     {sejour.categories.map((c) => (
                       <div key={c.id} style={{ fontSize: 12 }}>
                         {c.nom} :{' '}
-                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} nuitées ×{' '}
-                        {formatEuros(c.prixNuit)}/nuit
+                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} {sejour.nbNuits === 0 ? 'personnes' : 'nuitées'} ×{' '}
+                        {formatEuros(c.prixNuit)}/{sejour.nbNuits === 0 ? 'jour' : 'nuit'}
                       </div>
                     ))}
                   </td>

@@ -1,4 +1,5 @@
-import { estJournee } from '../../utils/calcul'
+import { messageRefus } from '../../services/api'
+import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
@@ -113,7 +114,7 @@ export function SejoursFactures() {
         dateDepart: editDateDepart || undefined,
         heureArriveePrevue: editHeureArrivee,
         heureDepartPrevu: editHeureDepart,
-        minPersonnesTotal: editMinPersonnes,
+        minPersonnesTotal: editMinPersonnes || undefined,
         modePaiement: (editModePaiement || undefined) as 'CHEQUE' | 'VIREMENT' | undefined,
         optionsPresaisies: editOptions,
       })
@@ -123,7 +124,7 @@ export function SejoursFactures() {
       setActionMsg('Séjour mis à jour.')
     } catch (err) {
       console.error('Erreur mise à jour séjour:', err)
-      setActionError('Une erreur est survenue.')
+      setActionError(messageRefus(err) ?? 'Une erreur est survenue.')
     } finally {
       setEditSaving(false)
     }
@@ -258,7 +259,7 @@ export function SejoursFactures() {
                   <td>
                     {formatDate(sejour.dateArrivee)} – {formatDate(sejour.dateDepart)}
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sejour.nbNuits} nuit{sejour.nbNuits > 1 ? 's' : ''}
+                      {formatDuree(sejour.nbNuits)}
                     </div>
                   </td>
                   <td>{totalEffectifPrevu(sejour)} prévus</td>
@@ -306,7 +307,7 @@ export function SejoursFactures() {
               <div>
                 <div className={modal.panelTitle}>{detail.nomLocataire}</div>
                 <div className={modal.panelSub}>
-                  {formatDate(detail.dateArrivee)} – {formatDate(detail.dateDepart)} · {detail.nbNuits} nuit{detail.nbNuits > 1 ? 's' : ''}
+                  {formatDate(detail.dateArrivee)} – {formatDate(detail.dateDepart)} · {formatDuree(detail.nbNuits)}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -376,7 +377,7 @@ export function SejoursFactures() {
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Min. personnes</label>
-                          <input className={styles.dformInput} type="number" min={1} value={editMinPersonnes} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 40)} />
+                          <input className={styles.dformInput} type="number" min={1} value={editMinPersonnes || ''} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 0)} />
                         </div>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Mode paiement</label>
@@ -493,12 +494,12 @@ export function SejoursFactures() {
                     <div key={c.id} className={modal.catRow}>
                       <div>
                         <strong>{c.nom}</strong>
-                        <span className={modal.catPrice}> · {formatEuros(c.prixNuit)}/nuit</span>
+                        <span className={modal.catPrice}> · {formatEuros(c.prixNuit)}/{detail.nbNuits === 0 ? 'jour' : 'nuit'}</span>
                       </div>
                       <div className={modal.catNbs}>
                         <span>Prévu : <strong>{c.nbPrevues}</strong></span>
                         {c.nbReelles != null && (
-                          <span>Réel : <strong>{c.nbReelles}</strong> nuitées</span>
+                          <span>Réel : <strong>{c.nbReelles}</strong> {detail.nbNuits === 0 ? 'personnes' : 'nuitées'}</span>
                         )}
                       </div>
                     </div>

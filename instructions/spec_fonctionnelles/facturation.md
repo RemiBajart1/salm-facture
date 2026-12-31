@@ -103,9 +103,9 @@ La facture porte **une ligne d'hébergement par nuit**, et une ligne par jour po
 
 L'estimation du bon de réservation reprend les effectifs prévus pour chaque nuit, et compte les présences journée prévues une seule fois.
 
-### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
+### 4.1 bis Réservation à la journée (0 nuit)
 
-S'applique **uniquement** à un séjour sans nuitée (arrivée et départ le même jour), saisi à la main ou issu du calendrier. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum de 15 ni l'acompte ci-dessous ne s'appliquent à elles.
+Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu du calendrier : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum de 15 ni l'acompte ci-dessous ne s'appliquent à elles.
 
 ```
 montant = max(nb_participants, min_personnes_journee) × prix_nuit_snapshot « Présence journée » (8 € par défaut)
@@ -114,10 +114,13 @@ acompte = 50 % × max(nb_participants_prévus, min_personnes_journee) × même p
 
 - `min_personnes_journee` : minimum de facturation d'une journée, [configurable](configuration.md) (défaut : 15). C'est un forfait distinct de celui de 40, valable uniquement sans nuitée.
 - Une personne en nuitée n'est jamais comptée en plus en « Présence journée ».
-- Le minimum est copié sur le séjour à sa création (`min_personnes_total`) : changer le réglage ne modifie pas les séjours existants.
+- Le trésorier règle la valeur par défaut ; le resp. location peut la **modifier à la saisie de la réservation**. Elle est copiée sur le séjour (`min_personnes_total`) : changer le réglage ne modifie pas les séjours existants.
+- La réservation ne porte que la catégorie « Présence journée ». Le gardien saisit le nombre de personnes présentes avant de facturer.
+- La facture porte une seule ligne d'hébergement : « Journée sans nuitée – forfait N personnes (X présentes) » ou « … – X personnes ».
+- Une journée ne se transforme pas en séjour avec nuits (ni l'inverse) : annuler et créer une nouvelle réservation.
 - Ni énergie ni taxe de séjour.
+- La carte de membre, supplément obligatoire, s'applique comme à un séjour avec nuits.
 - Annulation facturée : l'acompte. L'option « base forfaitaire » ne s'applique pas.
-- À adapter : les calculs qui multiplient par `nb_nuits` (`FactureCalculService`, `calcul.ts`, estimation de `NouveauSejour.tsx`).
 - Dans un séjour avec nuitées, les personnes « Présence journée » ne comptent pas dans le minimum de 40 et leur tarif n'est pas multiplié par le nombre de nuits.
 
 ### 4.2 Énergies
