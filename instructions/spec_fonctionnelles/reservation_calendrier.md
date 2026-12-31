@@ -102,8 +102,6 @@ Facturation : [facturation.md §4.1 bis](facturation.md). Pour une demande web d
 | `tarif_forfait_categorie_id` | « Présence journée » |
 | `min_personnes_total` | `min_personnes_journee` (15 par défaut), et non 40 |
 
-LocaGest ne le permet pas aujourd'hui : `SejourService` refuse `date_fin <= date_debut`, et l'hébergement et l'acompte sont multipliés par `nb_nuits`, donc nuls.
-
 ## Synchronisation et reprise
 
 - Un changement de dates dans LocaGest modifie la réservation du calendrier.

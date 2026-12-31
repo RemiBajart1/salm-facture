@@ -95,6 +95,11 @@ Routes à définir : reprise des demandes manquantes, choix « Mettre à jour / 
 Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les catégories « Présence journée » ne vont que dans `journees` (`400` sinon).
 `GET /sejours/{id}` renvoie ce détail dans `effectifs` (`null` avant la première saisie).
 
+## Journée sans nuitée
+
+`GET /sejours/minimums` (resp. location, trésorier) : `{ min_personnes_defaut, min_personnes_journee }`.
+`POST /sejours` accepte `date_fin = date_debut` avec la seule catégorie « Présence journée » ; `PUT` refuse de passer d'une journée à un séjour avec nuits, et l'inverse (`400`).
+
 ## Réouverture d'un séjour
 
 `PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.

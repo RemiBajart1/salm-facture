@@ -89,7 +89,10 @@ class BonReservationService {
     }
 
     private function min_personnes( array $sejour ): int {
-        return (int) ( $sejour['min_personnes_total'] ?? $this->config_repo->get( 'min_personnes_defaut' ) ?? 40 );
+        if ( isset( $sejour['min_personnes_total'] ) ) return (int) $sejour['min_personnes_total'];
+
+        $cle = FactureCalculService::est_a_la_journee( $sejour ) ? 'min_personnes_journee' : 'min_personnes_defaut';
+        return FactureCalculService::min_personnes( $sejour, [ $cle => $this->config_repo->get( $cle ) ] );
     }
 
     /** Toutes les données imprimées sur le bon, estimées sur les effectifs prévisionnels. */
@@ -103,24 +106,29 @@ class BonReservationService {
             fn( $n ) => [ 'date' => $n['date'], 'effectifs' => FactureCalculService::effectifs( $prevus ) ],
             FactureCalculService::nuits( $sejour )
         );
-        $reference = $this->categorie_reference( $sejour );
-
-        $lignes = array_merge(
-            $this->calcul_service->calculer_hebergement(
-                $sejour['categories'], $nuits, $this->min_personnes( $sejour ), (int) ( $reference['tarif_personne_id'] ?? 0 )
-            ),
-            $this->calcul_service->calculer_presence_journee(
-                $sejour['categories'], [ [ 'date' => $sejour['date_debut'] ] + $prevus ]
-            ),
-            [ $this->calcul_service->calculer_energie(
-                $nb_nuits, (int) ( $config['energie_nb_nuits'] ?? 0 ), (float) ( $config['energie_prix_nuit'] ?? 0 )
-            ) ]
-        );
-
-        // Effectifs prévus avec nuitée, tous considérés comme adultes (mentionné sur le bon).
         $avec_nuitee  = array_filter( $sejour['categories'], fn( $c ) => ! FactureCalculService::est_journee( $c ) );
         $nb_personnes = (int) array_sum( array_column( $avec_nuitee, 'nb_previsionnel' ) );
-        $lignes[]     = $this->calcul_service->calculer_taxe( $nb_personnes * $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
+        if ( FactureCalculService::est_a_la_journee( $sejour ) ) {
+            // Une seule ligne au forfait journée : ni énergie ni taxe.
+            $lignes = [ $this->calcul_service->calculer_journee(
+                $sejour['categories'], [ $prevus ], $this->min_personnes( $sejour )
+            ) ];
+        } else {
+            $reference = $this->categorie_reference( $sejour );
+            $lignes    = array_merge(
+                $this->calcul_service->calculer_hebergement(
+                    $sejour['categories'], $nuits, $this->min_personnes( $sejour ), (int) ( $reference['tarif_personne_id'] ?? 0 )
+                ),
+                $this->calcul_service->calculer_presence_journee(
+                    $sejour['categories'], [ [ 'date' => $sejour['date_debut'] ] + $prevus ]
+                ),
+                [ $this->calcul_service->calculer_energie(
+                    $nb_nuits, (int) ( $config['energie_nb_nuits'] ?? 0 ), (float) ( $config['energie_prix_nuit'] ?? 0 )
+                ) ]
+            );
+            // Effectifs prévus avec nuitée, tous considérés comme adultes (mentionné sur le bon).
+            $lignes[] = $this->calcul_service->calculer_taxe( $nb_personnes * $nb_nuits, (float) ( $config['taxe_adulte_nuit'] ?? 0 ) );
+        }
 
         $items_saisis = [];
         foreach ( $this->ligne_repo->find_by_sejour( (int) $sejour['id'] ) as $ligne ) {

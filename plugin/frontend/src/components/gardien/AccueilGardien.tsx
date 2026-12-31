@@ -1,3 +1,4 @@
+import { formatDuree } from '../../utils/calcul'
 import { useState } from 'react'
 import styles from './Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -90,7 +91,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 <div className={styles.sejourListDates}>
                   {formatDate(sejour.dateArrivee)} → {formatDate(sejour.dateDepart)}
                   <span className={styles.sejourListNuits}>
-                    {sejour.nbNuits} nuit{sejour.nbNuits > 1 ? 's' : ''}
+                    {formatDuree(sejour.nbNuits)}
                   </span>
                 </div>
                 <span className={styles.sejourListBadge} data-statut={sejour.statut}>

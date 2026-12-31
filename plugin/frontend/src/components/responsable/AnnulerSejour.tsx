@@ -89,10 +89,12 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
             <input type="radio" name="facturation" checked={facturation === 'ACOMPTE'} onChange={() => setFacturation('ACOMPTE')} />
             {' '}Acompte seul
           </label><br />
-          <label>
-            <input type="radio" name="facturation" checked={facturation === 'BASE'} onChange={() => setFacturation('BASE')} />
-            {' '}Base forfaitaire (annulation tardive)
-          </label><br />
+          {sejour.nbNuits !== 0 && (
+            <><label>
+              <input type="radio" name="facturation" checked={facturation === 'BASE'} onChange={() => setFacturation('BASE')} />
+              {' '}Base forfaitaire (annulation tardive)
+            </label><br /></>
+          )}
           {facturation === 'BASE' && (
             <><label>
               <input type="checkbox" checked={avecEnergie} onChange={(e) => setAvecEnergie(e.target.checked)} />

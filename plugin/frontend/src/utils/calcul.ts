@@ -4,7 +4,7 @@
  * Ces fonctions reproduisent les règles des specs-fonctionnelles.md §4.
  */
 
-import type { SejourCategorie, CalculHebergementResult, NuitEffectifs } from '../types'
+import type { SejourCategorie, CalculHebergementResult, NuitEffectifs, JourneeEffectifs } from '../types'
 
 const PREFIXE_JOURNEE = 'Présence journée'
 
@@ -45,6 +45,23 @@ export function calculerHebergement(
     minPersonnesTotal,
     details,
   }
+}
+
+/** §4.1 bis : journée sans nuitée, au moins `minPersonnes` au tarif « Présence journée » */
+export function calculerJournee(
+  categories: SejourCategorie[],
+  journees: JourneeEffectifs[],
+  minPersonnes: number,
+) {
+  const presences = categories.filter((c) => estJournee(c.nom))
+  const lignes = journees.flatMap((j) => j.categories)
+  const nb = (id: string) => lignes.filter((l) => l.categorieId === id).reduce((s, l) => s + l.nb, 0)
+  const total = presences.reduce((s, c) => s + nb(c.id), 0)
+  const forfait = total < minPersonnes
+  const montant = forfait
+    ? minPersonnes * (presences[0]?.prixNuit ?? 0)
+    : presences.reduce((s, c) => s + nb(c.id) * c.prixNuit, 0)
+  return { total, forfait, montant }
 }
 
 /** §4.3 : nuitées adultes (somme de toutes les nuits) × taxe (défaut 0,88 €) */
@@ -88,4 +105,10 @@ export function prixForfaitReference(
 ): number {
   const reference = categories.find((c) => c.tarifPersonneId !== undefined && c.tarifPersonneId === tarifForfaitCategorieId)
   return reference?.prixNuit ?? Math.max(0, ...categories.map((c) => c.prixNuit))
+}
+
+/** « 2 nuits », ou « Journée » pour un séjour sans nuitée. */
+export function formatDuree(nbNuits: number): string {
+  if (nbNuits === 0) return 'Journée'
+  return `${nbNuits} nuit${nbNuits > 1 ? 's' : ''}`
 }

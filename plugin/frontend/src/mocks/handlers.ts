@@ -256,6 +256,8 @@ export const handlers = [
   }),
   http.get(`${BASE}/admin/checklists`, () => HttpResponse.json(mockChecklists)),
 
+  http.get(`${BASE}/sejours/minimums`, () => HttpResponse.json({ min_personnes_defaut: 40, min_personnes_journee: 15 })),
+
   http.get(`${BASE}/sejours/current`, () => HttpResponse.json(mockSejourCurrent)),
 
   /* Liste séjours paginés */
