@@ -37,6 +37,8 @@ class BonPdfService {
         $arrivee      = $this->date_heure( $sejour['date_debut'], $sejour['heure_arrivee_prevue'] ?? null );
         $depart       = $this->date_heure( $sejour['date_fin'], $sejour['heure_depart_prevu'] ?? null );
         $nb_nuits     = (int) $sejour['nb_nuits'];
+        $duree        = $nb_nuits === 0 ? 'Journée, sans nuitée' : "$nb_nuits nuit(s)";
+        $unite        = $nb_nuits === 0 ? 'jour' : 'nuit';
 
         $locataire = '';
         foreach ( [
@@ -55,7 +57,7 @@ class BonPdfService {
         $tarifs = '';
         foreach ( $sejour['categories'] as $cat ) {
             $tarifs .= "<tr><td>{$this->texte( $cat['nom_snapshot'] )}</td>"
-                . "<td class=\"right\">{$this->euros( $cat['prix_nuit_snapshot'] )} / nuit</td>"
+                . "<td class=\"right\">{$this->euros( $cat['prix_nuit_snapshot'] )} / $unite</td>"
                 . '<td class="right">' . (int) $cat['nb_previsionnel'] . ' prévu(s)</td></tr>';
         }
 
@@ -98,7 +100,7 @@ class BonPdfService {
   <table>
     <tr><td class="label">Arrivée</td><td>$arrivee</td></tr>
     <tr><td class="label">Départ</td><td>$depart</td></tr>
-    <tr><td class="label">Durée</td><td>$nb_nuits nuit(s)</td></tr>
+    <tr><td class="label">Durée</td><td>$duree</td></tr>
   </table>
 
   <div class="titre">Locataire</div>

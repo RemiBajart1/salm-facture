@@ -1,4 +1,4 @@
-import { estJournee } from '../../utils/calcul'
+import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -86,7 +86,7 @@ export function Dashboard() {
                   <td>
                     {formatDate(sejour.dateArrivee)} – {formatDate(sejour.dateDepart)}
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sejour.nbNuits} nuit{sejour.nbNuits > 1 ? 's' : ''}
+                      {formatDuree(sejour.nbNuits)}
                     </div>
                   </td>
                   <td>

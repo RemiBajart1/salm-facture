@@ -40,6 +40,12 @@ class SejourController {
             'permission_callback' => $any,
         ] );
 
+        register_rest_route( self::NS, '/sejours/minimums', [
+            'methods'             => 'GET',
+            'callback'            => [ $this, 'get_minimums' ],
+            'permission_callback' => $resp,
+        ] );
+
         register_rest_route( self::NS, '/sejours', [
             [
                 'methods'             => 'GET',
@@ -163,6 +169,10 @@ class SejourController {
             }
             return $sejour ? $this->visible( $request, $this->sejour_service->get_detail( (int) $sejour['id'] ) ) : null;
         } );
+    }
+
+    public function get_minimums(): \WP_REST_Response {
+        return ExceptionHandler::handle( fn() => $this->sejour_service->minimums_defaut() );
     }
 
     public function list( \WP_REST_Request $request ): \WP_REST_Response {

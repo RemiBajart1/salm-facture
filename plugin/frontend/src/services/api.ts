@@ -351,6 +351,12 @@ function toWPItem(data: Omit<ConfigItem, 'id'> | Partial<ConfigItem>): Record<st
 // ── API Séjours ───────────────────────────────────────────────────────────────
 
 export const sejourApi = {
+  /** Minimums facturés proposés à la création (réglés par le trésorier). */
+  getMinimums: async () => {
+    const m = await request<{ min_personnes_defaut: number; min_personnes_journee: number }>('GET', '/sejours/minimums')
+    return { nuit: m.min_personnes_defaut, journee: m.min_personnes_journee }
+  },
+
   getCurrent: async () =>
     mapSejour(await request<unknown>('GET', '/sejours/current')),
 

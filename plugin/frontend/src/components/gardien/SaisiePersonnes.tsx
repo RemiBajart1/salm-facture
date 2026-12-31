@@ -6,7 +6,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 import type { Sejour, NuitEffectifs, JourneeEffectifs, EffectifCategorie, SejourCategorie } from '../../types'
 import { sejourApi } from '../../services/api'
-import { calculerHebergement, estJournee, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
+import { calculerHebergement, calculerJournee, estJournee, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
 import type { GardienStep } from '../../pages/GardienPage'
 
 /** `date` (AAAA-MM-JJ) décalée de `jours`, sans effet de fuseau horaire. */
@@ -41,7 +41,9 @@ function saisieInitiale(sejour: Sejour): { nuits: NuitEffectifs[]; journees: Jou
   const journees = presences.length === 0 ? [] : Array.from({ length: sejour.nbNuits + 1 }, (_, i) => {
     const date = ajouterJours(sejour.dateArrivee, i)
     const enregistree = sejour.effectifs?.journees.find((j) => j.date === date)
-    return { date, categories: lignesPour(presences, (c) => nbDe(enregistree?.categories ?? [], c.id)) }
+    // Journée sans nuitée : on part du prévisionnel
+    const defaut = (c: SejourCategorie) => (sejour.nbNuits === 0 ? c.nbPrevues : 0)
+    return { date, categories: lignesPour(presences, (c) => (enregistree ? nbDe(enregistree.categories, c.id) : defaut(c))) }
   })
   return { nuits, journees }
 }
@@ -159,6 +161,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
 
   const nuitees = sejour.categories.filter((c) => !estJournee(c.nom))
   const presences = sejour.categories.filter((c) => estJournee(c.nom))
+  const aLaJournee = sejour.nbNuits === 0
+  const journee = calculerJournee(sejour.categories, journees, sejour.minPersonnesTotal)
 
   return (
     <>
@@ -166,8 +170,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         <div className={styles.tealBox}>
           <span>ℹ️</span>
           <span>
-            Saisissez les personnes présentes <strong>pour chaque nuit</strong>. Le minimum facturé est de{' '}
-            <strong>{sejour.minPersonnesTotal} personnes</strong> par nuit.
+            Saisissez les personnes présentes {aLaJournee ? 'ce jour-là' : <strong>pour chaque nuit</strong>}. Le minimum
+            facturé est de <strong>{sejour.minPersonnesTotal} personnes</strong>{aLaJournee ? '' : ' par nuit'}.
           </span>
         </div>
 
@@ -222,7 +226,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
 
         {journees.length > 0 && (
           <div className={styles.card}>
-            <div className={styles.cardTitle}>Venus à la journée, sans dormir</div>
+            <div className={styles.cardTitle}>{aLaJournee ? 'Personnes présentes' : 'Venus à la journée, sans dormir'}</div>
             {journees.map((journee) => presences.map((cat) => (
               <div key={`${journee.date}-${cat.id}`} className={styles.formGroup}>
                 <div className={styles.formLabel}>{formatJour(journee.date)}</div>
@@ -238,7 +242,19 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
           </div>
         )}
 
-        {calcul && (
+        {aLaJournee && (
+          <div className={styles.calcCard}>
+            <div className={styles.cardTitle}>Calcul automatique</div>
+            <div className={`${styles.recapLine} ${journee.forfait ? styles.recapLineForfait : ''}`}>
+              <span className={styles.recapLbl}>
+                Journée : {journee.total} présents{journee.forfait && ` → forfait ${sejour.minPersonnesTotal}`}
+              </span>
+              <span className={styles.recapVal} data-testid="montant-journee">{formatEuros(journee.montant)}</span>
+            </div>
+          </div>
+        )}
+
+        {calcul && !aLaJournee && (
           <div className={styles.calcCard}>
             <div className={styles.cardTitle}>Calcul automatique</div>
             {calcul.details.map((d, i) => (

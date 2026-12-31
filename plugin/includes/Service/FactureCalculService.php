@@ -58,6 +58,45 @@ class FactureCalculService {
         return array_column( $saisie['categories'] ?? [], 'nb', 'id' );
     }
 
+    /** Journée sans nuitée (§4.1 bis) : arrivée et départ le même jour. */
+    public static function est_a_la_journee( array $sejour ): bool {
+        return (int) $sejour['nb_nuits'] === 0;
+    }
+
+    /** Minimum facturé du séjour ; à défaut, le réglage correspondant à son type. */
+    public static function min_personnes( array $sejour, array $config ): int {
+        return (int) ( $sejour['min_personnes_total'] ?? ( self::est_a_la_journee( $sejour )
+            ? $config['min_personnes_journee'] ?? 15
+            : $config['min_personnes_defaut'] ?? 40 ) );
+    }
+
+    /** Ligne unique d'une journée sans nuitée : au moins `$min_personnes` au tarif « Présence journée ». */
+    public function calculer_journee( array $categories, array $journees, int $min_personnes ): array {
+        $categories = array_values( array_filter( $categories, [ self::class, 'est_journee' ] ) );
+        $total      = 0;
+        $montant    = 0.0;
+        foreach ( $journees as $journee ) {
+            $effectifs = self::effectifs( $journee );
+            foreach ( $categories as $cat ) {
+                $nb       = (int) ( $effectifs[ $cat['id'] ] ?? 0 );
+                $total   += $nb;
+                $montant += $nb * (float) $cat['prix_nuit_snapshot'];
+            }
+        }
+        $forfait = $total < $min_personnes;
+        $montant = round( $forfait ? $min_personnes * (float) ( $categories[0]['prix_nuit_snapshot'] ?? 0 ) : $montant, 2 );
+
+        return [
+            'libelle'          => $forfait
+                ? sprintf( 'Journée sans nuitée – forfait %d personnes (%d présentes)', $min_personnes, $total )
+                : sprintf( 'Journée sans nuitée – %d personnes', $total ),
+            'quantite'         => 1.0,
+            'prix_unitaire'    => $montant,
+            'prix_total'       => $montant,
+            'forfait_applique' => $forfait,
+        ];
+    }
+
     /**
      * Lignes d'hébergement selon §4.1 : une par nuit, le minimum s'appliquant à chacune.
      *
@@ -168,8 +207,16 @@ class FactureCalculService {
         ];
     }
 
-    /** Forfait hébergement seul : personnes minimum × prix de référence × nuits. */
+    /**
+     * Forfait hébergement seul : personnes minimum × prix de référence × nuits.
+     * Journée sans nuitée : le plus grand du minimum et des participants prévus, au tarif « Présence journée ».
+     */
     public static function montant_forfait( array $sejour ): float {
+        if ( self::est_a_la_journee( $sejour ) ) {
+            $categories = array_values( array_filter( $sejour['categories'] ?? [], [ self::class, 'est_journee' ] ) );
+            $prevus     = (int) array_sum( array_column( $categories, 'nb_previsionnel' ) );
+            return round( max( $prevus, self::min_personnes( $sejour, [] ) ) * (float) ( $categories[0]['prix_nuit_snapshot'] ?? 0 ), 2 );
+        }
         $reference = self::categorie_reference( $sejour['categories'] ?? [], (int) ( $sejour['tarif_forfait_categorie_id'] ?? 0 ) );
         if ( ! $reference ) return 0.0;
         return round( (int) ( $sejour['min_personnes_total'] ?? 40 ) * (float) $reference['prix_nuit_snapshot'] * (int) $sejour['nb_nuits'], 2 );

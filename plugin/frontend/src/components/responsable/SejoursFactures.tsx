@@ -1,4 +1,4 @@
-import { estJournee } from '../../utils/calcul'
+import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
@@ -258,7 +258,7 @@ export function SejoursFactures() {
                   <td>
                     {formatDate(sejour.dateArrivee)} – {formatDate(sejour.dateDepart)}
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sejour.nbNuits} nuit{sejour.nbNuits > 1 ? 's' : ''}
+                      {formatDuree(sejour.nbNuits)}
                     </div>
                   </td>
                   <td>{totalEffectifPrevu(sejour)} prévus</td>
@@ -306,7 +306,7 @@ export function SejoursFactures() {
               <div>
                 <div className={modal.panelTitle}>{detail.nomLocataire}</div>
                 <div className={modal.panelSub}>
-                  {formatDate(detail.dateArrivee)} – {formatDate(detail.dateDepart)} · {detail.nbNuits} nuit{detail.nbNuits > 1 ? 's' : ''}
+                  {formatDate(detail.dateArrivee)} – {formatDate(detail.dateDepart)} · {formatDuree(detail.nbNuits)}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>

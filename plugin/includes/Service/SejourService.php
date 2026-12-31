@@ -55,7 +55,8 @@ class SejourService {
         $this->validate_forfait_categorie_id( $data );
 
         $nb_nuits  = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
-        $min_def   = (int) ( $this->config_repo->get( 'min_personnes_defaut' ) ?? 40 );
+        if ( $nb_nuits === 0 ) $this->exiger_categories_journee( $data['categories'] );
+        $min_def   = $this->minimum_defaut( $nb_nuits === 0 );
 
         // Upsert locataire si un email est fourni
         $locataire_id = null;
@@ -190,9 +191,17 @@ class SejourService {
         // Dates
         if ( isset( $data['date_debut'], $data['date_fin'] ) ) {
             $this->validate_dates( $data['date_debut'], $data['date_fin'] );
+            // Les catégories et le minimum d'une journée et d'un séjour avec nuits sont incompatibles.
+            if ( ( $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] ) === 0 ) !== FactureCalculService::est_a_la_journee( $sejour ) ) {
+                throw new InvalidInputException( 'Une journée sans nuitée ne peut pas devenir un séjour avec nuits, ni l\'inverse : annulez et créez une nouvelle réservation.' );
+            }
             $update['date_debut'] = $data['date_debut'];
             $update['date_fin']   = $data['date_fin'];
             $update['nb_nuits']   = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
+        }
+
+        if ( ! empty( $data['categories'] ) && FactureCalculService::est_a_la_journee( $sejour ) ) {
+            $this->exiger_categories_journee( $data['categories'] );
         }
 
         // Champs simples
@@ -326,6 +335,9 @@ class SejourService {
         $this->check_facture_not_locked( $sejour_id );
 
         $effectifs = $this->valider_effectifs( $sejour, $data );
+        if ( FactureCalculService::est_a_la_journee( $sejour ) && ! $effectifs['journees'] ) {
+            throw new InvalidInputException( 'Saisissez les personnes présentes.' );
+        }
         $this->enregistrer_effectifs( $sejour_id, $sejour['categories'], $effectifs );
         return $this->get_detail( $sejour_id );
     }
@@ -488,9 +500,33 @@ class SejourService {
         }
     }
 
+    /** Minimums proposés à la création d'une réservation (réglés par le trésorier). */
+    public function minimums_defaut(): array {
+        return [
+            'min_personnes_defaut'  => $this->minimum_defaut( false ),
+            'min_personnes_journee' => $this->minimum_defaut( true ),
+        ];
+    }
+
+    private function minimum_defaut( bool $journee ): int {
+        return $journee
+            ? (int) ( $this->config_repo->get( 'min_personnes_journee' ) ?? 15 )
+            : (int) ( $this->config_repo->get( 'min_personnes_defaut' ) ?? 40 );
+    }
+
+    /** Une journée sans nuitée ne porte que le tarif « Présence journée ». */
+    private function exiger_categories_journee( array $categories ): void {
+        foreach ( $categories as $cat ) {
+            $tarif = $this->tarif_repo->find_by_id( (int) $cat['tarif_personne_id'] );
+            if ( ! $tarif || ! FactureCalculService::est_journee( [ 'nom_snapshot' => $tarif['nom'] ] ) ) {
+                throw new InvalidInputException( 'Une réservation sans nuitée ne porte que le tarif « Présence journée ».' );
+            }
+        }
+    }
+
     private function validate_dates( string $debut, string $fin ): void {
         if ( ! $debut || ! $fin ) throw new InvalidInputException( 'Les dates de début et de fin sont obligatoires.' );
-        if ( $fin <= $debut )    throw new InvalidInputException( 'La date de fin doit être après la date de début.' );
+        if ( $fin < $debut )     throw new InvalidInputException( 'La date de fin ne peut pas précéder la date de début.' );
     }
 
     private function calc_nb_nuits( string $debut, string $fin ): int {

@@ -16,9 +16,9 @@ const sejour = {
   ],
 }
 
-function afficher(onPatch: (body: unknown) => void = () => {}) {
+function afficher(onPatch: (body: unknown) => void = () => {}, donnees: object = sejour) {
   server.use(
-    http.get(`${BASE}/sejours/1`, () => HttpResponse.json(sejour)),
+    http.get(`${BASE}/sejours/1`, () => HttpResponse.json(donnees)),
     http.get(`${BASE}/sejours/1/facture`, () => new HttpResponse(null, { status: 404 })),
     http.patch(`${BASE}/sejours/1/personnes`, async ({ request }) => {
       onPatch(await request.json())
@@ -70,6 +70,22 @@ describe('SaisiePersonnes', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('35 personnes')
     expect(screen.getByRole('button', { name: /Suivant/ })).toBeDisabled()
+  })
+
+  it('applique le minimum de 15 à une journée sans nuitée', async () => {
+    let recu: unknown
+    afficher((body) => { recu = body }, {
+      ...sejour, date_fin: '2027-01-02', nb_nuits: 0, min_personnes_total: 15,
+      categories: [{ ...sejour.categories[1], nb_previsionnel: 10 }],
+    })
+
+    expect(await screen.findByTestId('montant-journee')).toHaveTextContent('120')
+
+    await userEvent.click(screen.getByRole('button', { name: /Suivant/ }))
+
+    await waitFor(() => expect(recu).toMatchObject({
+      nuits: [], journees: [{ date: '2027-01-02', categories: [{ id: 11, nb: 10 }] }],
+    }))
   })
 
   it('recopie la nuit précédente', async () => {

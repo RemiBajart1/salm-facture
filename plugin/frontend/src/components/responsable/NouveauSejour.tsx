@@ -42,7 +42,9 @@ export function NouveauSejour() {
 
   // Catégories
   const [categories, setCategories] = useState<CategorieSelectionnee[]>([])
-  const [minPersonnes, setMinPersonnes] = useState(40)
+  const [minimums, setMinimums] = useState({ nuit: 40, journee: 15 })
+  // Valeur saisie par le responsable ; null = le minimum par défaut du type de séjour
+  const [minSaisi, setMinSaisi] = useState<number | null>(null)
   const [tarifForfaitCategorieId, setTarifForfaitCategorieId] = useState<string | null>(null)
 
   // Items adhésion déjà membres
@@ -61,6 +63,10 @@ export function NouveauSejour() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
+
+  useEffect(() => {
+    sejourApi.getMinimums().then(setMinimums).catch((err) => console.error('Erreur chargement minimums:', err))
+  }, [])
 
   useEffect(() => {
     Promise.all([adminApi.getTarifs(), adminApi.getItems()])
@@ -105,24 +111,32 @@ export function NouveauSejour() {
     return Math.max(0, Math.round(diff / (1000 * 60 * 60 * 24)))
   }, [dateArrivee, dateDepart])
 
-  // Exclure "Présence journée" du total effectif (ne compte pas pour le forfait)
+  // Journée sans nuitée : seul le tarif « Présence journée » s'applique, avec son propre minimum
+  const aLaJournee = dateArrivee !== '' && dateArrivee === dateDepart
+  const minPersonnes = minSaisi ?? (aLaJournee ? minimums.journee : minimums.nuit)
+
+  // Avec nuits, « Présence journée » ne compte pas pour le forfait
   const totalEffectif = categories
-    .filter((c) => c.active && !c.isPresenceJournee)
+    .filter((c) => c.active && c.isPresenceJournee === aLaJournee)
     .reduce((s, c) => s + c.nbPrevues, 0)
 
   const estimHeberg = useMemo(() => {
-    if (nbNuits === 0) return 0
+    if (nbNuits === 0 && !aLaJournee) return 0
     const montant = (presence: boolean) => categories
       .filter((c) => c.active && c.isPresenceJournee === presence)
       .reduce((s, c) => s + c.nbPrevues * (tarifs.find((t) => t.id === c.tarifId)?.prixNuit ?? 0), 0)
     // La présence journée n'est ni multipliée par les nuits ni comprise dans le minimum
     const presences = montant(true)
+    if (aLaJournee) {
+      const tarif = tarifs.find((t) => categories.some((c) => c.isPresenceJournee && c.tarifId === t.id))
+      return Math.max(totalEffectif, minPersonnes) * (tarif?.prixNuit ?? 0)
+    }
     if (totalEffectif < minPersonnes && tarifForfaitCategorieId) {
       const tarifRef = tarifs.find((t) => t.id === tarifForfaitCategorieId)
       if (tarifRef) return minPersonnes * tarifRef.prixNuit * nbNuits + presences
     }
     return montant(false) * nbNuits + presences
-  }, [categories, tarifs, nbNuits, totalEffectif, minPersonnes, tarifForfaitCategorieId])
+  }, [categories, tarifs, nbNuits, aLaJournee, totalEffectif, minPersonnes, tarifForfaitCategorieId])
 
   const handleSelectLocataire = (l: Locataire) => {
     setLocataireNom(l.nom)
@@ -182,7 +196,9 @@ export function NouveauSejour() {
     try {
       // Inclure toutes les catégories actives — "Présence journée" incluse même si nbPrevues=0
       const catsActives = categories
-        .filter((c) => c.active && (c.isPresenceJournee || c.nbPrevues > 0 || c.tarifId === tarifForfaitCategorieId))
+        .filter((c) => (aLaJournee
+          ? c.isPresenceJournee
+          : c.active && (c.isPresenceJournee || c.nbPrevues > 0 || c.tarifId === tarifForfaitCategorieId)))
         .map((c) => ({ tarifId: c.tarifId, nbPrevues: c.nbPrevues }))
 
       await sejourApi.create({
@@ -195,7 +211,9 @@ export function NouveauSejour() {
         heureArriveePrevue: heureArrivee || undefined,
         heureDepartPrevu: heureDepart || undefined,
         minPersonnesTotal: minPersonnes,
-        tarifForfaitCategorieId: tarifForfaitCategorieId ?? undefined,
+        tarifForfaitCategorieId: aLaJournee
+          ? categories.find((c) => c.isPresenceJournee)?.tarifId
+          : tarifForfaitCategorieId ?? undefined,
         modePaiement,
         dateLimitePaiement: dateLimitePaiement || undefined,
         optionsPresaisies: options || undefined,
@@ -388,16 +406,16 @@ export function NouveauSejour() {
                 <th>Catégorie</th>
                 <th>Prix / pers / nuit</th>
                 <th>Effectif prévu</th>
-                <th>Sous-total estimé ({nbNuits} nuits)</th>
+                <th>Sous-total estimé ({aLaJournee ? 'journée' : `${nbNuits} nuits`})</th>
                 <th title="Catégorie utilisée comme tarif de référence pour le forfait minimum">Réf. forfait</th>
               </tr>
             </thead>
             <tbody>
               {tarifs.map((tarif, idx) => {
                 const cat = categories[idx]
-                if (!cat) return null
+                if (!cat || (aLaJournee && !cat.isPresenceJournee)) return null
                 const isPresence = cat.isPresenceJournee
-                const sousTot = cat.active && nbNuits > 0
+                const sousTot = cat.active && (nbNuits > 0 || aLaJournee)
                   ? cat.nbPrevues * tarif.prixNuit * (isPresence ? 1 : nbNuits)
                   : null
                 return (
@@ -468,7 +486,7 @@ export function NouveauSejour() {
               type="number"
               min={1}
               value={minPersonnes}
-              onChange={(e) => setMinPersonnes(parseInt(e.target.value, 10) || 40)}
+              onChange={(e) => setMinSaisi(parseInt(e.target.value, 10) || null)}
             />
           </div>
           <div className={styles.summaryChip}>
