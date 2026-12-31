@@ -44,7 +44,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Les 10 € valent-ils pour les visiteurs d'un séjour avec nuits ? | Non, 8 € conservés pour eux. |
 | Qui choisit le chauffage d'une journée ? | Le resp. location à la réservation (bon et acompte) ; le gardien peut ajuster. |
 | La carte de membre est-elle due pour une journée ? | Oui : obligatoire pour tout séjour, journée comme nuitée. |
-| Qui règle le minimum d'une journée ? | Le trésorier (défaut 15) ; le resp. location peut le modifier à la saisie de la réservation. |
+| Qui règle le minimum d'une journée ? | Le trésorier (défaut 40) ; le resp. location peut le modifier à la saisie de la réservation. |
 | Peut-il y avoir des personnes en journée seule dans un séjour avec nuitées ? | Oui, en supplément des nuitées. |
 | Comptent-elles dans le minimum de 40 ? | Non : le minimum porte sur les nuitées de chaque nuit. |
 | Leur tarif est-il multiplié par le nombre de nuits ? | Non. |

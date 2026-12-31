@@ -72,7 +72,7 @@ describe('SaisiePersonnes', () => {
     expect(screen.getByRole('button', { name: /Suivant/ })).toBeDisabled()
   })
 
-  it('applique le minimum de 15 à une journée sans nuitée', async () => {
+  it('applique le minimum du séjour à une journée sans nuitée', async () => {
     let recu: unknown
     afficher((body) => { recu = body }, {
       ...sejour, date_fin: '2027-01-02', nb_nuits: 0, min_personnes_total: 15,

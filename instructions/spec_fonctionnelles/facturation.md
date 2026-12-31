@@ -105,7 +105,7 @@ L'estimation du bon de réservation reprend les effectifs prévus pour chaque nu
 
 ### 4.1 bis Réservation à la journée (0 nuit)
 
-Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu du calendrier : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum de 15 ni l'acompte ci-dessous ne s'appliquent à elles.
+Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu du calendrier : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum d'une journée ni l'acompte ci-dessous ne s'appliquent à elles.
 
 ```
 montant = max(nb_participants, min_personnes_journee) × prix_journee_seule (10 € par défaut, figé sur le séjour)

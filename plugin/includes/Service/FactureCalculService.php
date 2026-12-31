@@ -64,9 +64,13 @@ class FactureCalculService {
         return str_starts_with( (string) ( $item['libelle'] ?? '' ), self::PREFIXE_CHAUFFAGE );
     }
 
-    /** Montant de l'option chauffage parmi les lignes d'un séjour. */
+    /** Montant de l'option chauffage : l'article du catalogue, pas les saisies libres. */
     public static function montant_chauffage( array $lignes ): float {
-        return (float) array_sum( array_column( array_filter( $lignes, [ self::class, 'est_chauffage' ] ), 'prix_total' ) );
+        $options = array_filter(
+            $lignes,
+            fn( $l ) => ( $l['type_ligne'] ?? '' ) === 'SUPPLEMENT' && ! empty( $l['config_item_id'] ) && self::est_chauffage( $l )
+        );
+        return (float) array_sum( array_column( $options, 'prix_total' ) );
     }
 
     /** Journée sans nuitée (§4.1 bis) : arrivée et départ le même jour. */
