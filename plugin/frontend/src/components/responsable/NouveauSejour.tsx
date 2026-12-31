@@ -112,18 +112,16 @@ export function NouveauSejour() {
 
   const estimHeberg = useMemo(() => {
     if (nbNuits === 0) return 0
-    const montantReel = categories
-      .filter((c) => c.active)
-      .reduce((s, c) => {
-        const tarif = tarifs.find((t) => t.id === c.tarifId)
-        if (!tarif) return s
-        return s + c.nbPrevues * tarif.prixNuit * nbNuits
-      }, 0)
+    const montant = (presence: boolean) => categories
+      .filter((c) => c.active && c.isPresenceJournee === presence)
+      .reduce((s, c) => s + c.nbPrevues * (tarifs.find((t) => t.id === c.tarifId)?.prixNuit ?? 0), 0)
+    // La présence journée n'est ni multipliée par les nuits ni comprise dans le minimum
+    const presences = montant(true)
     if (totalEffectif < minPersonnes && tarifForfaitCategorieId) {
       const tarifRef = tarifs.find((t) => t.id === tarifForfaitCategorieId)
-      if (tarifRef) return minPersonnes * tarifRef.prixNuit * nbNuits
+      if (tarifRef) return minPersonnes * tarifRef.prixNuit * nbNuits + presences
     }
-    return montantReel
+    return montant(false) * nbNuits + presences
   }, [categories, tarifs, nbNuits, totalEffectif, minPersonnes, tarifForfaitCategorieId])
 
   const handleSelectLocataire = (l: Locataire) => {
@@ -400,7 +398,7 @@ export function NouveauSejour() {
                 if (!cat) return null
                 const isPresence = cat.isPresenceJournee
                 const sousTot = cat.active && nbNuits > 0
-                  ? cat.nbPrevues * tarif.prixNuit * nbNuits
+                  ? cat.nbPrevues * tarif.prixNuit * (isPresence ? 1 : nbNuits)
                   : null
                 return (
                   <tr key={tarif.id} style={{ opacity: cat.active ? 1 : 0.5 }}>
@@ -438,7 +436,7 @@ export function NouveauSejour() {
                     </td>
                     <td style={{ fontWeight: 600, color: 'var(--forest)' }}>
                       {sousTot !== null && cat.nbPrevues > 0
-                        ? `${cat.nbPrevues} × ${tarif.prixNuit} × ${nbNuits} = ${formatEuros(sousTot)}`
+                        ? `${cat.nbPrevues} × ${tarif.prixNuit}${isPresence ? '' : ` × ${nbNuits}`} = ${formatEuros(sousTot)}`
                         : '—'}
                     </td>
                     <td style={{ textAlign: 'center' }}>

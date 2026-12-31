@@ -4,97 +4,57 @@
  * Ces fonctions reproduisent les règles des specs-fonctionnelles.md §4.
  */
 
-import type { SejourCategorie, CalculHebergementResult } from '../types'
+import type { SejourCategorie, CalculHebergementResult, NuitEffectifs } from '../types'
+
+const PREFIXE_JOURNEE = 'Présence journée'
+
+/** Une catégorie « présence journée » ne compte ni en nuitées ni dans le minimum (§4.1 bis). */
+export function estJournee(nom: string): boolean {
+  return nom.startsWith(PREFIXE_JOURNEE)
+}
 
 /**
- * Calcule le montant hébergement en temps réel (affichage G2).
- * Règle : forfait minimum si total_reel < min_personnes_total.
- * Le forfait = min_personnes_total × prixForfaitReference (catégorie choisie par le resp. location).
- * §4.1 specs-fonctionnelles.md
+ * Calcule l'hébergement en temps réel (affichage G2), nuit par nuit.
+ * §4.1 : si le total d'une nuit est sous le minimum, on facture minimum × prix de référence.
+ * Les présences journée sont ignorées.
  */
 export function calculerHebergement(
   categories: SejourCategorie[],
-  nbNuits: number,
+  nuits: NuitEffectifs[],
   minPersonnesTotal: number,
   prixForfaitReference: number,
 ): CalculHebergementResult {
-  const categoriesAvecReel = categories.filter(
-    (c) => c.nbReelles !== null && c.nbReelles !== undefined,
-  )
-
-  if (categoriesAvecReel.length === 0) {
+  const nuitees = categories.filter((c) => !estJournee(c.nom))
+  const details = nuits.map((nuit, index) => {
+    const effectif = (id: string) => nuit.categories.find((c) => c.categorieId === id)?.nb ?? 0
+    const totalReel = nuitees.reduce((sum, c) => sum + effectif(c.id), 0)
+    const montantReel = nuitees.reduce((sum, c) => sum + effectif(c.id) * c.prixNuit, 0)
+    const forfait = totalReel < minPersonnesTotal
     return {
-      montantTotal: 0,
-      forfaitApplique: false,
-      totalReelParNuit: 0,
-      minPersonnesTotal,
-      details: [],
-    }
-  }
-
-  let montantTotal = 0
-  let forfaitApplique = false
-  const totalReelParNuit = categoriesAvecReel.reduce(
-    (sum, c) => sum + (c.nbReelles ?? 0),
-    0,
-  )
-
-  const details: CalculHebergementResult['details'] = []
-
-  for (let nuit = 1; nuit <= nbNuits; nuit++) {
-    const montantReel = categoriesAvecReel.reduce(
-      (sum, c) => sum + (c.nbReelles ?? 0) * c.prixNuit,
-      0,
-    )
-    const totalReel = totalReelParNuit
-
-    let montantFacture: number
-    let forfaitCetteNuit = false
-
-    if (totalReel >= minPersonnesTotal) {
-      montantFacture = montantReel
-    } else {
-      // Forfait : min_personnes_total × prix de la catégorie de référence
-      montantFacture = minPersonnesTotal * prixForfaitReference
-      forfaitCetteNuit = true
-      forfaitApplique = true
-    }
-
-    montantTotal += montantFacture
-    details.push({
-      nuit,
+      nuit: index + 1,
       montantReel,
       totalReel,
-      montantFacture,
-      forfait: forfaitCetteNuit,
-    })
+      montantFacture: forfait ? minPersonnesTotal * prixForfaitReference : montantReel,
+      forfait,
+    }
+  })
+
+  return {
+    montantTotal: details.reduce((sum, d) => sum + d.montantFacture, 0),
+    forfaitApplique: details.some((d) => d.forfait),
+    minPersonnesTotal,
+    details,
   }
-
-  return { montantTotal, forfaitApplique, totalReelParNuit, minPersonnesTotal, details }
 }
 
-/**
- * Calcule la taxe de séjour adultes.
- * §4.3 : nb_adultes × nb_nuits × taxe_adulte_nuit (défaut 0,88 €)
- */
-export function calculerTaxeSejour(
-  nbAdultes: number,
-  nbNuits: number,
-  tauxAdulteNuit = 0.88,
-): number {
-  return nbAdultes * nbNuits * tauxAdulteNuit
+/** §4.3 : nuitées adultes (somme de toutes les nuits) × taxe (défaut 0,88 €) */
+export function calculerTaxeSejour(nuiteesAdultes: number, tauxAdulteNuit = 0.88): number {
+  return nuiteesAdultes * tauxAdulteNuit
 }
 
-/**
- * Calcule la taxe de séjour enfants.
- * §4.3 extension : nb_enfants × nb_nuits × taxe_enfant_nuit (défaut 0 €)
- */
-export function calculerTaxeSejourEnfants(
-  nbEnfants: number,
-  nbNuits: number,
-  tauxEnfantNuit = 0,
-): number {
-  return nbEnfants * nbNuits * tauxEnfantNuit
+/** §4.3 extension : nuitées enfants × taxe (défaut 0 €) */
+export function calculerTaxeSejourEnfants(nuiteesEnfants: number, tauxEnfantNuit = 0): number {
+  return nuiteesEnfants * tauxEnfantNuit
 }
 
 /**

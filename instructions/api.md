@@ -89,6 +89,12 @@ SES_FROM=noreply@ucjgsalm.org
 
 Routes à définir : reprise des demandes manquantes, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
 
+## Saisie des effectifs
+
+`PATCH /sejours/{id}/personnes` : `{ nuits: [{date, nb_adultes, nb_enfants, categories: [{id, nb}]}], journees: [{date, categories: [{id, nb}]}] }`.
+Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les catégories « Présence journée » ne vont que dans `journees` (`400` sinon).
+`GET /sejours/{id}` renvoie ce détail dans `effectifs` (`null` avant la première saisie).
+
 ## Réouverture d'un séjour
 
 `PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.

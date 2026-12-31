@@ -1,16 +1,50 @@
-import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import styles from './Gardien.module.css'
 import { NumberInput } from '../common/NumberInput'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
-import type { Sejour } from '../../types'
+import type { Sejour, NuitEffectifs, JourneeEffectifs, EffectifCategorie, SejourCategorie } from '../../types'
 import { sejourApi } from '../../services/api'
-import { calculerHebergement, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
+import { calculerHebergement, estJournee, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
 import type { GardienStep } from '../../pages/GardienPage'
 
-/** Les effectifs réels valent 0 tant que rien n'a été enregistré. */
-const dejaSaisi = (sejour: Sejour) => (sejour.nbAdultes ?? 0) + (sejour.nbEnfants ?? 0) > 0
+/** `date` (AAAA-MM-JJ) décalée de `jours`, sans effet de fuseau horaire. */
+const ajouterJours = (date: string, jours: number) =>
+  new Date(Date.parse(`${date.slice(0, 10)}T00:00:00Z`) + jours * 86_400_000).toISOString().slice(0, 10)
+
+const formatJour = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+const nbDe = (lignes: EffectifCategorie[], id: string) => lignes.find((l) => l.categorieId === id)?.nb ?? 0
+
+const total = (lignes: EffectifCategorie[]) => lignes.reduce((somme, l) => somme + l.nb, 0)
+
+const lignesPour = (categories: SejourCategorie[], nb: (c: SejourCategorie) => number) =>
+  categories.map((c) => ({ categorieId: c.id, nb: nb(c) }))
+
+/** Saisie enregistrée, complétée par le prévisionnel pour les nuits non saisies. */
+function saisieInitiale(sejour: Sejour): { nuits: NuitEffectifs[]; journees: JourneeEffectifs[] } {
+  const nuitees = sejour.categories.filter((c) => !estJournee(c.nom))
+  const presences = sejour.categories.filter((c) => estJournee(c.nom))
+  const nuits = Array.from({ length: sejour.nbNuits }, (_, i) => {
+    const date = ajouterJours(sejour.dateArrivee, i)
+    const enregistree = sejour.effectifs?.nuits.find((n) => n.date === date)
+    const categories = lignesPour(nuitees, (c) => (enregistree ? nbDe(enregistree.categories, c.id) : c.nbPrevues))
+    return {
+      date,
+      categories,
+      nbAdultes: enregistree ? enregistree.nbAdultes : total(categories),
+      nbEnfants: enregistree ? enregistree.nbEnfants : 0,
+    }
+  })
+  const journees = presences.length === 0 ? [] : Array.from({ length: sejour.nbNuits + 1 }, (_, i) => {
+    const date = ajouterJours(sejour.dateArrivee, i)
+    const enregistree = sejour.effectifs?.journees.find((j) => j.date === date)
+    return { date, categories: lignesPour(presences, (c) => nbDe(enregistree?.categories ?? [], c.id)) }
+  })
+  return { nuits, journees }
+}
 
 interface SaisiePersonnesProps {
   onNavigate: (step: GardienStep) => void
@@ -20,9 +54,8 @@ interface SaisiePersonnesProps {
 /** G2 — Saisie des effectifs réels par catégorie + calcul temps réel */
 export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) {
   const { sejour, loading, error, refresh } = useSejourByIdOrCurrent(sejourId)
-  const [effectifs, setEffectifs] = useState<Record<string, number>>({})
-  const [nbAdultes, setNbAdultes] = useState(0)
-  const [nbEnfants, setNbEnfants] = useState(0)
+  const [nuits, setNuits] = useState<NuitEffectifs[]>([])
+  const [journees, setJournees] = useState<JourneeEffectifs[]>([])
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
@@ -31,13 +64,9 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
   useEffect(() => {
     if (!sejour || initializedForSejourRef.current === sejour.id) return
     initializedForSejourRef.current = sejour.id
-    if (dejaSaisi(sejour)) {
-      setNbAdultes(sejour.nbAdultes ?? 0)
-      setNbEnfants(sejour.nbEnfants ?? 0)
-      setEffectifs(Object.fromEntries(sejour.categories.map((c) => [c.id, c.nbReelles ?? 0])))
-      return
-    }
-    setNbAdultes(sejour.categories.reduce((sum, c) => sum + c.nbPrevues, 0))
+    const saisie = saisieInitiale(sejour)
+    setNuits(saisie.nuits)
+    setJournees(saisie.journees)
   }, [sejour])
 
   useEffect(() => {
@@ -47,38 +76,27 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
       .catch(() => setLocked(false))
   }, [sejour])
 
-  // Initialise les effectifs avec les valeurs prévues (si pas encore saisis)
-  const getEffectif = useCallback(
-    (catId: string, nbPrevues: number) => {
-      if (effectifs[catId] !== undefined) return effectifs[catId]
-      return nbPrevues
-    },
-    [effectifs],
-  )
-
   const prixReference = useMemo(
-    () => (sejour ? prixForfaitReference(sejour.categories, sejour.tarifForfaitCategorieId) : 0),
+    () => (sejour
+      ? prixForfaitReference(sejour.categories.filter((c) => !estJournee(c.nom)), sejour.tarifForfaitCategorieId)
+      : 0),
     [sejour],
   )
 
-  const calcul = useMemo(() => {
-    if (!sejour) return null
-    const catsAvecReel = sejour.categories.map((c) => ({
-      ...c,
-      nbReelles: getEffectif(c.id, c.nbPrevues),
-    }))
-    return calculerHebergement(catsAvecReel, sejour.nbNuits, sejour.minPersonnesTotal, prixReference)
-  }, [sejour, getEffectif, prixReference])
+  const calcul = useMemo(
+    () => (sejour ? calculerHebergement(sejour.categories, nuits, sejour.minPersonnesTotal, prixReference) : null),
+    [sejour, nuits, prixReference],
+  )
 
-  const taxeSejour = useMemo(() => {
-    if (!sejour) return 0
-    return calculerTaxeSejour(nbAdultes, sejour.nbNuits)
-  }, [nbAdultes, sejour])
-
-  const taxeEnfants = useMemo(() => {
-    if (!sejour) return 0
-    return calculerTaxeSejourEnfants(nbEnfants, sejour.nbNuits)
-  }, [nbEnfants, sejour])
+  const nbAdultes = nuits.reduce((somme, n) => somme + n.nbAdultes, 0)
+  const nbEnfants = nuits.reduce((somme, n) => somme + n.nbEnfants, 0)
+  const taxeSejour = calculerTaxeSejour(nbAdultes)
+  const taxeEnfants = calculerTaxeSejourEnfants(nbEnfants)
+  const montantJournees = journees.reduce(
+    (somme, j) => somme + (sejour?.categories ?? []).reduce((s, c) => s + nbDe(j.categories, c.id) * c.prixNuit, 0),
+    0,
+  )
+  const incoherente = nuits.some((n) => n.nbAdultes + n.nbEnfants !== total(n.categories))
 
   const energie = useMemo(() => {
     if (!sejour) return 0
@@ -106,15 +124,29 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
     )
   }
 
+  /** Un changement d'effectif ou d'enfants recalcule les adultes, qui restent modifiables. */
+  const modifierNuit = (date: string, changement: Partial<NuitEffectifs>) => {
+    setNuits((prec) => prec.map((n) => {
+      if (n.date !== date) return n
+      const nuit = { ...n, ...changement }
+      if (changement.nbAdultes === undefined) {
+        nuit.nbAdultes = Math.max(0, total(nuit.categories) - nuit.nbEnfants)
+      }
+      return nuit
+    }))
+  }
+
+  const modifierCategorie = (lignes: EffectifCategorie[], categorieId: string, nb: number) =>
+    lignes.map((l) => (l.categorieId === categorieId ? { ...l, nb } : l))
+
+  const recopierNuitPrecedente = (index: number) =>
+    setNuits((prec) => prec.map((n, i) => (i === index ? { ...prec[index - 1], date: n.date } : n)))
+
   const handleSubmit = async () => {
     setSaving(true)
     setSaveError(null)
     try {
-      const categories = sejour.categories.map((c) => ({
-        categorieId: c.id,
-        nbReelles: getEffectif(c.id, c.nbPrevues),
-      }))
-      await sejourApi.patchPersonnes(sejour.id, { categories, nbAdultes, nbEnfants })
+      await sejourApi.patchPersonnes(sejour.id, { nuits, journees })
       refresh()
       onNavigate('supplements')
     } catch (err) {
@@ -125,7 +157,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
     }
   }
 
-  const catColors = ['var(--forest)', 'var(--teal)', 'var(--blue)', 'var(--warm)']
+  const nuitees = sejour.categories.filter((c) => !estJournee(c.nom))
+  const presences = sejour.categories.filter((c) => estJournee(c.nom))
 
   return (
     <>
@@ -133,129 +166,107 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         <div className={styles.tealBox}>
           <span>ℹ️</span>
           <span>
-            Saisissez le nombre réel par catégorie. Le minimum total est de{' '}
-            <strong>{sejour.minPersonnesTotal} personnes</strong> facturées.
+            Saisissez les personnes présentes <strong>pour chaque nuit</strong>. Le minimum facturé est de{' '}
+            <strong>{sejour.minPersonnesTotal} personnes</strong> par nuit.
           </span>
         </div>
 
         {saveError && <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />}
 
-        {/* Catégories */}
-        <div className={styles.categorieBlock}>
-          {sejour.categories.map((cat, idx) => (
-            <div key={cat.id} className={styles.catEntry}>
-              <div
-                className={styles.catHeader}
-                style={{ background: catColors[idx % catColors.length] }}
-              >
-                <div>
-                  <div className={styles.catHeaderName}>{cat.nom}</div>
-                  <div className={styles.catHeaderPrice}>
-                    {formatEuros(cat.prixNuit)} / personne / nuit
-                  </div>
+        {nuits.map((nuit, index) => (
+          <section key={nuit.date} className={styles.card} aria-label={`Nuit du ${formatJour(nuit.date)}`}>
+            <div className={styles.cardTitle}>Nuit du {formatJour(nuit.date)}</div>
+            {index > 0 && (
+              <button type="button" className="btn-secondary" onClick={() => recopierNuitPrecedente(index)}>
+                Recopier la nuit précédente
+              </button>
+            )}
+            {nuitees.map((cat) => (
+              <div key={cat.id} className={styles.formGroup}>
+                <div className={styles.formLabel}>
+                  {cat.nom} — {formatEuros(cat.prixNuit)} (prévu : {cat.nbPrevues})
                 </div>
-              </div>
-              <div className={styles.catBody}>
-                <div className={styles.catPrevue}>
-                  Prévu par le responsable : <strong>{cat.nbPrevues} personnes</strong>
-                </div>
-                <div className={styles.formLabel}>Présents réels</div>
                 <NumberInput
-                  value={getEffectif(cat.id, cat.nbPrevues)}
-                  onChange={(v) => setEffectifs((prev) => ({ ...prev, [cat.id]: v }))}
-                  min={0}
+                  value={nbDe(nuit.categories, cat.id)}
+                  onChange={(v) => modifierNuit(nuit.date, { categories: modifierCategorie(nuit.categories, cat.id, v) })}
                   max={200}
                   aria-label={`Nombre de ${cat.nom}`}
                 />
               </div>
+            ))}
+            <div className={styles.formGroup}>
+              <div className={styles.formLabel}>Dont adultes (+18 ans)</div>
+              <NumberInput
+                value={nuit.nbAdultes}
+                onChange={(v) => modifierNuit(nuit.date, { nbAdultes: v })}
+                max={200}
+                aria-label="Nombre d'adultes"
+              />
             </div>
-          ))}
-        </div>
+            <div className={styles.formGroup}>
+              <div className={styles.formLabel}>Dont enfants (-18 ans)</div>
+              <NumberInput
+                value={nuit.nbEnfants}
+                onChange={(v) => modifierNuit(nuit.date, { nbEnfants: v })}
+                max={200}
+                aria-label="Nombre d'enfants"
+              />
+            </div>
+            {nuit.nbAdultes + nuit.nbEnfants !== total(nuit.categories) && (
+              <div className={styles.warnBox} role="alert">
+                Adultes + enfants doit être égal à {total(nuit.categories)} personnes.
+              </div>
+            )}
+          </section>
+        ))}
 
-        {/* Taxe de séjour */}
-        <div className={styles.card}>
-          <div className={styles.cardTitle}>Taxe de séjour</div>
-          <div className={styles.formGroup}>
-            <div className={styles.formLabel}>Dont adultes (+18 ans) · toutes catégories</div>
-            <NumberInput
-              value={nbAdultes}
-              onChange={setNbAdultes}
-              min={0}
-              max={200}
-              aria-label="Nombre d'adultes"
-            />
+        {journees.length > 0 && (
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Venus à la journée, sans dormir</div>
+            {journees.map((journee) => presences.map((cat) => (
+              <div key={`${journee.date}-${cat.id}`} className={styles.formGroup}>
+                <div className={styles.formLabel}>{formatJour(journee.date)}</div>
+                <NumberInput
+                  value={nbDe(journee.categories, cat.id)}
+                  onChange={(v) => setJournees((prec) => prec.map((j) =>
+                    j.date === journee.date ? { ...j, categories: modifierCategorie(j.categories, cat.id, v) } : j))}
+                  max={200}
+                  aria-label={`${cat.nom}, ${formatJour(journee.date)}`}
+                />
+              </div>
+            )))}
           </div>
-          <div className={styles.formGroup}>
-            <div className={styles.formLabel}>Dont enfants (-18 ans) · toutes catégories</div>
-            <NumberInput
-              value={nbEnfants}
-              onChange={setNbEnfants}
-              min={0}
-              max={200}
-              aria-label="Nombre d'enfants"
-            />
-          </div>
-        </div>
+        )}
 
-        {/* Calcul automatique */}
         {calcul && (
           <div className={styles.calcCard}>
             <div className={styles.cardTitle}>Calcul automatique</div>
-
-            {sejour.categories.map((cat) => {
-              const eff = getEffectif(cat.id, cat.nbPrevues)
-              const montant = eff * cat.prixNuit * sejour.nbNuits
-              return (
-                <div key={cat.id} className={styles.recapLine}>
-                  <span className={styles.recapLbl}>
-                    {cat.nom} ({eff})
-                  </span>
-                  <span className={styles.recapVal}>
-                    {eff} × {cat.prixNuit} × {sejour.nbNuits} = {formatEuros(montant)}
-                  </span>
-                </div>
-              )
-            })}
-
-            {calcul.forfaitApplique && (
-              <>
-                <div className={`${styles.recapLine} ${styles.recapLineForfait}`}>
-                  <span className={styles.recapLbl}>
-                    Total présents : {calcul.totalReelParNuit} &lt; min {calcul.minPersonnesTotal}
-                  </span>
-                </div>
-                <div className={`${styles.recapLine} ${styles.recapLineForfait}`}>
-                  <span className={styles.recapLbl}>
-                    Forfait min. {calcul.minPersonnesTotal} × {formatEuros(prixReference)} × {sejour.nbNuits} nuits
-                  </span>
-                  <span className={styles.recapVal}>
-                    {formatEuros(calcul.montantTotal - sejour.categories.reduce(
-                      (s, c) => s + getEffectif(c.id, c.nbPrevues) * c.prixNuit * sejour.nbNuits,
-                      0,
-                    ))}
-                  </span>
-                </div>
-              </>
+            {calcul.details.map((d, i) => (
+              <div key={d.nuit} className={`${styles.recapLine} ${d.forfait ? styles.recapLineForfait : ''}`}>
+                <span className={styles.recapLbl}>
+                  Nuit {d.nuit} : {d.totalReel} présents{d.forfait && ` → forfait ${calcul.minPersonnesTotal}`}
+                </span>
+                <span className={styles.recapVal} data-testid={`montant-nuit-${i + 1}`}>{formatEuros(d.montantFacture)}</span>
+              </div>
+            ))}
+            {montantJournees > 0 && (
+              <div className={styles.recapLine}>
+                <span className={styles.recapLbl}>Présences à la journée</span>
+                <span className={styles.recapVal}>{formatEuros(montantJournees)}</span>
+              </div>
             )}
-
             <div className={styles.recapLine}>
-              <span className={styles.recapLbl}>
-                Taxe séjour adultes ({nbAdultes} × {sejour.nbNuits} × 0,88 €)
-              </span>
+              <span className={styles.recapLbl}>Taxe séjour adultes ({nbAdultes} × 0,88 €)</span>
               <span className={styles.recapVal}>{formatEuros(taxeSejour)}</span>
             </div>
             {nbEnfants > 0 && (
               <div className={styles.recapLine}>
-                <span className={styles.recapLbl}>
-                  Taxe séjour enfants ({nbEnfants} × {sejour.nbNuits} nuits)
-                </span>
+                <span className={styles.recapLbl}>Taxe séjour enfants ({nbEnfants})</span>
                 <span className={styles.recapVal}>{formatEuros(taxeEnfants)}</span>
               </div>
             )}
             <div className={styles.recapLine}>
-              <span className={styles.recapLbl}>
-                Forfait énergies ({Math.min(sejour.nbNuits, 2)} × 80 €)
-              </span>
+              <span className={styles.recapLbl}>Forfait énergies ({Math.min(sejour.nbNuits, 2)} × 80 €)</span>
               <span className={styles.recapVal}>{formatEuros(energie)}</span>
             </div>
           </div>
@@ -266,7 +277,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         <button
           className="btn-primary"
           onClick={handleSubmit}
-          disabled={saving}
+          disabled={saving || incoherente}
         >
           {saving ? 'Enregistrement...' : 'Suivant — Suppléments →'}
         </button>

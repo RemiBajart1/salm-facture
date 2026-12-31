@@ -68,9 +68,11 @@ Si total_reel_nuit < sejour.min_personnes_total :
 montant_total = Σ montant_nuit  (sur toutes les nuits)
 ```
 
-**Libellé :**
-- Si le forfait s'applique (totalReel < min_personnes_total) → `"Forfait hébergement – N personnes · M nuits"` (N = min_personnes_total)
-- Si facturation réelle (totalReel >= min_personnes_total) → `"Hébergement – X nuitées"` (X = totalReel × nbNuits)
+**Libellé (une ligne par nuit) :**
+- Forfait (total de la nuit < minimum) → `"Nuit du JJ/MM/AAAA – forfait N personnes (X présentes)"`
+- Réel → `"Nuit du JJ/MM/AAAA – X personnes"`
+
+**Saisie obligatoire :** la facture est refusée tant que le gardien n'a pas saisi les personnes de chaque nuit. Si un séjour saisi voit ses dates ou ses catégories modifiées, les nuits qui ne sont plus cohérentes sont à saisir de nouveau.
 
 **Exemples :**
 
@@ -97,7 +99,9 @@ Exemple (tarif 18 €, minimum 40) : nuit 1 = 35 personnes, nuit 2 = 47.
 
 La taxe porte sur les personnes réellement présentes, pas sur le forfait.
 
-> **Écart avec le code** : un seul effectif par catégorie est enregistré (`sejour_categorie.nb_reelles`), puis multiplié par `nb_nuits` ; la taxe fait de même avec `nb_adultes`. La saisie par nuit reste à développer.
+La facture porte **une ligne d'hébergement par nuit**, et une ligne par jour pour les présences journée (saisies jour par jour, de l'arrivée au départ). `nb_reelles`, `nb_adultes` et `nb_enfants` totalisent les nuitées.
+
+L'estimation du bon de réservation reprend les effectifs prévus pour chaque nuit, et compte les présences journée prévues une seule fois.
 
 ### 4.1 bis Réservation à la journée (0 nuit) *(TODO)*
 
@@ -127,13 +131,13 @@ Par défaut : `min(nb_nuits, 2) × 80 €`. Les nuits suivantes sont incluses.
 
 **Adultes :**
 ```
-nb_adultes × nb_nuits × taxe_adulte_nuit
+Σ adultes de chaque nuit × taxe_adulte_nuit
 ```
-Par défaut : `nb_adultes × nb_nuits × 0,88 €`
+Par défaut : `nuitées adultes × 0,88 €`
 
 **Enfants :**
 ```
-nb_enfants × nb_nuits × taxe_enfant_nuit
+Σ enfants de chaque nuit × taxe_enfant_nuit
 ```
 Par défaut : `taxe_enfant_nuit = 0,00 €` (les enfants sont exonérés de taxe de séjour en France).
 

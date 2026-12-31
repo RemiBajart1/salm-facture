@@ -43,18 +43,22 @@ class FactureService {
             throw new InvalidInputException( "Séjour annulé : seule la facture d'annulation peut être établie." );
         }
 
+        $this->exiger_saisie_complete( $sejour );
+
         [
-            'hebergement'  => $ligne_heberg,
+            'hebergement'  => $lignes_heberg,
             'energie'      => $ligne_energie,
             'taxe'         => $ligne_taxe,
             'taxe_enfants' => $ligne_taxe_enfants,
         ] = $this->calculer_lignes( $sejour, $config );
 
-        $lignes_calculees = [
-            [ 'type' => 'HEBERGEMENT', 'data' => $ligne_heberg ],
-            [ 'type' => 'ENERGIE',     'data' => $ligne_energie ],
-            [ 'type' => 'TAXE',        'data' => $ligne_taxe    ],
-        ];
+        $lignes_calculees = array_merge(
+            array_map( fn( $l ) => [ 'type' => 'HEBERGEMENT', 'data' => $l ], $lignes_heberg ),
+            [
+                [ 'type' => 'ENERGIE', 'data' => $ligne_energie ],
+                [ 'type' => 'TAXE',    'data' => $ligne_taxe    ],
+            ]
+        );
         // N'ajouter la ligne enfants que si > 0 personnes ou tarif > 0
         if ( $ligne_taxe_enfants['prix_total'] > 0 || (int) ( $sejour['nb_enfants'] ?? 0 ) > 0 ) {
             $lignes_calculees[] = [ 'type' => 'TAXE', 'data' => $ligne_taxe_enfants ];
@@ -71,7 +75,7 @@ class FactureService {
         }
 
         return $this->emettre( $sejour, $config, $existing, [
-            'montant_hebergement'  => $ligne_heberg['prix_total'],
+            'montant_hebergement'  => round( array_sum( array_column( $lignes_heberg, 'prix_total' ) ), 2 ),
             'montant_energie'      => $ligne_energie['prix_total'],
             'montant_taxe'         => $ligne_taxe['prix_total'],
             'montant_taxe_enfants' => $ligne_taxe_enfants['prix_total'],
@@ -133,6 +137,19 @@ class FactureService {
             'montant_taxe_enfants' => 0.0,
             'montant_supplements'  => 0.0,
         ], $envoyer_email );
+    }
+
+    /**
+     * Sans saisie pour chaque nuit (jamais faite, ou périmée après un changement de dates ou de
+     * catégories), les nuits manquantes seraient facturées au forfait et sans taxe.
+     */
+    private function exiger_saisie_complete( array $sejour ): void {
+        $saisies = array_column( $sejour['effectifs']['nuits'] ?? [], 'date' );
+        if ( array_diff( array_column( FactureCalculService::nuits( $sejour ), 'date' ), $saisies ) ) {
+            throw new InvalidInputException(
+                'Saisissez les personnes pour chaque nuit du séjour avant de facturer.'
+            );
+        }
     }
 
     /** La facture en cours d'un séjour, refusée si elle est déjà émise ou payée. */
@@ -242,9 +259,11 @@ class FactureService {
         $calculees = $this->calculer_lignes( $sejour, $this->config_repo->get_all() );
         $types     = [ 'hebergement' => 'HEBERGEMENT', 'energie' => 'ENERGIE', 'taxe' => 'TAXE', 'taxe_enfants' => 'TAXE' ];
         $apercu    = [];
-        foreach ( $calculees as $cle => $ligne ) {
-            if ( $cle === 'taxe_enfants' && $ligne['prix_total'] <= 0 ) continue;
-            $apercu[] = [ 'id' => "apercu-$cle", 'sejour_id' => $sejour_id, 'type_ligne' => $types[ $cle ], 'statut' => 'CONFIRME' ] + $ligne;
+        foreach ( $calculees as $cle => $valeur ) {
+            foreach ( $cle === 'hebergement' ? $valeur : [ $valeur ] as $i => $ligne ) {
+                if ( $cle === 'taxe_enfants' && $ligne['prix_total'] <= 0 ) continue;
+                $apercu[] = [ 'id' => "apercu-$cle-$i", 'sejour_id' => $sejour_id, 'type_ligne' => $types[ $cle ], 'statut' => 'CONFIRME' ] + $ligne;
+            }
         }
         $saisies = array_filter(
             $this->ligne_repo->find_by_sejour( $sejour_id ),
@@ -267,11 +286,14 @@ class FactureService {
             $forfait_id = (int) $reference['tarif_personne_id'];
         }
 
-        $ligne_heberg = $this->calcul_service->calculer_hebergement(
-            $categories,
-            (int) $sejour['nb_nuits'],
-            $min_personnes,
-            $forfait_id
+        $lignes_heberg = array_merge(
+            $this->calcul_service->calculer_hebergement(
+                $categories,
+                FactureCalculService::nuits( $sejour ),
+                $min_personnes,
+                $forfait_id
+            ),
+            $this->calcul_service->calculer_presence_journee( $categories, $sejour['effectifs']['journees'] ?? [] )
         );
         $ligne_energie = $this->calcul_service->calculer_energie(
             (int) $sejour['nb_nuits'],
@@ -280,17 +302,15 @@ class FactureService {
         );
         $ligne_taxe = $this->calcul_service->calculer_taxe(
             (int) $sejour['nb_adultes'],
-            (int) $sejour['nb_nuits'],
             (float) ( $config['taxe_adulte_nuit'] ?? 0.88 )
         );
         $ligne_taxe_enfants = $this->calcul_service->calculer_taxe_enfants(
             (int) ( $sejour['nb_enfants'] ?? 0 ),
-            (int) $sejour['nb_nuits'],
             (float) ( $config['taxe_enfant_nuit'] ?? 0.00 )
         );
 
         return [
-            'hebergement'  => $ligne_heberg,
+            'hebergement'  => $lignes_heberg,
             'energie'      => $ligne_energie,
             'taxe'         => $ligne_taxe,
             'taxe_enfants' => $ligne_taxe_enfants,

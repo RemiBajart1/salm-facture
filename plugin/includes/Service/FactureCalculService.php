@@ -13,6 +13,8 @@ use Locagest\Utils\Exceptions\InvalidInputException;
  */
 class FactureCalculService {
 
+    public const PREFIXE_JOURNEE = 'Présence journée';
+
     /**
      * Catégorie de référence du forfait. Si elle n'est pas définie ou absente du séjour,
      * on retient le tarif plein : la catégorie la plus chère du séjour (18 € par défaut).
@@ -30,59 +32,102 @@ class FactureCalculService {
         return $plein_tarif;
     }
 
+    /** Une catégorie « présence journée » ne compte ni en nuitées ni dans le minimum (§4.1 bis). */
+    public static function est_journee( array $categorie ): bool {
+        return str_starts_with( (string) ( $categorie['nom_snapshot'] ?? '' ), self::PREFIXE_JOURNEE );
+    }
+
     /**
-     * Calcule la ligne hébergement selon §4.1.
+     * Les nuits du séjour, avec les effectifs saisis (vides pour une nuit non saisie).
      *
-     * @param array  $categories     Lignes sejour_categorie avec prix_nuit_snapshot et nb_reelles.
-     * @param int    $nb_nuits
-     * @param int    $min_personnes  Forfait minimum (sejour.min_personnes_total ou config_site.min_personnes_defaut).
-     * @param int    $forfait_tarif_personne_id  ID tarif_personne de la catégorie de référence.
-     * @return array{libelle: string, quantite: float, prix_unitaire: float, prix_total: float, forfait_applique: bool}
+     * @return array<int, array{date: string, effectifs: array<int, int>}>
      */
-    public function calculer_hebergement( array $categories, int $nb_nuits, int $min_personnes, int $forfait_tarif_personne_id ): array {
-        $total_reel   = 0;
-        $montant_reel = 0.0;
-        $prix_ref     = 0.0;
+    public static function nuits( array $sejour ): array {
+        $saisies = array_column( $sejour['effectifs']['nuits'] ?? [], null, 'date' );
+        $jour    = new \DateTimeImmutable( $sejour['date_debut'] );
+        $nuits   = [];
+        for ( $i = 0; $i < (int) $sejour['nb_nuits']; $i++ ) {
+            $date    = $jour->modify( "+$i day" )->format( 'Y-m-d' );
+            $nuits[] = [ 'date' => $date, 'effectifs' => self::effectifs( $saisies[ $date ] ?? [] ) ];
+        }
+        return $nuits;
+    }
 
-        foreach ( $categories as $cat ) {
-            $nb    = (int)   $cat['nb_reelles'];
-            $prix  = (float) $cat['prix_nuit_snapshot'];
-            $total_reel   += $nb;
-            $montant_reel += $nb * $prix;
+    /** @return array<int, int> nombre de personnes par id de catégorie du séjour */
+    public static function effectifs( array $saisie ): array {
+        return array_column( $saisie['categories'] ?? [], 'nb', 'id' );
+    }
 
-            if ( (int) $cat['tarif_personne_id'] === $forfait_tarif_personne_id ) {
-                $prix_ref = $prix;
+    /**
+     * Lignes d'hébergement selon §4.1 : une par nuit, le minimum s'appliquant à chacune.
+     *
+     * @param array $categories Lignes sejour_categorie (les présences journée sont ignorées).
+     * @param array $nuits      Résultat de nuits().
+     * @param int   $min_personnes  Forfait minimum par nuit.
+     * @param int   $forfait_tarif_personne_id  ID tarif_personne de la catégorie de référence.
+     * @return array<int, array{libelle: string, quantite: float, prix_unitaire: float, prix_total: float, forfait_applique: bool}>
+     */
+    public function calculer_hebergement( array $categories, array $nuits, int $min_personnes, int $forfait_tarif_personne_id ): array {
+        $categories = array_filter( $categories, fn( $c ) => ! self::est_journee( $c ) );
+        $reference  = self::categorie_reference( $categories, $forfait_tarif_personne_id );
+        $prix_ref   = (float) ( $reference['prix_nuit_snapshot'] ?? 0 );
+
+        $lignes = [];
+        foreach ( $nuits as $nuit ) {
+            $total   = 0;
+            $montant = 0.0;
+            foreach ( $categories as $cat ) {
+                $nb       = (int) ( $nuit['effectifs'][ (int) $cat['id'] ] ?? 0 );
+                $total   += $nb;
+                $montant += $nb * (float) $cat['prix_nuit_snapshot'];
+            }
+
+            $forfait = $total < $min_personnes;
+            if ( $forfait && $prix_ref <= 0.0 ) {
+                throw new InvalidInputException( 'Aucune catégorie de référence : impossible de calculer le forfait hébergement.' );
+            }
+            $montant = round( $forfait ? $min_personnes * $prix_ref : $montant, 2 );
+            $date    = self::date_fr( $nuit['date'] );
+
+            $lignes[] = [
+                'libelle'          => $forfait
+                    ? sprintf( 'Nuit du %s – forfait %d personnes (%d présentes)', $date, $min_personnes, $total )
+                    : sprintf( 'Nuit du %s – %d personnes', $date, $total ),
+                'quantite'         => 1.0,
+                'prix_unitaire'    => $montant,
+                'prix_total'       => $montant,
+                'forfait_applique' => $forfait,
+            ];
+        }
+        return $lignes;
+    }
+
+    /**
+     * Présences journée d'un séjour avec nuitées (§4.1 bis) : une ligne par jour, jamais multipliée par les nuits.
+     *
+     * @param array $journees [ {date, categories: [{id, nb}]} ]
+     */
+    public function calculer_presence_journee( array $categories, array $journees ): array {
+        $lignes = [];
+        foreach ( $journees as $journee ) {
+            $effectifs = self::effectifs( $journee );
+            foreach ( array_filter( $categories, [ self::class, 'est_journee' ] ) as $cat ) {
+                $nb = (int) ( $effectifs[ (int) $cat['id'] ] ?? 0 );
+                if ( $nb === 0 ) continue;
+                $prix     = (float) $cat['prix_nuit_snapshot'];
+                $lignes[] = [
+                    'libelle'       => sprintf( 'Présence journée du %s – %d personne(s)', self::date_fr( $journee['date'] ), $nb ),
+                    'quantite'      => (float) $nb,
+                    'prix_unitaire' => $prix,
+                    'prix_total'    => round( $nb * $prix, 2 ),
+                ];
             }
         }
+        return $lignes;
+    }
 
-        $forfait_applique = $total_reel < $min_personnes;
-
-        if ( $forfait_applique && $prix_ref <= 0.0 ) {
-            throw new InvalidInputException(
-                "Aucune catégorie ne correspond au forfait_tarif_personne_id=$forfait_tarif_personne_id. Impossible de calculer le forfait hébergement."
-            );
-        }
-
-        if ( $forfait_applique ) {
-            $montant_nuit = $min_personnes * $prix_ref;
-            $libelle      = sprintf( 'Forfait hébergement – %d personnes · %d nuits', $min_personnes, $nb_nuits );
-            $quantite     = (float) $nb_nuits;
-            $prix_unit    = (float) $montant_nuit;
-        } else {
-            $montant_nuit = $montant_reel;
-            $nuitees      = $total_reel * $nb_nuits;
-            $libelle      = sprintf( 'Hébergement – %d nuitées', $nuitees );
-            $quantite     = (float) $nb_nuits;
-            $prix_unit    = (float) $montant_reel;
-        }
-
-        return [
-            'libelle'          => $libelle,
-            'quantite'         => $quantite,
-            'prix_unitaire'    => $prix_unit,
-            'prix_total'       => round( $quantite * $prix_unit, 2 ),
-            'forfait_applique' => $forfait_applique,
-        ];
+    private static function date_fr( string $date ): string {
+        return ( new \DateTimeImmutable( $date ) )->format( 'd/m/Y' );
     }
 
     /**
@@ -102,29 +147,24 @@ class FactureCalculService {
 
     /**
      * Calcule la ligne taxe de séjour adultes selon §4.3.
-     * nb_adultes × nb_nuits × taxe_adulte_nuit
+     * nuitées adultes (somme de toutes les nuits) × taxe_adulte_nuit
      */
-    public function calculer_taxe( int $nb_adultes, int $nb_nuits, float $taxe_adulte_nuit ): array {
-        $total = round( $nb_adultes * $nb_nuits * $taxe_adulte_nuit, 2 );
+    public function calculer_taxe( int $nuitees_adultes, float $taxe_adulte_nuit ): array {
         return [
-            'libelle'       => sprintf( 'Taxe de séjour – %d adulte(s) × %d nuit(s) × %.2f €', $nb_adultes, $nb_nuits, $taxe_adulte_nuit ),
-            'quantite'      => (float) ( $nb_adultes * $nb_nuits ),
+            'libelle'       => sprintf( 'Taxe de séjour – %d nuitée(s) adulte × %.2f €', $nuitees_adultes, $taxe_adulte_nuit ),
+            'quantite'      => (float) $nuitees_adultes,
             'prix_unitaire' => $taxe_adulte_nuit,
-            'prix_total'    => $total,
+            'prix_total'    => round( $nuitees_adultes * $taxe_adulte_nuit, 2 ),
         ];
     }
 
-    /**
-     * Calcule la ligne taxe de séjour enfants (§4.3 extension).
-     * nb_enfants × nb_nuits × taxe_enfant_nuit (0 par défaut = exonéré)
-     */
-    public function calculer_taxe_enfants( int $nb_enfants, int $nb_nuits, float $taxe_enfant_nuit ): array {
-        $total = round( $nb_enfants * $nb_nuits * $taxe_enfant_nuit, 2 );
+    /** Taxe de séjour enfants (§4.3 extension), exonérés par défaut. */
+    public function calculer_taxe_enfants( int $nuitees_enfants, float $taxe_enfant_nuit ): array {
         return [
-            'libelle'       => sprintf( 'Taxe de séjour enfants – %d enfant(s) × %d nuit(s) × %.2f €', $nb_enfants, $nb_nuits, $taxe_enfant_nuit ),
-            'quantite'      => (float) ( $nb_enfants * $nb_nuits ),
+            'libelle'       => sprintf( 'Taxe de séjour enfants – %d nuitée(s) × %.2f €', $nuitees_enfants, $taxe_enfant_nuit ),
+            'quantite'      => (float) $nuitees_enfants,
             'prix_unitaire' => $taxe_enfant_nuit,
-            'prix_total'    => $total,
+            'prix_total'    => round( $nuitees_enfants * $taxe_enfant_nuit, 2 ),
         ];
     }
 

@@ -48,9 +48,9 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
 
     private function sejour( array $extra = [] ): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $extra + [
-            'id' => 1, 'statut' => 'NON_CONFIRME', 'nb_nuits' => 2,
+            'id' => 1, 'statut' => 'NON_CONFIRME', 'date_debut' => '2027-01-02', 'nb_nuits' => 2,
             'min_personnes_total' => 40, 'tarif_forfait_categorie_id' => 1,
-            'categories' => [ [ 'tarif_personne_id' => 1, 'prix_nuit_snapshot' => '18.00', 'nb_previsionnel' => 25 ] ],
+            'categories' => [ [ 'id' => 10, 'tarif_personne_id' => 1, 'prix_nuit_snapshot' => '18.00', 'nb_previsionnel' => 25 ] ],
         ] );
     }
 
@@ -142,8 +142,8 @@ class BonReservationServiceTest extends LocagestUnitTestCase {
 
     public function test_la_presence_journee_ne_paie_pas_la_taxe(): void {
         $this->sejour( [ 'categories' => [
-            [ 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => '18.00', 'nb_previsionnel' => 20 ],
-            [ 'tarif_personne_id' => 4, 'nom_snapshot' => 'Présence journée sans nuitée (par jour)', 'prix_nuit_snapshot' => '8.00', 'nb_previsionnel' => 5 ],
+            [ 'id' => 10, 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur', 'prix_nuit_snapshot' => '18.00', 'nb_previsionnel' => 20 ],
+            [ 'id' => 11, 'tarif_personne_id' => 4, 'nom_snapshot' => 'Présence journée sans nuitée (par jour)', 'prix_nuit_snapshot' => '8.00', 'nb_previsionnel' => 5 ],
         ] ] );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( [ 'taxe_adulte_nuit' => '0.88' ] );
         $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );

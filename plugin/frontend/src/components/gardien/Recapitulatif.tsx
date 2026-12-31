@@ -1,3 +1,4 @@
+import { ApiError } from '../../services/api'
 import { useState, useEffect } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -12,6 +13,16 @@ interface RecapitulatifProps {
   onNavigate: (step: GardienStep) => void
   onFactureGenerated?: (facture: Facture) => void
   sejourId?: string
+}
+
+/** Motif d'un refus métier (400), renvoyé par l'API en JSON `{ message }`. */
+function messageRefus(err: unknown): string | null {
+  if (!(err instanceof ApiError) || err.status !== 400) return null
+  try {
+    return (JSON.parse(err.message) as { message?: string }).message ?? null
+  } catch {
+    return null
+  }
 }
 
 /** G4 — Récapitulatif de la facture avant envoi */
@@ -66,7 +77,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       onNavigate('succes')
     } catch (err) {
       console.error('Erreur génération facture:', err)
-      setSendError('Une erreur est survenue lors de l\'envoi de la facture.')
+      setSendError(messageRefus(err) ?? 'Une erreur est survenue lors de l\'envoi de la facture.')
     } finally {
       setSending(false)
     }
