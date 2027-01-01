@@ -80,9 +80,10 @@ class SejourServiceSupplementsTest extends LocagestUnitTestCase {
             'min_personnes_total' => 40,
             'categories'          => [ [ 'tarif_personne_id' => 1 ] ],
             'supplements'         => [
-                [ 'config_item_id' => 5, 'quantite' => 12 ],
+                [ 'config_item_id' => 5, 'quantite' => 3 ],
                 [ 'config_item_id' => 6, 'quantite' => 4 ],
-                [ 'config_item_id' => 5, 'quantite' => 0 ],
+                // Cité deux fois : une seule ligne, avec la dernière quantité
+                [ 'config_item_id' => 5, 'quantite' => 12 ],
             ],
         ] );
 

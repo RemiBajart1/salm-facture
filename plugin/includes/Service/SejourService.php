@@ -268,7 +268,8 @@ class SejourService {
             }
         }
 
-        foreach ( (array) ( $data['supplements'] ?? [] ) as $supplement ) {
+        // Un article cité deux fois ne donne qu'une ligne : la dernière quantité l'emporte.
+        foreach ( array_column( (array) ( $data['supplements'] ?? [] ), null, 'config_item_id' ) as $supplement ) {
             $item     = $this->item_repo->find_by_id( (int) ( $supplement['config_item_id'] ?? 0 ) );
             $quantite = (int) ( $supplement['quantite'] ?? 0 );
             if ( ! $item || ! $item['actif'] || $item['obligatoire'] || $quantite < 1 ) continue;
