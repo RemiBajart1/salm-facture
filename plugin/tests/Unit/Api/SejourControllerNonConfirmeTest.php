@@ -82,6 +82,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
             $sejour_repo = Mockery::mock( SejourRepository::class );
             $sejour_repo->shouldReceive( 'find_paginated' )->once()
                 ->with( null, 0, 20, false, 'DESC', $attendue, null )->andReturn( [ 'items' => [] ] );
+            $sejour_repo->shouldReceive( 'find_ids_marquables' )->andReturn( [] );
             $sejour_service = Mockery::mock( SejourService::class );
             $sejour_service->shouldReceive( 'enrich_list_with_categories' )->andReturnArg( 0 );
             $controller = new SejourController(

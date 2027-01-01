@@ -115,6 +115,7 @@ function mapSejour(s: any): Sejour {
     objetSejour:           s.objet_sejour ?? null,
     nomGroupe:             s.nom_groupe ?? null,
     adresseLocataire:      s.locataire_adresse_snapshot ?? null,
+    marquable:             Boolean(s.marquable),
     categories:            (s.categories ?? []).map(mapSejourCategorie),
   }
 }
@@ -410,6 +411,10 @@ export const sejourApi = {
 
   update: async (id: string, data: UpdateSejourRequest) =>
     mapSejour(await request<unknown>('PUT', `/sejours/${id}`, toWPUpdateSejour(data))),
+
+  marquerEnCours: (id: string) => request<void>('POST', `/sejours/${id}/en-cours`),
+
+  terminerEnCours: (id: string) => request<void>('DELETE', `/sejours/${id}/en-cours`),
 
   patchPersonnes: (id: string, data: PatchPersonnesRequest) =>
     request<void>('PATCH', `/sejours/${id}/personnes`, toWPPatchPersonnes(data)),

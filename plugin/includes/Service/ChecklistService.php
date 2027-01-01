@@ -44,7 +44,7 @@ class ChecklistService {
     public function saisir( int $sejour_id, int $item_id, string $valeur, int $user_id ): void {
         $sejour = $this->sejour_service->find_or_fail( $sejour_id );
         if ( ! $this->est_en_cours( $sejour ) ) {
-            throw new ConflictException( 'La checklist ne peut être remplie que pendant le séjour.' );
+            throw new ConflictException( 'La checklist ne peut être remplie que pendant le séjour, ou s\'il est marqué en cours.' );
         }
         $item  = $this->find_item_or_fail( $item_id );
         $liste = $this->find_liste_or_fail( (int) $item['checklist_id'] );
@@ -151,7 +151,8 @@ class ChecklistService {
 
     private function est_en_cours( array $sejour ): bool {
         $today = current_time( 'Y-m-d' );
-        return ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ) && $sejour['date_debut'] <= $today && $sejour['date_fin'] >= $today;
+        if ( in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ) ) return false;
+        return $sejour['statut'] === 'EN_COURS' || ( $sejour['date_debut'] <= $today && $sejour['date_fin'] >= $today );
     }
 
     private function confirmer_suppression( int $nb_saisies, bool $force ): void {

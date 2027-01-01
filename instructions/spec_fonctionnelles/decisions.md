@@ -101,6 +101,14 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Les réservations non confirmées comptent-elles ? | Non, confirmées seulement. |
 | Comment estimer et rattacher à une année ? | Comme le bon de réservation ; année de la date d'arrivée. |
 
+## Séjour « En cours » et checklist
+
+| Question | Réponse |
+|---|---|
+| Quels séjours le gardien peut-il marquer « En cours » ? | Le dernier passé et le prochain (et celui des dates du jour). |
+| Quand la checklist est-elle saisissable ? | Pendant les dates du séjour, ou s'il est marqué « En cours ». |
+| Comment cesse-t-il d'être « En cours » ? | Le gardien le termine ; un seul séjour à la fois. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

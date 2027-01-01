@@ -27,9 +27,9 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service        = new ChecklistService( $this->repo, $this->sejour_service );
     }
 
-    private function sejour( string $debut = '2025-07-11', string $fin = '2025-07-13' ): void {
+    private function sejour( string $debut = '2025-07-11', string $fin = '2025-07-13', string $statut = 'PLANIFIE' ): void {
         $this->sejour_service->shouldReceive( 'find_or_fail' )
-            ->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE', 'date_debut' => $debut, 'date_fin' => $fin ] );
+            ->andReturn( [ 'id' => 1, 'statut' => $statut, 'date_debut' => $debut, 'date_fin' => $fin ] );
     }
 
     private function item( string $type ): void {
@@ -73,6 +73,14 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->repo->shouldNotReceive( 'save_saisie' );
 
         $this->expectException( ConflictException::class );
+        $this->service->saisir( 1, 5, '1', 7 );
+    }
+
+    public function test_saisir_accepte_un_sejour_passe_marque_en_cours(): void {
+        $this->sejour( '2025-07-01', '2025-07-03', 'EN_COURS' );
+        $this->item( 'CASE' );
+        $this->repo->shouldReceive( 'save_saisie' )->once()->with( 1, 5, '1', 7 );
+
         $this->service->saisir( 1, 5, '1', 7 );
     }
 

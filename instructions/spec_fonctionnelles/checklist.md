@@ -23,7 +23,14 @@ L'administrateur peut :
 
 ## Saisie par le gardien
 
-Le gardien coche/remplit les items pour le séjour en cours.
+Le gardien coche/remplit les items pour le séjour en cours : celui dont les dates incluent le jour, ou celui qu'il a marqué « En cours ».
+
+### Marquer un séjour « En cours »
+
+- Séjours marquables : le **dernier séjour passé**, le **prochain séjour à venir** et celui des dates du jour ; jamais un séjour annulé ou non confirmé.
+- **Un seul à la fois** : en marquer un retire le statut des autres.
+- Le gardien peut le terminer : il redevient `PLANIFIE` s'il n'a pas commencé, sinon `TERMINE`.
+- Le statut `EN_COURS` permet aussi au gardien d'invalider la facture du séjour (voir [sejours.md](sejours.md)).
 
 ## Données par défaut
 Ces items sont à préconfigurer lors de la création de la feature (mock + db initiale) :
@@ -64,7 +71,7 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 ## Décisions d'implémentation
 
 - Trois types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`).
-- Saisie réservée au rôle gardien, uniquement entre la date d'arrivée et la date de départ (séjour non annulé). En dehors : lecture seule.
+- Saisie réservée au rôle gardien, entre la date d'arrivée et la date de départ, ou tant que le séjour est `EN_COURS` (séjour confirmé et non annulé). Sinon : lecture seule.
 - Une liste créée après la date de fin d'un séjour ne lui est pas associée. Les items ajoutés à une liste existante sont visibles partout.
 - Supprimer une liste ou un item qui contient des saisies demande une confirmation, puis efface les saisies.
 - Le type d'un item ne peut plus changer dès qu'il contient des saisies.

@@ -82,6 +82,8 @@ export interface Sejour {
   notesInternes?: string | null
   objetSejour?: string | null
   nomGroupe?: string | null
+  /** Le gardien peut le marquer « En cours » (fourni par la liste) */
+  marquable?: boolean
   categories: SejourCategorie[]
 }
 

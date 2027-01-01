@@ -72,6 +72,34 @@ class SejourRepository {
     }
 
     /**
+     * Séjours que le gardien peut marquer « En cours » : celui des dates du jour,
+     * le dernier terminé et le prochain à venir.
+     *
+     * @return int[]
+     */
+    public function find_ids_marquables(): array {
+        global $wpdb;
+        $today   = current_time( 'Y-m-d' );
+        $chercher = fn( string $condition, string $ordre, string ...$params ) => $wpdb->get_col(
+            $wpdb->prepare(
+                "SELECT id FROM {$this->table} WHERE statut NOT IN ('ANNULE', 'NON_CONFIRME') AND $condition $ordre",
+                ...$params
+            )
+        );
+        return array_map( 'intval', array_merge(
+            $chercher( 'date_debut <= %s AND date_fin >= %s', '', $today, $today ),
+            $chercher( 'date_fin < %s', 'ORDER BY date_fin DESC, id DESC LIMIT 1', $today ),
+            $chercher( 'date_debut > %s', 'ORDER BY date_debut ASC, id ASC LIMIT 1', $today )
+        ) );
+    }
+
+    /** @return array Séjours au statut EN_COURS (id, date_debut). */
+    public function find_en_cours(): array {
+        global $wpdb;
+        return $wpdb->get_results( "SELECT id, date_debut FROM {$this->table} WHERE statut = 'EN_COURS'", ARRAY_A ) ?: [];
+    }
+
+    /**
      * Liste paginée avec filtre optionnel sur le statut.
      * @param bool $actifs_only Si true, exclut les séjours dont date_fin < aujourd'hui
      * @param string $order 'ASC' ou 'DESC' pour le tri par date_debut

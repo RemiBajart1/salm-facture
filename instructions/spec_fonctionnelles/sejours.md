@@ -24,7 +24,7 @@ Sur **tous** les séjours (indépendants des filtres), par année de la date d'a
 | Total | Règle |
 |---|---|
 | Séjours N | séjours confirmés |
-| Planifiés N, N+1, N+2 | statut `PLANIFIE` ; N+2 affiché seulement s'il y en a |
+| Planifiés N, N+1, N+2 | statut `PLANIFIE`, ou `EN_COURS` pas encore commencé ; N+2 affiché seulement s'il y en a |
 | CA N-1 facturé | factures `EMISE` ou `PAYEE`, frais d'annulation compris |
 | CA N facturé / prévisionnel | facturé ; reste à facturer des séjours confirmés |
 | CA N+1 prévisionnel | reste à facturer, plus ce qui serait déjà facturé |

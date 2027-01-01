@@ -243,6 +243,17 @@ export const handlers = [
     return HttpResponse.json(sejour)
   }),
 
+  http.post(`${BASE}/sejours/:id/en-cours`, ({ params }) => {
+    const sejour = mockSejours.find((s) => String(s.id) === params.id)
+    if (sejour) sejour.statut = 'EN_COURS'
+    return HttpResponse.json(sejour)
+  }),
+  http.delete(`${BASE}/sejours/:id/en-cours`, ({ params }) => {
+    const sejour = mockSejours.find((s) => String(s.id) === params.id)
+    if (sejour) sejour.statut = 'TERMINE'
+    return HttpResponse.json(sejour)
+  }),
+
   // Checklists
   http.get(`${BASE}/sejours/:id/checklists`, ({ params }) => HttpResponse.json({
     modifiable: params.id === '1',
@@ -289,8 +300,16 @@ export const handlers = [
       ? a.date_debut.localeCompare(b.date_debut)
       : b.date_debut.localeCompare(a.date_debut))
 
+    const marquable = (garder: (x: (typeof mockSejours)[number]) => boolean, sens: 1 | -1) =>
+      mockSejours
+        .filter((x) => garder(x) && x.statut !== 'ANNULE' && x.statut !== 'NON_CONFIRME')
+        .sort((a, b) => sens * a.date_debut.localeCompare(b.date_debut))[0]?.id
+
     return HttpResponse.json({
-      items: filtered.slice(page * size, (page + 1) * size),
+      items: filtered.slice(page * size, (page + 1) * size).map((s) => ({
+        ...s,
+        marquable: s.id === marquable((x) => x.date_fin < today, -1) || s.id === marquable((x) => x.date_debut >= today, 1),
+      })),
       total: filtered.length,
       page,
       size,

@@ -72,8 +72,8 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Méthode | Route | Rôle | Description |
 |---|---|---|---|
-| GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` indique si le séjour est en cours |
-| PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` hors séjour en cours |
+| GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` indique si la saisie est ouverte (dates du séjour ou statut `EN_COURS`) |
+| PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` hors des dates si le séjour n'est pas `EN_COURS` |
 | GET / POST | `/admin/checklists` | administrateur | Lister / créer une liste `{nom}` |
 | PUT / DELETE | `/admin/checklists/{id}` | administrateur | Renommer / supprimer (`409` si saisies, sauf `?force=1`) |
 | POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE` ou `TEXTE` |
@@ -84,6 +84,8 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Méthode | Route | Rôle | Description |
 |---|---|---|---|
+| POST | `/sejours/{id}/en-cours` | gardien, resp. location, trésorier | Marque le séjour `EN_COURS` (dates du jour, dernier passé ou prochain), sinon `409` |
+| DELETE | `/sejours/{id}/en-cours` | gardien, resp. location, trésorier | `EN_COURS` → `PLANIFIE` (à venir) ou `TERMINE`, sinon `409` |
 | POST | `/sejours/{id}/confirmer` | resp. location | `NON_CONFIRME` → `PLANIFIE`, sinon `409` |
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé ; *(TODO)* `409` si des coordonnées déclarées attendent le choix « Mettre à jour / Garder la fiche ») |

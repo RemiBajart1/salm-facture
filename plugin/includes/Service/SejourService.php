@@ -318,6 +318,40 @@ class SejourService {
         return $this->get_detail( $sejour_id );
     }
 
+    /**
+     * Marque un séjour « En cours » pour permettre la saisie de sa checklist.
+     * Un seul à la fois : les autres séjours en cours sont retirés.
+     */
+    public function marquer_en_cours( int $sejour_id ): array {
+        $this->find_or_fail( $sejour_id );
+        if ( ! in_array( $sejour_id, $this->sejour_repo->find_ids_marquables(), true ) ) {
+            throw new ConflictException( 'Seuls le dernier séjour passé et le prochain séjour peuvent être marqués en cours.' );
+        }
+        $ecritures = function () use ( $sejour_id ) {
+            foreach ( $this->sejour_repo->find_en_cours() as $autre ) {
+                if ( (int) $autre['id'] !== $sejour_id ) $this->retirer_statut_en_cours( $autre );
+            }
+            $this->sejour_repo->update( $sejour_id, [ 'statut' => 'EN_COURS' ] );
+        };
+        $this->transaction ? $this->transaction->executer( $ecritures ) : $ecritures();
+        return $this->get_detail( $sejour_id );
+    }
+
+    public function terminer_en_cours( int $sejour_id ): array {
+        $sejour = $this->find_or_fail( $sejour_id );
+        if ( $sejour['statut'] !== 'EN_COURS' ) {
+            throw new ConflictException( 'Ce séjour n\'est pas en cours.' );
+        }
+        $this->retirer_statut_en_cours( $sejour );
+        return $this->get_detail( $sejour_id );
+    }
+
+    /** Un séjour pas encore commencé redevient planifié, les autres sont terminés. */
+    private function retirer_statut_en_cours( array $sejour ): void {
+        $statut = $sejour['date_debut'] > current_time( 'Y-m-d' ) ? 'PLANIFIE' : 'TERMINE';
+        $this->sejour_repo->update( (int) $sejour['id'], [ 'statut' => $statut ] );
+    }
+
     public function definir_acompte( int $sejour_id, float $montant ): void {
         $this->check_facture_not_locked( $sejour_id );
         $this->sejour_repo->update( $sejour_id, [ 'montant_acompte' => $montant ] );

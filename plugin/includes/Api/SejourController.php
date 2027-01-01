@@ -40,6 +40,19 @@ class SejourController {
             'permission_callback' => $any,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/en-cours', [
+            [
+                'methods'             => 'POST',
+                'callback'            => [ $this, 'marquer_en_cours' ],
+                'permission_callback' => $gardien_resp,
+            ],
+            [
+                'methods'             => 'DELETE',
+                'callback'            => [ $this, 'terminer_en_cours' ],
+                'permission_callback' => $gardien_resp,
+            ],
+        ] );
+
         register_rest_route( self::NS, '/sejours/minimums', [
             'methods'             => 'GET',
             'callback'            => [ $this, 'get_minimums' ],
@@ -188,7 +201,11 @@ class SejourController {
             $date       = $restreint ? null : ( (string) $request->get_param( 'date' ) ?: null );
             $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order, $recherche, $date );
             $result = $this->sejour_service->enrich_list_with_categories( $result );
-            $result['items'] = array_map( fn( $sejour ) => $this->visible( $request, $sejour ), $result['items'] );
+            $marquables = $this->sejour_repo->find_ids_marquables();
+            $result['items'] = array_map(
+                fn( $sejour ) => $this->visible( $request, $sejour ) + [ 'marquable' => in_array( (int) $sejour['id'], $marquables, true ) ],
+                $result['items']
+            );
             return $result;
         } );
     }
@@ -267,6 +284,24 @@ class SejourController {
             );
             AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;
+        } );
+    }
+
+    public function marquer_en_cours( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id     = (int) $request->get_param( 'id' );
+            $sejour = $this->sejour_service->marquer_en_cours( $id );
+            AuditLog::log( $request, 'sejour.en_cours', [ 'sejour_id' => $id ] );
+            return $this->visible( $request, $sejour );
+        } );
+    }
+
+    public function terminer_en_cours( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id     = (int) $request->get_param( 'id' );
+            $sejour = $this->sejour_service->terminer_en_cours( $id );
+            AuditLog::log( $request, 'sejour.terminer', [ 'sejour_id' => $id ] );
+            return $this->visible( $request, $sejour );
         } );
     }
 

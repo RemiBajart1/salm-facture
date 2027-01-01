@@ -5,6 +5,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
+import { sejourApi } from '../../services/api'
 import { BonGardien } from './BonGardien'
 
 interface AccueilGardienProps {
@@ -15,10 +16,11 @@ interface AccueilGardienProps {
 export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
 
-  const { sejours, loading, error } = useSejourList({
-    actifOnly: !showAll,
-    sort: 'asc',
-  })
+  const [erreurAction, setErreurAction] = useState<string | null>(null)
+  const [envoi, setEnvoi] = useState(false)
+
+  // Les plus récents d'abord côté serveur, pour que la limite de la liste ne coupe pas le dernier séjour passé.
+  const { sejours: recents, loading, error, refresh } = useSejourList({ sort: 'desc' })
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
   if (error) return <ErrorBanner message={error} />
@@ -27,7 +29,26 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
 
   const isPast = (s: Sejour) => s.dateDepart < today
   const isCurrent = (s: Sejour) => s.dateArrivee <= today && s.dateDepart >= today
-  const highlightedId = sejours.find((s) => isCurrent(s))?.id ?? sejours.find((s) => !isPast(s))?.id
+  // Le dernier séjour passé reste visible : le gardien peut encore le marquer en cours.
+  const sejours = [...recents]
+    .reverse()
+    .filter((s) => showAll || !isPast(s) || s.marquable || s.statut === 'EN_COURS')
+  const highlightedId = (
+    sejours.find((s) => s.statut === 'EN_COURS') ?? sejours.find(isCurrent) ?? sejours.find((s) => !isPast(s))
+  )?.id
+
+  const changerEnCours = async (sejour: Sejour) => {
+    setEnvoi(true)
+    setErreurAction(null)
+    try {
+      await (sejour.statut === 'EN_COURS' ? sejourApi.terminerEnCours(sejour.id) : sejourApi.marquerEnCours(sejour.id))
+      refresh()
+    } catch {
+      setErreurAction('Le changement n\'a pas été enregistré, veuillez réessayer.')
+    } finally {
+      setEnvoi(false)
+    }
+  }
 
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -59,6 +80,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
           Tous
         </button>
       </div>
+
+      {erreurAction && <ErrorBanner message={erreurAction} />}
 
       {sejours.length === 0 && (
         <div className={styles.emptyState}>
@@ -105,6 +128,11 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
             </button>
             {!nonConfirme && (
               <>
+                {(sejour.statut === 'EN_COURS' || sejour.marquable) && (
+                  <button type="button" className={styles.libreBtn} disabled={envoi} onClick={() => changerEnCours(sejour)}>
+                    {sejour.statut === 'EN_COURS' ? '⏹️ Terminer le séjour' : '▶️ Marquer en cours'}
+                  </button>
+                )}
                 <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
                   ☑️ Checklist
                 </button>
