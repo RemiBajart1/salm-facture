@@ -141,7 +141,7 @@ describe('SejoursFactures', () => {
   it('signale des dates déjà prises sans bloquer la modification', async () => {
     server.use(
       http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({})]))),
-      http.get(`${BASE}/sejours/1`, () => HttpResponse.json(sejour({ objet_sejour: 'Fête' }))),
+      http.get(`${BASE}/sejours/1`, () => HttpResponse.json(sejour({ objet_sejour: 'Fête', locataire_email_snapshot: 'jean@test.fr' }))),
       http.get(`${BASE}/sejours/1/paiements`, () => HttpResponse.json([])),
       http.get(`${BASE}/sejours/1/facture`, () => new HttpResponse(null, { status: 404 })),
       http.get(`${BASE}/sejours/chevauchements`, ({ request }) => {
