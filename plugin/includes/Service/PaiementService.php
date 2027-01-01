@@ -58,7 +58,13 @@ class PaiementService {
             }
         }
 
-        return $this->paiement_repo->find_by_sejour( $sejour_id );
+        return array_map( $this->sans_chemin( ... ), $this->paiement_repo->find_by_sejour( $sejour_id ) );
+    }
+
+    /** Le chemin interne des photos ne sort pas de l'API. */
+    private function sans_chemin( array $paiement ): array {
+        unset( $paiement['photo_cheque_path'] );
+        return $paiement;
     }
 
     /** Durée pendant laquelle le gardien revoit les photos de chèque après le départ. */
@@ -73,8 +79,7 @@ class PaiementService {
 
         return array_map( function ( array $paiement ) use ( $visibles ): array {
             $nb = $visibles ? count( $this->chemins_photos( $paiement ) ) : 0;
-            unset( $paiement['photo_cheque_path'] );
-            return $paiement + [ 'nb_photos' => $nb ];
+            return $this->sans_chemin( $paiement ) + [ 'nb_photos' => $nb ];
         }, $this->paiement_repo->find_by_sejour( $sejour_id ) );
     }
 

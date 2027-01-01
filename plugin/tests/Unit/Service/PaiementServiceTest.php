@@ -239,4 +239,15 @@ class PaiementServiceTest extends LocagestUnitTestCase {
         $this->expectException( NotFoundException::class );
         $this->service->urls_photos( 1, 99, false );
     }
+
+    public function test_l_enregistrement_ne_renvoie_pas_le_chemin_des_photos(): void {
+        $this->sejour_exist();
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 1 );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => '1', 'photo_cheque_path' => '["x"]' ] ] );
+
+        $paiements = $this->service->enregistrer( 1, [ 'montant' => 10, 'mode' => 'ESPECES', 'date_paiement' => '2027-03-07' ] );
+
+        $this->assertSame( [ [ 'id' => '1' ] ], $paiements );
+    }
 }
