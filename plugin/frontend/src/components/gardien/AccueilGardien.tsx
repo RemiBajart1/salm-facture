@@ -11,9 +11,10 @@ interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
   onSelectChecklist: (sejourId: string) => void
   onSelectCompteRendu: (sejourId: string) => void
+  onOuvrirTravaux: () => void
 }
 
-export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectCompteRendu }: AccueilGardienProps) {
+export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectCompteRendu, onOuvrirTravaux }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
 
   const { sejours, loading, error } = useSejourList({
@@ -64,6 +65,10 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
           Tous
         </label>
       </fieldset>
+
+      <button type="button" className={styles.libreBtn} onClick={onOuvrirTravaux}>
+        🔧 Travaux de la maison
+      </button>
 
       {aRemplir && (
         <button type="button" className={styles.libreBtn} onClick={() => onSelectCompteRendu(aRemplir.id)}>

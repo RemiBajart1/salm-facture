@@ -73,6 +73,17 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Jusqu'à quand un gardien peut-il saisir le compte-rendu ? | De l'arrivée jusqu'au séjour suivant. |
 | Faut-il chiffrer les photos ? | Non. |
 
+## Travaux ([travaux.md](travaux.md))
+
+| Question | Réponse |
+|---|---|
+| Statut d'un signalement sans réponse ? | « Nouveau ». |
+| Comment saisir le lieu ? | Pièce (liste configurable par l'administrateur, catégories et ordre compris, filtrable par texte) et précision dans la pièce. |
+| Qui peut modifier un signalement sans réponse ? | Tous les gardiens. |
+| Que préremplir depuis un compte-rendu ? | La description (le commentaire) et le séjour. |
+| Créer les exemples de la spec en base ? | Non, mock de développement seulement. |
+| Avertissement sur les données personnelles ? | Oui, comme pour les comptes-rendus. |
+
 ## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
 
 | Question | Réponse |

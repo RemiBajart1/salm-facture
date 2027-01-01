@@ -8,6 +8,7 @@ use Locagest\Repository\ChecklistRepository;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
+use Locagest\Utils\Ordre;
 
 class ChecklistService {
 
@@ -107,7 +108,7 @@ class ChecklistService {
 
     /** @param int[] $ids identifiants des listes dans le nouvel ordre */
     public function ordonner_listes( array $ids ): void {
-        $this->check_ordre_complet( $ids, array_column( $this->repo->find_listes(), 'id' ) );
+        Ordre::verifier( $ids, array_column( $this->repo->find_listes(), 'id' ) );
         $this->repo->en_transaction( function () use ( $ids ) {
             foreach ( array_values( $ids ) as $i => $id ) {
                 $this->repo->update_liste( (int) $id, [ 'ordre' => $i + 1 ] );
@@ -121,23 +122,12 @@ class ChecklistService {
         $listes  = array_column( $items, 'checklist_id', 'id' );
         $liste   = $listes[ (int) ( $ids[0] ?? 0 ) ] ?? null;
         $attendu = array_column( array_filter( $items, fn( $i ) => (int) $i['checklist_id'] === (int) $liste ), 'id' );
-        $this->check_ordre_complet( $ids, $attendu );
+        Ordre::verifier( $ids, $attendu );
         $this->repo->en_transaction( function () use ( $ids ) {
             foreach ( array_values( $ids ) as $i => $id ) {
                 $this->repo->update_item( (int) $id, [ 'ordre' => $i + 1 ] );
             }
         } );
-    }
-
-    /** Le nouvel ordre doit contenir exactement les identifiants attendus, une fois chacun. */
-    private function check_ordre_complet( array $ids, array $attendu ): void {
-        $ids     = array_map( 'intval', $ids );
-        $attendu = array_map( 'intval', $attendu );
-        sort( $ids );
-        sort( $attendu );
-        if ( $ids !== $attendu ) {
-            throw new InvalidInputException( "La liste à réordonner n'est plus à jour, rechargez la page." );
-        }
     }
 
     private function assembler( array $listes, array $items ): array {

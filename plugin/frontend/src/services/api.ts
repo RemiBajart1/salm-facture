@@ -23,6 +23,11 @@ import type {
   ChecklistsSejour,
   TypeChecklistItem,
   CompteRenduSejour,
+  PieceCategorie,
+  SaisieTravail,
+  StatutReponse,
+  Travail,
+  TravailDetail,
 } from '../types'
 
 function apiBase(): string {
@@ -76,8 +81,8 @@ export class ApiError extends Error {
 }
 
 /** Motif d'un refus métier (400), renvoyé par l'API en JSON `{ message }`. */
-export function messageRefus(err: unknown): string | null {
-  if (!(err instanceof ApiError) || err.status !== 400) return null
+export function messageRefus(err: unknown, statuts: number[] = [400]): string | null {
+  if (!(err instanceof ApiError) || !statuts.includes(err.status)) return null
   try {
     return (JSON.parse(err.message) as { message?: string }).message ?? null
   } catch {
@@ -648,4 +653,84 @@ export const compteRenduApi = {
 
   supprimerPhoto: (sejourId: string, photoId: string) =>
     request<void>('DELETE', `/sejours/${sejourId}/compte-rendu/photos/${photoId}`),
+}
+
+// ── API Travaux ───────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapTravail(t: any): Travail {
+  return {
+    id:            String(t.id),
+    titre:         t.titre,
+    pieceId:       String(t.piece_id),
+    piece:         t.piece,
+    categorie:     t.categorie,
+    precisionLieu: t.precision_lieu,
+    description:   t.description,
+    urgent:        t.urgent,
+    sejourId:      t.sejour_id === null ? null : String(t.sejour_id),
+    statut:        t.statut,
+    auteur:        t.auteur,
+    date:          t.date,
+  }
+}
+
+const toWPTravail = (s: SaisieTravail) => ({
+  titre:          s.titre,
+  piece_id:       Number(s.pieceId),
+  precision_lieu: s.precisionLieu,
+  description:    s.description,
+  urgent:         s.urgent,
+  sejour_id:      s.sejourId === null ? null : Number(s.sejourId),
+})
+
+export const travailApi = {
+  lister: async () => (await request<unknown[]>('GET', '/travaux')).map(mapTravail),
+
+  get: async (id: string): Promise<TravailDetail> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const t = await request<any>('GET', `/travaux/${id}`)
+    return {
+      ...mapTravail(t),
+      modifiable: t.modifiable,
+      photos:     t.photos.map(mapPhoto),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      reponses:   t.reponses.map((r: any) => ({ ...r, id: String(r.id) })),
+    }
+  },
+
+  creer: async (saisie: SaisieTravail) =>
+    String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id),
+
+  modifier: (id: string, saisie: SaisieTravail) => request<void>('PUT', `/travaux/${id}`, toWPTravail(saisie)),
+
+  ajouterPhotos: (id: string, images: Blob[]) => envoyerPhotos(`/travaux/${id}/photos`, images),
+
+  supprimerPhoto: (id: string, photoId: string) => request<void>('DELETE', `/travaux/${id}/photos/${photoId}`),
+
+  repondre: (id: string, statut: StatutReponse, commentaire: string) =>
+    request<void>('POST', `/travaux/${id}/reponses`, { statut, commentaire }),
+
+  modifierReponse: (id: string, reponseId: string, statut: StatutReponse, commentaire: string) =>
+    request<void>('PUT', `/travaux/${id}/reponses/${reponseId}`, { statut, commentaire }),
+}
+
+export const pieceApi = {
+  lister: async (): Promise<PieceCategorie[]> =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (await request<any[]>('GET', '/pieces')).map((c) => ({
+      id:     String(c.id),
+      nom:    c.nom,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      pieces: c.pieces.map((p: any) => ({ id: String(p.id), nom: p.nom })),
+    })),
+
+  creerCategorie: (nom: string) => request<void>('POST', '/admin/pieces/categories', { nom }),
+  renommerCategorie: (id: string, nom: string) => request<void>('PUT', `/admin/pieces/categories/${id}`, { nom }),
+  retirerCategorie: (id: string) => request<void>('DELETE', `/admin/pieces/categories/${id}`),
+  ordonnerCategories: (ids: string[]) => request<void>('PUT', '/admin/pieces/categories/ordre', { ids: ids.map(Number) }),
+  creerPiece: (categorieId: string, nom: string) => request<void>('POST', `/admin/pieces/categories/${categorieId}/pieces`, { nom }),
+  renommerPiece: (id: string, nom: string) => request<void>('PUT', `/admin/pieces/${id}`, { nom }),
+  retirerPiece: (id: string) => request<void>('DELETE', `/admin/pieces/${id}`),
+  ordonnerPieces: (ids: string[]) => request<void>('PUT', '/admin/pieces/ordre', { ids: ids.map(Number) }),
 }

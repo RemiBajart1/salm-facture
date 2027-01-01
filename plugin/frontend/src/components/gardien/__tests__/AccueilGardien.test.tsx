@@ -16,7 +16,7 @@ describe('AccueilGardien', () => {
       return HttpResponse.json({ items: passes, total: passes.length, page: 0, size: 100 })
     }))
     const choisir = vi.fn()
-    render(<AccueilGardien onSelectSejour={vi.fn()} onSelectChecklist={vi.fn()} onSelectCompteRendu={choisir} />)
+    render(<AccueilGardien onSelectSejour={vi.fn()} onSelectChecklist={vi.fn()} onSelectCompteRendu={choisir} onOuvrirTravaux={vi.fn()} />)
 
     await userEvent.click(await screen.findByRole('button', { name: /Compte-rendu du dernier séjour/ }))
 
