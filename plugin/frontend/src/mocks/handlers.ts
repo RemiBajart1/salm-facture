@@ -134,6 +134,37 @@ const mockFacture = {
 
 const mockCompteRendu: Record<string, string> = {}
 
+const mockPieces = [
+  { id: 1, nom: 'Sous-sol', pieces: [{ id: 1, nom: 'Chaufferie' }] },
+  { id: 2, nom: 'Rez-de-chaussée', pieces: [{ id: 2, nom: 'Cuisine - Plonge' }] },
+  { id: 3, nom: '1er étage', pieces: [{ id: 3, nom: 'Chambre 112' }] },
+  { id: 4, nom: '2e étage', pieces: [{ id: 4, nom: 'Cuisine 2e étage' }, { id: 5, nom: 'Chambre 216' }] },
+]
+
+function nouveauTravail(id: number, s: { titre: string; piece_id: number; precision_lieu: string; description: string; urgent: boolean; sejour_id: number | null }) {
+  const categorie = mockPieces.find((c) => c.pieces.some((p) => p.id === s.piece_id))!
+  return {
+    ...s,
+    id,
+    piece: categorie.pieces.find((p) => p.id === s.piece_id)!.nom,
+    categorie: categorie.nom,
+    statut: 'NOUVEAU',
+    auteur: 'Gardien Test',
+    date: new Date().toISOString(),
+    modifiable: true,
+    photos: [] as { id: number; url: string }[],
+    reponses: [] as { id: number; statut: string; commentaire: string; auteur: string; date: string }[],
+  }
+}
+
+// Exemples de la spec : développement uniquement, la production démarre vide.
+const mockTravaux = [
+  { titre: 'Panne lave-vaisselle', piece_id: 2, description: 'Le lave-vaisselle ne démarre plus.' },
+  { titre: "Lit cassé à l'arrivée du groupe", piece_id: 3, description: 'Remplacé par un matelas au sol.' },
+  { titre: 'Fuite sur robinet', piece_id: 4, description: 'Fuite sur le robinet de la cuisine.' },
+  { titre: 'Alarme incendie déclenchée', piece_id: 3, description: 'Cause inconnue.' },
+].map((t, i) => nouveauTravail(i + 1, { ...t, precision_lieu: '', urgent: i === 2, sejour_id: null }))
+
 const mockChecklists = [
   { id: 1, nom: "Ouverture de la maison", items: [
     { id: 1, libelle: "Ouverture du portail avant", type: 'CASE', valeur: '' },
@@ -261,6 +292,52 @@ export const handlers = [
     mockCompteRendu[String(params.id)] = commentaire
     return HttpResponse.json({ version: 1 })
   }),
+
+  // Travaux
+  http.get(`${BASE}/pieces`, () => HttpResponse.json(mockPieces)),
+  http.get(`${BASE}/travaux`, () => HttpResponse.json(mockTravaux)),
+  http.get(`${BASE}/travaux/:id`, ({ params }) => {
+    const travail = mockTravaux.find((t) => t.id === Number(params.id))
+    return travail ? HttpResponse.json(travail) : new HttpResponse(null, { status: 404 })
+  }),
+  http.post(`${BASE}/travaux`, async ({ request }) => {
+    const saisie = await request.json() as { titre: string; piece_id: number; precision_lieu: string; description: string; urgent: boolean; sejour_id: number | null }
+    const id = mockTravaux.length + 1
+    mockTravaux.unshift(nouveauTravail(id, saisie))
+    return HttpResponse.json({ id })
+  }),
+  http.put(`${BASE}/travaux/:id`, async ({ params, request }) => {
+    const travail = mockTravaux.find((t) => t.id === Number(params.id))
+    if (travail) Object.assign(travail, await request.json())
+    return HttpResponse.json({ ok: true })
+  }),
+  http.post(`${BASE}/travaux/:id/reponses`, async ({ params, request }) => {
+    const { statut, commentaire } = await request.json() as { statut: string; commentaire: string }
+    const travail = mockTravaux.find((t) => t.id === Number(params.id))
+    if (travail) {
+      travail.reponses.push({ id: travail.reponses.length + 1, statut, commentaire, auteur: 'Gardien Test', date: new Date().toISOString() })
+      travail.statut = statut
+      travail.modifiable = false
+    }
+    return HttpResponse.json({ ok: true })
+  }),
+
+  http.put(`${BASE}/travaux/:id/reponses/:reponse`, async ({ params, request }) => {
+    const travail = mockTravaux.find((t) => t.id === Number(params.id))
+    const reponse = travail?.reponses.find((r) => r.id === Number(params.reponse))
+    if (travail && reponse) {
+      Object.assign(reponse, await request.json())
+      travail.statut = travail.reponses[travail.reponses.length - 1]!.statut
+    }
+    return HttpResponse.json({ ok: true })
+  }),
+  http.post(`${BASE}/travaux/:id/photos`, () => HttpResponse.json({ ok: true })),
+  http.delete(`${BASE}/travaux/:id/photos/:photo`, () => HttpResponse.json({ ok: true })),
+
+  // Pièces (administrateur) : les écritures sont acceptées sans modifier le mock
+  http.post(`${BASE}/admin/pieces/*`, () => HttpResponse.json({ ok: true })),
+  http.put(`${BASE}/admin/pieces/*`, () => HttpResponse.json({ ok: true })),
+  http.delete(`${BASE}/admin/pieces/*`, () => HttpResponse.json({ ok: true })),
 
   // Checklists
   http.get(`${BASE}/sejours/:id/checklists`, ({ params }) => HttpResponse.json({

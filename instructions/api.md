@@ -89,6 +89,18 @@ SES_FROM=noreply@ucjgsalm.org
 | POST | `/sejours/{id}/compte-rendu/photos` | gardien | `multipart/form-data`, champ `photo[]` |
 | DELETE | `/sejours/{id}/compte-rendu/photos/{photo}` | gardien | Supprimer une photo |
 
+## Travaux
+
+| Méthode | Route | Rôles | Description |
+|---|---|---|---|
+| GET / POST | `/travaux` | gardien | Lister / signaler `{titre, piece_id, precision_lieu, description, urgent, sejour_id}` |
+| GET / PUT | `/travaux/{id}` | gardien | Fiche avec photos et réponses / modifier (`409` après une réponse) |
+| POST / DELETE | `/travaux/{id}/photos[/{photo}]` | gardien | Photos (`photo[]`) ; `409` après une réponse |
+| POST / PUT | `/travaux/{id}/reponses[/{reponse}]` | gardien | `{statut, commentaire}` avec `statut` = `EN_COURS`, `RESOLU` ou `A_SUIVRE` |
+| GET | `/pieces` | gardien, administrateur | Catégories et pièces actives |
+| POST / PUT / DELETE | `/admin/pieces/categories[/{id}]`, `/admin/pieces/categories/{id}/pieces`, `/admin/pieces/{id}` | administrateur | Configurer `{nom}` ; le retrait conserve les anciens signalements |
+| PUT | `/admin/pieces/categories/ordre`, `/admin/pieces/ordre` | administrateur | `{ids}` dans le nouvel ordre |
+
 ## Réservation
 
 | Méthode | Route | Rôle | Description |

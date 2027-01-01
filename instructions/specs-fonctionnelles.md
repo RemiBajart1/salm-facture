@@ -26,9 +26,10 @@ Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le men
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
 | **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
+| **Pièces de la maison** | ❌ | ❌ | ❌ | ✏️ Configuration (catégories, pièces, ordre) |
 | **Checklist** | 👁️ Séjours passés · ✏️ Saisie séjour en cours | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
 | **Compte-rendu de séjour** | 👁️ Séjours passés · ✏️ Saisie jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
-| **Travaux** *(TODO)* | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
+| **Travaux** | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
 | **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |
 
 > Arbitrages et précisions : [decisions.md](spec_fonctionnelles/decisions.md).
@@ -44,5 +45,5 @@ Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le men
 - [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres, promotion, snapshot
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) — saisie gardien, relevés, consultation
-- [Travaux](spec_fonctionnelles/travaux.md) *(TODO)* — signalement, suivi, résolution
+- [Travaux](spec_fonctionnelles/travaux.md) — signalement, suivi, résolution
 - [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation

@@ -348,3 +348,45 @@ export interface CompteRenduSejour {
   photos: Photo[]
   checklists: Checklist[]
 }
+
+export interface PieceCategorie {
+  id: string
+  nom: string
+  pieces: { id: string; nom: string }[]
+}
+
+export type StatutReponse = 'EN_COURS' | 'RESOLU' | 'A_SUIVRE'
+export type StatutTravail = StatutReponse | 'NOUVEAU'
+
+export interface SaisieTravail {
+  titre: string
+  pieceId: string
+  precisionLieu: string
+  description: string
+  urgent: boolean
+  sejourId: string | null
+}
+
+export interface Travail extends SaisieTravail {
+  id: string
+  piece: string
+  categorie: string
+  statut: StatutTravail
+  auteur: string | null
+  date: string
+}
+
+export interface ReponseTravail {
+  id: string
+  statut: StatutReponse
+  commentaire: string
+  auteur: string | null
+  date: string
+}
+
+export interface TravailDetail extends Travail {
+  /** Faux dès qu'une réponse existe */
+  modifiable: boolean
+  photos: Photo[]
+  reponses: ReponseTravail[]
+}

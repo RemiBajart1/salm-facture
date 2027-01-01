@@ -14,6 +14,16 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Accessibilité** sur mobile et ordinateur : clavier, zoom 200 %, largeur 320 px, contrastes (voir [accessibilite.md](spec_techniques/accessibilite.md))
 - [ ] **Mise à jour d'une installation existante** : les tables sont créées au premier chargement
 
+## Travaux
+- [ ] **Signalement sur téléphone** : saisie complète puis photos depuis la fiche ; filtre des pièces au clavier du téléphone (avec et sans accents)
+- [ ] **Suivi** : réponse, changement de statut, modification d'une réponse ; le signalement n'est plus modifiable après la première réponse
+- [ ] **Filtres** : statut, lieu, urgents ; les résolus sont masqués par défaut
+- [ ] **Depuis un compte-rendu** : « Ajouter un travail à prévoir » reprend le commentaire et le séjour
+- [ ] **Saisie interrompue** : revenir à la liste puis rouvrir le formulaire, le texte est retrouvé
+- [ ] **Pièces par défaut** après mise à jour : catégories, chambres et ordre conformes à la maison
+- [ ] **Configuration des pièces** (administrateur) : ajout, renommage, retrait, ordre ; une pièce retirée reste visible sur les anciens signalements
+- [ ] **Accessibilité** sur mobile et ordinateur : clavier, zoom 200 %, largeur 320 px, contrastes
+
 ## Autres modules
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi

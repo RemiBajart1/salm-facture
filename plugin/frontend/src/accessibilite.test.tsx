@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
@@ -101,6 +102,7 @@ describe('accessibilité des écrans', () => {
     avecDonnees()
     render(<AdministrateurPage />)
     await screen.findAllByRole('textbox', { name: 'Nom de la checklist' })
+    await screen.findByRole('textbox', { name: 'Nouvelle catégorie' })
     expect(await violations()).toEqual([])
   })
 
@@ -142,6 +144,52 @@ describe('accessibilité des écrans', () => {
     await cliquer(/Séjours & factures/)
     await cliquer(/Compte-rendu/)
     await screen.findByRole('heading', { name: 'Photos' })
+    expect(await violations()).toEqual([])
+  })
+
+  it('gardien : travaux, signalement et fiche', async () => {
+    localStorage.clear()
+    avecDonnees()
+    render(<GardienPage />)
+    await cliquer(/Travaux de la maison/)
+    await screen.findByRole('button', { name: /Nouveau signalement/ })
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Nouveau signalement/)
+    await screen.findByRole('option', { name: 'Chaufferie' })
+    // Le bouton activé a disparu : le focus reste dans l'écran
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Tous les travaux/)
+    await userEvent.click((await screen.findByText(/Panne lave-vaisselle/)).closest('button')!)
+    await screen.findByRole('heading', { name: 'Répondre' })
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(await violations()).toEqual([])
+
+    await cliquer(/^Modifier/)
+    await screen.findByRole('option', { name: 'Chaufferie' })
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(await violations()).toEqual([])
+    await cliquer(/Annuler/)
+
+    await userEvent.selectOptions(await screen.findByRole('combobox', { name: 'Statut' }), 'EN_COURS')
+    await cliquer(/Ajouter la réponse/)
+    await cliquer(/Modifier la réponse/)
+    expect(await violations()).toEqual([])
+  })
+
+  it('gardien : travail ajouté depuis un compte-rendu', async () => {
+    localStorage.clear()
+    avecDonnees()
+    server.use(http.get('/wp-json/locagest/v1/sejours/:id/compte-rendu', () => HttpResponse.json({
+      modifiable: true, commentaire: 'Vitre fendue', auteur: null, nb_nuitees: null, version: 1, photos: [], checklists: [],
+    })))
+    render(<GardienPage />)
+    await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
+    await cliquer(/Compte-rendu/)
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Ajouter un travail à prévoir' }))
+    await screen.findByRole('option', { name: 'Chaufferie' })
     expect(await violations()).toEqual([])
   })
 })

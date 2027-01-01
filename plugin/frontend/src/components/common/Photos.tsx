@@ -27,7 +27,7 @@ export function Photos({ photos, modifiable, onAjouter, onSupprimer }: PhotosPro
       setMessage(fait)
     } catch (err) {
       setMessage('')
-      setErreur(err instanceof FormatPhotoError ? err.message : messageRefus(err) ?? "La photo n'a pas pu être traitée, veuillez réessayer.")
+      setErreur(err instanceof FormatPhotoError ? err.message : messageRefus(err, [400, 409]) ?? "La photo n'a pas pu être traitée, veuillez réessayer.")
     } finally {
       setEnvoi(false)
     }

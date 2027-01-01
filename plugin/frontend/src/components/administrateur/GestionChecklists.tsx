@@ -3,19 +3,13 @@ import styles from '../responsable/Desktop.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { ApiError, checklistApi } from '../../services/api'
+import { deplacer } from '../../utils/ordre'
 import type { Checklist, ChecklistItem, TypeChecklistItem } from '../../types'
 
 const TYPES: Record<TypeChecklistItem, string> = {
   CASE:   'Case à cocher',
   NOMBRE: 'Nombre',
   TEXTE:  'Texte libre',
-}
-
-/** Échange l'élément idx avec son voisin et retourne les identifiants dans le nouvel ordre. */
-function deplacer(elements: { id: string }[], idx: number, delta: number): string[] {
-  const ids = elements.map((e) => e.id)
-  ;[ids[idx], ids[idx + delta]] = [ids[idx + delta]!, ids[idx]!]
-  return ids
 }
 
 export function GestionChecklists() {

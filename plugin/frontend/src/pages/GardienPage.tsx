@@ -9,6 +9,7 @@ import { SuccesPage } from '../components/gardien/SuccesPage'
 import { Checklist } from '../components/gardien/Checklist'
 import { Principal } from '../components/common/Principal'
 import { CompteRendu } from '../components/common/CompteRendu'
+import { Travaux } from '../components/travaux/Travaux'
 
 export type GardienStep =
   | 'accueil'
@@ -19,6 +20,7 @@ export type GardienStep =
   | 'succes'
   | 'checklist'
   | 'compte_rendu'
+  | 'travaux'
 
 const STEPS_WITH_STEPPER: GardienStep[] = ['personnes', 'supplements', 'recapitulatif']
 const STEP_ORDER: GardienStep[]         = ['personnes', 'supplements', 'recapitulatif']
@@ -32,6 +34,7 @@ const STEP_TITLES: Record<GardienStep, string> = {
   succes:        'Succès',
   checklist:     'Checklist',
   compte_rendu:  'Compte-rendu',
+  travaux:       'Travaux',
 }
 
 const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
@@ -41,6 +44,7 @@ const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
   encaissement:  'recapitulatif',
   checklist:     'accueil',
   compte_rendu:  'accueil',
+  travaux:       'accueil',
 }
 
 /** Layout mobile-first du gardien avec navigation par étapes */
@@ -118,7 +122,8 @@ export function GardienPage() {
 
       <div className={styles.screenContent}>
         {step === 'accueil' && <h1 ref={titreRef} tabIndex={-1} className="sr-only">Mes séjours</h1>}
-        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} onSelectCompteRendu={handleSelectCompteRendu} />}
+        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} onSelectCompteRendu={handleSelectCompteRendu} onOuvrirTravaux={() => setStep('travaux')} />}
+        {step === 'travaux'       && <Travaux />}
         {step === 'checklist' && selectedSejourId && <Checklist sejourId={selectedSejourId} />}
         {step === 'compte_rendu' && selectedSejourId && <CompteRendu sejourId={selectedSejourId} />}
         {step === 'personnes'     && <SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}

@@ -4,7 +4,8 @@ import { LoadingSpinner } from './LoadingSpinner'
 import { ErrorBanner } from './ErrorBanner'
 import { Photos } from './Photos'
 import { AvertissementDacp } from './AvertissementDacp'
-import { ApiError, compteRenduApi } from '../../services/api'
+import { TravailForm } from '../travaux/TravailForm'
+import { ApiError, compteRenduApi, travailApi } from '../../services/api'
 import type { CompteRenduSejour } from '../../types'
 
 function lireBrouillon(cle: string): { texte: string; version: number | null } | null {
@@ -23,6 +24,7 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
   const [commentaire, setCommentaire] = useState('')
   const [erreur, setErreur] = useState<string | null>(null)
   const [enregistre, setEnregistre] = useState(false)
+  const [travail, setTravail] = useState<'non' | 'saisie' | 'ajoute'>('non')
   /** Dernier commentaire et version connus du serveur. */
   const serveur = useRef<{ texte: string; version: number | null }>({ texte: '', version: null })
   /** Version sur laquelle repose le texte affiché : elle ne bouge pas quand un autre gardien écrit. */
@@ -155,6 +157,31 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
           onSupprimer={async (id) => { await compteRenduApi.supprimerPhoto(sejourId, id); await charger() }}
         />
       </div>
+
+      {modifiable && (
+        <>
+          <label style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 0' }}>
+            <input type="checkbox" style={{ width: 24, height: 24 }} checked={travail === 'saisie'}
+              onChange={(e) => setTravail(e.target.checked ? 'saisie' : 'non')} />
+            <span>Ajouter un travail à prévoir</span>
+          </label>
+          <output>
+            {travail === 'ajoute' && (
+              <span className={styles.infoBox} style={{ display: 'block' }}>
+                <span aria-hidden="true">✓</span> Travail ajouté. Vous pouvez y joindre des photos depuis « Travaux de la maison ».
+              </span>
+            )}
+          </output>
+          {travail === 'saisie' && (
+            <TravailForm
+              brouillon={`cr-${sejourId}`}
+              initial={{ description: commentaire.trim(), sejourId }}
+              onAnnuler={() => setTravail('non')}
+              onEnregistrer={async (saisie) => { await travailApi.creer(saisie); setTravail('ajoute') }}
+            />
+          )}
+        </>
+      )}
 
       <div className={styles.card}>
         <h2 className={styles.cardTitle}>Nombre total de nuitées</h2>

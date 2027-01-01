@@ -1,4 +1,4 @@
-# Module — Travaux *(TODO)*
+# Module — Travaux
 
 A faire après compte-rendus de séjour, pour pouvoir associer les travaux à des comptes-rendus.
 
@@ -44,9 +44,76 @@ La réponse est modifiable par tous les gardiens :
 - Lit chambre 16 cassé à l'arrivée du groupe, remplacé par un matelas au sol
 - Fuite sur robinet cuisine 2e étage
 - Déclenchement alarme incendie chambre 12, cause inconnue
+- Liste des pièces possibles :  
+  - Extérieur  
+    - Parking
+    - Coté lac
+    - Coté route
+    - Coté montagne
+    - Cabane
+    - Amphithéâtre
+    - Escalier secours Lac
+    - Escalier secours Parking
+    - Toiture
+  - Sous sol   
+    - Chaufferie
+    - Cuve à fioul
+    - Chambre froide
+    - Sous-cuisine
+    - Zone Stockage divers
+    - Zone Stockage peinture
+    - Escalier vers cuisine
+    - Escalier vers Entrée
+  - Rez-de-chaussée  
+    - Cuisine - Frigos
+    - Cuisine - Cuisson
+    - Cuisine - Plonge
+    - Réfectoire
+    - Bar du réfectoire
+    - Entrée
+    - Bureau
+    - Chambre (004 à 008)
+    - Toilette séparé
+    - Sanitaires
+    - Douches
+    - Escalier vers 1er
+  - 1er étage
+    - Salle de réunion
+    - Chambre (103 à  107, ,111 112 116 117 118)
+    - Sanitaires
+    - Couloir Lac
+    - Couloir Parking
+    - Lingerie
+    - Laverie
+    - Balcon (préciser)
+    - Escalier vers 2e
+  - 2e étage
+    - Dortoir
+    - Grenier
+    - Chambre (201 à 205, 209 à 212, 216 à 218)      
+    - Couloir Lac
+    - Sanitaires Coté Lac
+    - Toilettes Coté Lac
+    - Salle de bain 
+    - Toilettes Coté Parking
+    - Couloir Parking
+    - Cuisine 2e étage
+La pièce est choisie dans la liste ci-dessus (une entrée par chambre), filtrable par saisie de texte, avec une précision libre facultative.
+L'administrateur configure les catégories et les pièces : ajout, renommage, retrait, ordre.
 
 ## Lien avec les comptes-rendus
 
 Un travail peut être créé directement depuis un compte-rendu de séjour.
 Voir [Compte-rendu de séjour](compte_rendu_sejour.md).
 
+
+## Décisions d'implémentation
+
+- Un signalement sans réponse est au statut « Nouveau » ; ensuite le statut est celui de la dernière réponse.
+- Tous les gardiens peuvent modifier un signalement (photos comprises) tant qu'il n'a pas de réponse. Pas de suppression.
+- Obligatoires : titre, pièce, description et, pour une réponse, le statut.
+- Une pièce ou une catégorie retirée n'est plus proposée mais reste affichée sur les anciens signalements.
+- La liste masque par défaut les travaux résolus ; filtres par statut, lieu et urgence.
+- Depuis un compte-rendu : la description reprend le commentaire et le séjour est lié.
+- Photos : mêmes règles que les comptes-rendus. Avertissement « pas de données personnelles » à la saisie.
+- Les exemples ci-dessus ne sont créés qu'en développement (mock).
