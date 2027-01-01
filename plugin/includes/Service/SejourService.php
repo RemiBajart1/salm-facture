@@ -50,6 +50,11 @@ class SejourService {
      * }
      */
     public function creer( array $data ): array {
+        // Locataire, séjour, catégories et suppléments sont créés ensemble, ou pas du tout.
+        return $this->atomiquement( fn() => $this->appliquer_creation( $data ) );
+    }
+
+    private function appliquer_creation( array $data ): array {
         $this->validate_dates( $data['date_debut'] ?? '', $data['date_fin'] ?? '' );
 
         if ( empty( $data['categories'] ) ) {
@@ -125,9 +130,11 @@ class SejourService {
      */
     public function update_sejour( int $sejour_id, array $data ): array {
         // Fiche, catégories et suppléments sont modifiés ensemble, ou pas du tout.
-        $modification = fn() => $this->appliquer_modification( $sejour_id, $data );
+        return $this->atomiquement( fn() => $this->appliquer_modification( $sejour_id, $data ) );
+    }
 
-        return $this->transaction ? $this->transaction->executer( $modification ) : $modification();
+    private function atomiquement( callable $ecritures ): array {
+        return $this->transaction ? $this->transaction->executer( $ecritures ) : $ecritures();
     }
 
     private function appliquer_modification( int $sejour_id, array $data ): array {

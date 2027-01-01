@@ -91,7 +91,7 @@ Le resp. location a également possibilité de modifier toutes ces données via 
 - **Tant que la réservation n'est pas confirmée**, tout est modifiable (locataire, dates, catégories, effectifs, forfait, « déjà membre », suppléments, paiement, particularités), avec le même formulaire qu'à la création. Les catégories et suppléments conservés gardent le prix figé à la réservation.
 - **Après confirmation**, seules les informations générales (objet, groupe, dates, horaires, minimum, mode de paiement, particularités, notes) sont modifiables depuis la fiche ; les suppléments prévus sont refusés par l'API (`409`).
 - Pendant la modification, les parties « Réservation » (bons) et « Facture » sont masquées.
-- La modification est **atomique** : si une écriture échoue, rien n'est changé.
+- La création et la modification sont **atomiques** : si une écriture échoue, rien n'est créé ni changé.
 Un bon de réservation est édité une fois le séjour saisi.
 
 ## Bon de réservation
