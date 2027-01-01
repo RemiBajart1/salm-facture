@@ -85,6 +85,13 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->saisir( 1, 5, 'trois', 7 );
     }
 
+    public function test_pour_sejour_annule_est_refuse(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->andReturn( [ 'id' => 1, 'statut' => 'ANNULE' ] );
+
+        $this->expectException( \Locagest\Utils\Exceptions\ForbiddenException::class );
+        $this->service->pour_sejour( 1 );
+    }
+
     public function test_pour_sejour_passe_est_en_lecture_seule_et_exclut_les_listes_posterieures(): void {
         $this->sejour( '2025-07-01', '2025-07-03' );
         $this->repo->shouldReceive( 'find_saisies' )->andReturn( [ 5 => '1' ] );

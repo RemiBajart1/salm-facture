@@ -6,6 +6,7 @@ namespace Locagest\Service;
 
 use Locagest\Repository\ChecklistRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -29,6 +30,10 @@ class ChecklistService {
      */
     public function pour_sejour( int $sejour_id ): array {
         $sejour  = $this->sejour_service->find_or_fail( $sejour_id );
+        // Route réservée au gardien, qui n'a pas accès aux séjours annulés.
+        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+            throw new ForbiddenException( 'Ce séjour est annulé.' );
+        }
         $saisies = $this->repo->find_saisies( $sejour_id );
         $items   = array_map(
             fn( $item ) => $item + [ 'valeur' => $saisies[ (int) $item['id'] ] ?? '' ],
