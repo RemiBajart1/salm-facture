@@ -5,7 +5,7 @@ import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { sejourApi } from '../../services/api'
+import { reservationApi, sejourApi } from '../../services/api'
 import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
@@ -19,11 +19,17 @@ import { NouveauSejour } from './NouveauSejour'
 export function SejoursFactures() {
   const { user } = useAuth()
   const isTresorier = user?.role === 'tresorier'
+  // Confirmation et bons de réservation : l'API les réserve au responsable location
+  const isRespLocation = user?.role === 'resp_location'
 
   const [sejours, setSejours]           = useState<Sejour[]>([])
   const [loading, setLoading]           = useState(true)
   const [error, setError]               = useState<string | null>(null)
   const [statutFiltre, setStatutFiltre] = useState('')
+  const [recherche, setRecherche]       = useState('')
+  const [dateFiltre, setDateFiltre]     = useState('')
+  const [version, setVersion]           = useState(0)
+  const [listeError, setListeError]     = useState<string | null>(null)
 
   // Modale de détail
   const [detail, setDetail]             = useState<Sejour | null>(null)
@@ -48,17 +54,63 @@ export function SejoursFactures() {
   const [editSaving, setEditSaving] = useState(false)
   const [correction, setCorrection] = useState(false)
 
+  // Le spinner n'est affiché qu'au premier chargement : la saisie de la recherche garde le focus
   useEffect(() => {
-    setLoading(true)
-    sejourApi
-      .list(statutFiltre || undefined)
-      .then((data) => setSejours(data.content ?? []))
-      .catch((err) => {
-        console.error('Erreur chargement séjours:', err)
-        setError('Impossible de charger les séjours')
-      })
-      .finally(() => setLoading(false))
-  }, [statutFiltre])
+    let perime = false
+    const timer = setTimeout(() => {
+      sejourApi
+        .list(statutFiltre || undefined, 0, 20, { q: recherche.trim(), date: dateFiltre })
+        .then((data) => {
+          if (perime) return
+          setSejours(data.content ?? [])
+          setError(null)
+        })
+        .catch((err) => {
+          console.error('Erreur chargement séjours:', err)
+          if (!perime) setError('Impossible de charger les séjours')
+        })
+        .finally(() => { if (!perime) setLoading(false) })
+    }, recherche ? 300 : 0)
+    return () => {
+      perime = true
+      clearTimeout(timer)
+    }
+  }, [statutFiltre, recherche, dateFiltre, version])
+
+  // Relit la liste : un bon ou une facture a pu être établi depuis la fiche
+  const fermerDetail = () => {
+    setDetail(null)
+    setVersion((v) => v + 1)
+  }
+
+  const confirmer = async (sejour: Sejour) => {
+    const message = `Confirmer la réservation de ${sejour.nomLocataire} du ${formatDate(sejour.dateArrivee)} au ${formatDate(sejour.dateDepart)} ? Les gardiens verront alors ses informations.`
+    if (!window.confirm(message)) return
+    setListeError(null)
+    try {
+      await reservationApi.confirmer(sejour.id)
+      setVersion((v) => v + 1)
+    } catch (err) {
+      console.error('Erreur confirmation réservation:', err)
+      setListeError("La réservation n'a pas pu être confirmée.")
+    }
+  }
+
+  // L'adresse du PDF est demandée au clic : elle expire au bout de quelques minutes
+  const telecharger = async (adresse: () => Promise<string | null | undefined>, nom: string) => {
+    setListeError(null)
+    try {
+      const url = await adresse()
+      if (!url) throw new Error('PDF absent')
+      const lien = document.createElement('a')
+      lien.href = url
+      lien.download = `${nom}.pdf`
+      lien.click()
+    } catch (err) {
+      console.error('Erreur téléchargement PDF:', err)
+      setListeError(`Impossible de télécharger ${nom}.`)
+    }
+  }
 
   const openDetail = async (sejour: Sejour) => {
     setDetail(sejour)
@@ -235,6 +287,32 @@ export function SejoursFactures() {
           </select>
         </div>
 
+        <div className={styles.formGrid}>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="recherche-sejour">Rechercher</label>
+            <input
+              id="recherche-sejour"
+              className={styles.dformInput}
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="N° de bon ou de facture, nom, email, objet..."
+            />
+          </div>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="date-sejour">Présent le</label>
+            <input
+              id="date-sejour"
+              className={styles.dformInput}
+              type="date"
+              value={dateFiltre}
+              onChange={(e) => setDateFiltre(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
+
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
@@ -244,6 +322,8 @@ export function SejoursFactures() {
                 <th>Dates</th>
                 <th>Personnes</th>
                 <th>Statut</th>
+                <th>N° bon</th>
+                <th>N° facture</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -280,7 +360,9 @@ export function SejoursFactures() {
                       {sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
                     </span>
                   </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
+                  <td>{sejour.bonNumero ?? '—'}</td>
+                  <td>{sejour.factureActive ?? '—'}</td>
+                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className={styles.tblEdit}
@@ -288,6 +370,29 @@ export function SejoursFactures() {
                     >
                       📄 Voir
                     </button>
+                    {isRespLocation && sejour.statut === 'NON_CONFIRME' && (
+                      <button type="button" className={styles.tblEdit} onClick={() => confirmer(sejour)}>
+                        ✓ Confirmer la réservation
+                      </button>
+                    )}
+                    {isRespLocation && sejour.bonNumero && (
+                      <button
+                        type="button"
+                        className={styles.tblEdit}
+                        onClick={() => telecharger(async () => (await reservationApi.get(sejour.id)).bons[0]?.pdfUrl, sejour.bonNumero!)}
+                      >
+                        ⬇ Télécharger le BR
+                      </button>
+                    )}
+                    {sejour.factureActive && (
+                      <button
+                        type="button"
+                        className={styles.tblEdit}
+                        onClick={() => telecharger(async () => (await sejourApi.getFacture(sejour.id)).pdfUrl, sejour.factureActive!)}
+                      >
+                        ⬇ Télécharger la facture
+                      </button>
+                    )}
                     {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !!sejour.factureActive)) && (
                       <button
                         type="button"
@@ -300,6 +405,9 @@ export function SejoursFactures() {
                   </td>
                 </tr>
               ))}
+              {sejours.length === 0 && (
+                <tr><td colSpan={8}>Aucun séjour ne correspond.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -307,7 +415,7 @@ export function SejoursFactures() {
 
       {/* Modale de détail */}
       {detail && (
-        <div className={modal.backdrop} onClick={() => setDetail(null)}>
+        <div className={modal.backdrop} onClick={fermerDetail}>
           <div className={modal.panel} onClick={(e) => e.stopPropagation()}>
             <div className={modal.panelHeader}>
               <div>
@@ -332,7 +440,7 @@ export function SejoursFactures() {
                     }}
                   />
                 )}
-                <button type="button" className={modal.closeBtn} onClick={() => setDetail(null)}>✕</button>
+                <button type="button" className={modal.closeBtn} onClick={fermerDetail}>✕</button>
               </div>
             </div>
 

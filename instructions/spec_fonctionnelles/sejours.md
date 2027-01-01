@@ -9,6 +9,12 @@
 | **Resp. location** | Lecture + création/modification des séjours à venir — vue globale, focus sur les séjours à venir.            |
 | **Trésorier** | Dashboard                                                                                                    |
 
+### Écran « Séjours et factures » (resp. location, trésorier)
+
+- Colonnes **N° bon** (dernier bon, seul valide) et **N° facture** (facture `EMISE` ou `PAYEE`).
+- Actions directes : **Confirmer la réservation** (avec validation ; resp. location), **Télécharger le BR** (dernier bon ; resp. location), **Télécharger la facture** (si établie).
+- Recherche : texte partiel sur le n° de bon ou de facture (remplacés et annulés compris), le nom ou l'email du locataire et l'objet du séjour ; filtre « Présent le » (séjours couvrant cette date). Ignorée par l'API pour un gardien.
+
 ### Comportement selon l'état du séjour (pour le gardien)
                                                                                   
 - **Séjour non confirmé** : Seule les dates de résa prévisionnelles sont visibles, pas les données du groupe

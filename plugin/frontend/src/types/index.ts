@@ -72,6 +72,8 @@ export interface Sejour {
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
   factureActive?: string | null
+  /** Numéro du dernier bon de réservation, seul valide */
+  bonNumero?: string | null
   annuleNonConfirme?: boolean
   tarifForfaitCategorieId?: string | null
   modePaiement?: ModePaiement
