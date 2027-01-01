@@ -76,4 +76,22 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
 
         $this->assertSame( 200, $controller->get_lignes( $this->request( 'locagest_resp_location' ) )->get_status() );
     }
+
+    public function test_la_recherche_est_reservee_au_responsable_et_au_tresorier(): void {
+        foreach ( [ 'locagest_gardien' => null, 'locagest_resp_location' => 'dupont' ] as $role => $attendue ) {
+            $sejour_repo = Mockery::mock( SejourRepository::class );
+            $sejour_repo->shouldReceive( 'find_paginated' )->once()
+                ->with( null, 0, 20, false, 'DESC', $attendue, null )->andReturn( [ 'items' => [] ] );
+            $sejour_service = Mockery::mock( SejourService::class );
+            $sejour_service->shouldReceive( 'enrich_list_with_categories' )->andReturnArg( 0 );
+            $controller = new SejourController(
+                $sejour_repo, $sejour_service, Mockery::mock( FactureService::class ), Mockery::mock( PaiementService::class ),
+                Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            );
+            $request = Mockery::mock( \WP_REST_Request::class );
+            $request->shouldReceive( 'get_param' )->andReturnUsing( fn( $cle ) => [ '_jwt_user_roles' => [ $role ], 'q' => 'dupont' ][ $cle ] ?? null );
+
+            $this->assertSame( 200, $controller->list( $request )->get_status() );
+        }
+    }
 }

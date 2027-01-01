@@ -9,6 +9,34 @@
 | **Resp. location** | Lecture + création/modification des séjours à venir — vue globale, focus sur les séjours à venir.            |
 | **Trésorier** | Dashboard                                                                                                    |
 
+### Écran « Séjours et factures » (resp. location, trésorier)
+
+- Colonnes **N° bon** (dernier bon, seul valide) et **N° facture** (facture `EMISE` ou `PAYEE`).
+- **Pagination** : 10, 25 (par défaut) ou 100 séjours par page. **Tri par date** d'arrivée, inversable en cliquant sur la colonne : les prochains d'abord, ou les plus récents quand le passé est affiché.
+- Case **« Masquer les séjours passés »** cochée par défaut (date de départ à partir d'aujourd'hui, séjour en cours compris). Elle s'applique aussi à la recherche.
+- Actions directes : **Confirmer la réservation** (avec validation ; resp. location), **Télécharger le BR** (dernier bon ; resp. location), **Télécharger la facture** (si établie).
+- Recherche : texte partiel sur le n° de bon ou de facture (remplacés et annulés compris), le nom ou l'email du locataire et l'objet du séjour ; filtre « Présent le » (séjours couvrant cette date). Ignorée par l'API pour un gardien.
+
+### Totaux
+
+Sur **tous** les séjours (indépendants des filtres), par année de la date d'arrivée ; « confirmé » = ni `NON_CONFIRME` ni `ANNULE`.
+
+| Total | Règle |
+|---|---|
+| Séjours N | séjours confirmés |
+| Planifiés N, N+1, N+2 | statut `PLANIFIE` ; N+2 affiché seulement s'il y en a |
+| CA N-1 facturé | factures `EMISE` ou `PAYEE`, frais d'annulation compris |
+| CA N facturé / prévisionnel | facturé ; reste à facturer des séjours confirmés |
+| CA N+1 prévisionnel | reste à facturer, plus ce qui serait déjà facturé |
+
+Les totaux sont mis en cache. Le cache est vidé après toute modification faite dans l'application (nouveau séjour, modification, facture, confirmation, annulation, suppléments, tarifs, configuration), et expire au plus tard au bout de 24 h.
+
+Le prévisionnel est estimé comme sur le bon de réservation (hébergement, énergie, taxe de séjour, suppléments, effectifs prévisionnels).
+
+## Dates déjà prises
+
+Un seul séjour par date. À la création et à la modification des dates, un chevauchement est **signalé sans bloquer**. Un départ le jour d'une arrivée (rotation) est toléré ; deux journées à la même date sont signalées. Les séjours non confirmés comptent, les annulés non.
+
 ### Comportement selon l'état du séjour (pour le gardien)
                                                                                   
 - **Séjour non confirmé** : Seule les dates de résa prévisionnelles sont visibles, pas les données du groupe

@@ -258,6 +258,19 @@ export const handlers = [
 
   http.get(`${BASE}/sejours/minimums`, () => HttpResponse.json({ min_personnes_defaut: 40, min_personnes_journee: 40, prix_journee_seule: 10 })),
 
+  http.get(`${BASE}/sejours/statistiques`, () => HttpResponse.json({
+    annee: 2027,
+    sejours: 12,
+    planifies: [{ annee: 2027, nombre: 5 }, { annee: 2028, nombre: 2 }],
+    ca: {
+      precedent: { annee: 2026, facture: 18450 },
+      courant: { annee: 2027, facture: 1240, previsionnel: 9600 },
+      suivant: { annee: 2028, previsionnel: 1800 },
+    },
+  })),
+
+  http.get(`${BASE}/sejours/chevauchements`, () => HttpResponse.json([])),
+
   http.get(`${BASE}/sejours/current`, () => HttpResponse.json(mockSejourCurrent)),
 
   /* Liste séjours paginés */

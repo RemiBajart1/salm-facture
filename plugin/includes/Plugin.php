@@ -8,6 +8,7 @@ use Locagest\Api\AdminController;
 use Locagest\Api\Auth;
 use Locagest\Api\AuthController;
 use Locagest\Api\BonReservationController;
+use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
@@ -27,6 +28,7 @@ use Locagest\Db\Migration211;
 use Locagest\Repository\BonReservationRepository;
 use Locagest\Service\BonPdfService;
 use Locagest\Service\BonReservationService;
+use Locagest\Service\SejourStatistiquesService;
 use Locagest\Repository\ChecklistRepository;
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\ConfigSiteRepository;
@@ -48,6 +50,7 @@ use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
 use Locagest\Service\SupplementService;
 use Locagest\Utils\AuditLog;
+use Locagest\Utils\CacheStatistiques;
 use Locagest\Utils\Transaction;
 use Locagest\Utils\Crypto;
 use Locagest\Utils\Exceptions\LocagestException;
@@ -97,6 +100,9 @@ class Plugin {
         add_action( 'wp_login',              [ AuditLog::class, 'connexion' ] );
         add_action( 'wp_login_failed',       [ AuditLog::class, 'echec_connexion' ] );
         add_filter( 'rest_post_dispatch',    [ AuditLog::class, 'tracer_modification' ], 10, 3 );
+
+        // Les totaux des séjours sont recalculés après toute modification.
+        add_filter( 'rest_post_dispatch',    [ CacheStatistiques::class, 'vider_apres_modification' ], 10, 3 );
     }
 
     public function signaler_secrets_manquants(): void {
@@ -159,7 +165,7 @@ class Plugin {
         $this->build_sejour_controller()->register_routes();
         $this->build_admin_controller()->register_routes();
         ( new AuthController() )->register_routes();
-        ( new BonReservationController( new BonReservationService(
+        $bon_service = new BonReservationService(
             new BonReservationRepository(),
             $this->sejour_svc,
             new ConfigSiteRepository(),
@@ -168,7 +174,13 @@ class Plugin {
             $this->calcul_svc,
             new BonPdfService(),
             new FileService(),
-        ), $this->sejour_svc ) )->register_routes();
+        );
+        ( new BonReservationController( $bon_service, $this->sejour_svc ) )->register_routes();
+        $sejour_repo = new SejourRepository();
+        ( new SejourStatistiquesController(
+            new SejourStatistiquesService( $sejour_repo, $this->sejour_svc, $bon_service ),
+            $sejour_repo,
+        ) )->register_routes();
         ( new ChecklistController( new ChecklistService( new ChecklistRepository(), $this->sejour_svc ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
     }

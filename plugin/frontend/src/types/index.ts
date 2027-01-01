@@ -72,6 +72,8 @@ export interface Sejour {
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
   factureActive?: string | null
+  /** Numéro du dernier bon de réservation, seul valide */
+  bonNumero?: string | null
   annuleNonConfirme?: boolean
   tarifForfaitCategorieId?: string | null
   modePaiement?: ModePaiement
@@ -149,6 +151,18 @@ export interface ConfigSiteEntry {
   cle: string
   valeur: string
   description?: string
+}
+
+/** Totaux de la page « Séjours et factures », par année d'arrivée */
+export interface StatistiquesSejours {
+  annee: number
+  sejours: number
+  planifies: { annee: number; nombre: number }[]
+  ca: {
+    precedent: { annee: number; facture: number }
+    courant: { annee: number; facture: number; previsionnel: number }
+    suivant: { annee: number; previsionnel: number }
+  }
 }
 
 /* ── DTOs Requêtes ── */

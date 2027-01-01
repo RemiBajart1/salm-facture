@@ -12,6 +12,7 @@ class SejourRepository {
     private string $table_locataire;
     private string $table_facture;
     private string $table_ligne;
+    private string $table_bon;
 
     public function __construct() {
         global $wpdb;
@@ -19,6 +20,7 @@ class SejourRepository {
         $this->table_locataire = $wpdb->prefix . 'locagest_locataire';
         $this->table_facture   = $wpdb->prefix . 'locagest_facture';
         $this->table_ligne     = $wpdb->prefix . 'locagest_ligne_sejour';
+        $this->table_bon       = $wpdb->prefix . 'locagest_bon_reservation';
     }
 
     /** SELECT de base avec JOIN locataire (snapshots nom / email / téléphone). */
@@ -38,7 +40,9 @@ class SejourRepository {
                          ORDER BY f.id DESC LIMIT 1) AS facture_annulee,
                        (SELECT e.numero FROM {$this->table_facture} e
                          WHERE e.sejour_id = s.id AND e.statut IN ('EMISE', 'PAYEE')
-                         ORDER BY e.id DESC LIMIT 1) AS facture_active
+                         ORDER BY e.id DESC LIMIT 1) AS facture_active,
+                       (SELECT b.numero FROM {$this->table_bon} b
+                         WHERE b.sejour_id = s.id ORDER BY b.id DESC LIMIT 1) AS bon_numero
                 FROM {$this->table} s
                 LEFT JOIN {$this->table_locataire} l ON s.locataire_id = l.id";
     }
@@ -71,9 +75,11 @@ class SejourRepository {
      * Liste paginée avec filtre optionnel sur le statut.
      * @param bool $actifs_only Si true, exclut les séjours dont date_fin < aujourd'hui
      * @param string $order 'ASC' ou 'DESC' pour le tri par date_debut
+     * @param ?string $recherche N° de bon ou de facture, nom ou email du locataire, objet du séjour (partiel)
+     * @param ?string $date 'YYYY-MM-DD' : séjours présents ce jour-là
      * @return array{items: array, total: int, page: int, size: int}
      */
-    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC' ): array {
+    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC', ?string $recherche = null, ?string $date = null ): array {
         global $wpdb;
         $offset = $page * $size;
         $order  = $order === 'ASC' ? 'ASC' : 'DESC';
@@ -90,26 +96,75 @@ class SejourRepository {
             $params[]      = current_time( 'Y-m-d' );
         }
 
+        if ( $date ) {
+            $where_parts[] = '%s BETWEEN s.date_debut AND s.date_fin';
+            $params[]      = $date;
+        }
+        if ( $recherche ) {
+            // Tous les numéros émis sont cherchés, y compris remplacés ou annulés.
+            $where_parts[] = "(s.objet_sejour LIKE %s
+                OR EXISTS (SELECT 1 FROM {$this->table_locataire} lr WHERE lr.id = s.locataire_id AND (lr.nom LIKE %s OR lr.email LIKE %s))
+                OR EXISTS (SELECT 1 FROM {$this->table_bon} br WHERE br.sejour_id = s.id AND br.numero LIKE %s)
+                OR EXISTS (SELECT 1 FROM {$this->table_facture} fr WHERE fr.sejour_id = s.id AND fr.numero LIKE %s))";
+            $like   = '%' . $wpdb->esc_like( $recherche ) . '%';
+            $params = array_merge( $params, array_fill( 0, 5, $like ) );
+        }
+
         $where_clause = $where_parts ? 'WHERE ' . implode( ' AND ', $where_parts ) : '';
-        $where_clause_count = $where_parts ? 'WHERE ' . implode( ' AND ', $where_parts ) : '';
 
         if ( $params ) {
-            $count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table} s $where_clause_count", ...$params );
+            $count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table} s $where_clause", ...$params );
             $total     = (int) $wpdb->get_var( $count_sql );
             $items_sql = $wpdb->prepare(
-                "{$this->select_with_locataire()} $where_clause ORDER BY s.date_debut $order LIMIT %d OFFSET %d",
+                "{$this->select_with_locataire()} $where_clause ORDER BY s.date_debut $order, s.id $order LIMIT %d OFFSET %d",
                 ...array_merge( $params, [ $size, $offset ] )
             );
         } else {
             $total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table}" );
             $items_sql = $wpdb->prepare(
-                "{$this->select_with_locataire()} ORDER BY s.date_debut $order LIMIT %d OFFSET %d",
+                "{$this->select_with_locataire()} ORDER BY s.date_debut $order, s.id $order LIMIT %d OFFSET %d",
                 $size, $offset
             );
         }
 
         $items = $wpdb->get_results( $items_sql, ARRAY_A ) ?: [];
         return [ 'items' => $items, 'total' => $total, 'page' => $page, 'size' => $size ];
+    }
+
+    /** Statut, date d'arrivée et montant facturé des séjours arrivant depuis une date. */
+    public function find_pour_statistiques( string $depuis ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT s.id, s.statut, s.date_debut,
+                        (SELECT f.montant_total FROM {$this->table_facture} f
+                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')
+                          ORDER BY f.id DESC LIMIT 1) AS montant_facture
+                 FROM {$this->table} s WHERE s.date_debut >= %s",
+                $depuis
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
+     * Séjours non annulés occupant ces dates. Un départ le jour d'une arrivée n'est pas un chevauchement ;
+     * deux journées à la même date en sont un.
+     *
+     * @param int $exclure Séjour en cours de modification, 0 à la création.
+     */
+    public function find_chevauchements( string $debut, string $fin, int $exclure = 0 ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "{$this->select_with_locataire()}
+                 WHERE s.statut <> 'ANNULE' AND s.id <> %d
+                   AND ((s.date_debut < %s AND s.date_fin > %s) OR (s.date_debut = %s AND s.date_fin = %s))
+                 ORDER BY s.date_debut ASC, s.id ASC",
+                $exclure, $fin, $debut, $debut, $fin
+            ),
+            ARRAY_A
+        ) ?: [];
     }
 
     public function create( array $data ): int {

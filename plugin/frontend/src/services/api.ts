@@ -10,6 +10,7 @@ import type {
   Locataire,
   PagedResponse,
   CreateSejourRequest,
+  StatistiquesSejours,
   UpdateSejourRequest,
   SupplementPrevu,
   PatchPersonnesRequest,
@@ -104,6 +105,7 @@ function mapSejour(s: any): Sejour {
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
     factureAnnulee:        s.facture_annulee ?? null,
     factureActive:         s.facture_active ?? null,
+    bonNumero:             s.bon_numero ?? null,
     annuleNonConfirme:     Boolean(Number(s.annule_non_confirme ?? 0)),
     tarifForfaitCategorieId: s.tarif_forfait_categorie_id != null ? String(s.tarif_forfait_categorie_id) : null,
     modePaiement:          s.mode_paiement,
@@ -374,19 +376,30 @@ export const sejourApi = {
     return { nuit: m.min_personnes_defaut, journee: m.min_personnes_journee, prixJournee: m.prix_journee_seule }
   },
 
+  getStatistiques: () => request<StatistiquesSejours>('GET', '/sejours/statistiques'),
+
+  /** Séjours occupant déjà tout ou partie de ces dates */
+  getChevauchements: async (dateArrivee: string, dateDepart: string, exclure?: string) => {
+    const params = new URLSearchParams({ date_debut: dateArrivee, date_fin: dateDepart })
+    if (exclure) params.set('exclure', exclure)
+    return (await request<unknown[]>('GET', `/sejours/chevauchements?${params}`)).map(mapSejour)
+  },
+
   getCurrent: async () =>
     mapSejour(await request<unknown>('GET', '/sejours/current')),
 
   getById: async (id: string) =>
     mapSejour(await request<unknown>('GET', `/sejours/${id}`)),
 
-  list: async (statut?: string, page = 0, size = 20, options?: { actif?: boolean; sort?: 'asc' | 'desc' }) => {
+  list: async (statut?: string, page = 0, size = 20, options?: { actif?: boolean; sort?: 'asc' | 'desc'; q?: string; date?: string }) => {
     const params = new URLSearchParams()
     if (statut) params.set('statut', statut)
     params.set('page', String(page))
     params.set('size', String(size))
     if (options?.actif) params.set('actif', '1')
     if (options?.sort) params.set('sort', options.sort)
+    if (options?.q) params.set('q', options.q)
+    if (options?.date) params.set('date', options.date)
     const data = await request<unknown>('GET', `/sejours?${params}`)
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return mapPagedResponse<any, Sejour>(data, mapSejour)

@@ -1,29 +1,46 @@
 import { messageRefus } from '../../services/api'
-import { estJournee, formatDuree } from '../../utils/calcul'
+import { formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { sejourApi } from '../../services/api'
+import { reservationApi, sejourApi } from '../../services/api'
 import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
+import { AlerteChevauchement } from './AlerteChevauchement'
+import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
 import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
 
+const TAILLES_PAGE = [10, 25, 100]
+
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
   const { user } = useAuth()
   const isTresorier = user?.role === 'tresorier'
+  // Confirmation et bons de réservation : l'API les réserve au responsable location
+  const isRespLocation = user?.role === 'resp_location'
 
   const [sejours, setSejours]           = useState<Sejour[]>([])
   const [loading, setLoading]           = useState(true)
   const [error, setError]               = useState<string | null>(null)
   const [statutFiltre, setStatutFiltre] = useState('')
+  const [recherche, setRecherche]       = useState('')
+  const [dateFiltre, setDateFiltre]     = useState('')
+  const [version, setVersion]           = useState(0)
+  const [futursSeuls, setFutursSeuls]   = useState(true)
+  const [triChoisi, setTriChoisi]       = useState<'asc' | 'desc' | null>(null)
+  const [page, setPage]                 = useState(0)
+  const [taille, setTaille]             = useState(25)
+  const [nbPages, setNbPages]           = useState(0)
+  // Par défaut : les prochains d'abord, ou les plus récents quand le passé est affiché
+  const tri = triChoisi ?? (futursSeuls ? 'asc' : 'desc')
+  const [listeError, setListeError]     = useState<string | null>(null)
 
   // Modale de détail
   const [detail, setDetail]             = useState<Sejour | null>(null)
@@ -48,17 +65,75 @@ export function SejoursFactures() {
   const [editSaving, setEditSaving] = useState(false)
   const [correction, setCorrection] = useState(false)
 
+  // Le spinner n'est affiché qu'au premier chargement : la saisie de la recherche garde le focus
   useEffect(() => {
-    setLoading(true)
-    sejourApi
-      .list(statutFiltre || undefined)
-      .then((data) => setSejours(data.content ?? []))
-      .catch((err) => {
-        console.error('Erreur chargement séjours:', err)
-        setError('Impossible de charger les séjours')
-      })
-      .finally(() => setLoading(false))
-  }, [statutFiltre])
+    let perime = false
+    const timer = setTimeout(() => {
+      sejourApi
+        .list(statutFiltre || undefined, page, taille, { q: recherche.trim(), date: dateFiltre, actif: futursSeuls, sort: tri })
+        .then((data) => {
+          if (perime) return
+          // La page demandée a disparu (séjour sorti du filtre) : revenir à la dernière
+          if (page > 0 && data.content.length === 0) {
+            setPage(Math.max(0, data.totalPages - 1))
+            return
+          }
+          setNbPages(data.totalPages)
+          setSejours(data.content ?? [])
+          setError(null)
+        })
+        .catch((err) => {
+          console.error('Erreur chargement séjours:', err)
+          if (!perime) setError('Impossible de charger les séjours')
+        })
+        .finally(() => { if (!perime) setLoading(false) })
+    }, recherche ? 300 : 0)
+    return () => {
+      perime = true
+      clearTimeout(timer)
+    }
+  }, [statutFiltre, recherche, dateFiltre, futursSeuls, tri, page, taille, version])
+
+  // Tout changement de filtre ou de tri repart de la première page
+  const filtrer = <T,>(appliquer: (valeur: T) => void) => (valeur: T) => {
+    appliquer(valeur)
+    setPage(0)
+  }
+
+  // Relit la liste : un bon ou une facture a pu être établi depuis la fiche
+  const fermerDetail = () => {
+    setDetail(null)
+    setVersion((v) => v + 1)
+  }
+
+  const confirmer = async (sejour: Sejour) => {
+    const message = `Confirmer la réservation de ${sejour.nomLocataire} du ${formatDate(sejour.dateArrivee)} au ${formatDate(sejour.dateDepart)} ? Les gardiens verront alors ses informations.`
+    if (!window.confirm(message)) return
+    setListeError(null)
+    try {
+      await reservationApi.confirmer(sejour.id)
+      setVersion((v) => v + 1)
+    } catch (err) {
+      console.error('Erreur confirmation réservation:', err)
+      setListeError("La réservation n'a pas pu être confirmée.")
+    }
+  }
+
+  // L'adresse du PDF est demandée au clic : elle expire au bout de quelques minutes
+  const telecharger = async (adresse: () => Promise<string | null | undefined>, nom: string) => {
+    setListeError(null)
+    try {
+      const url = await adresse()
+      if (!url) throw new Error('PDF absent')
+      const lien = document.createElement('a')
+      lien.href = url
+      lien.download = `${nom}.pdf`
+      lien.click()
+    } catch (err) {
+      console.error('Erreur téléchargement PDF:', err)
+      setListeError(`Impossible de télécharger ${nom}.`)
+    }
+  }
 
   const openDetail = async (sejour: Sejour) => {
     setDetail(sejour)
@@ -176,46 +251,10 @@ export function SejoursFactures() {
     s.categories.reduce((sum, c) => sum + c.nbPrevues, 0)
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
-  if (error)   return <ErrorBanner message={error} />
-
-  const stats = {
-    totalSejours: sejours.length,
-    enCours:   sejours.filter((s) => s.statut === 'EN_COURS').length,
-    planifies: sejours.filter((s) => s.statut === 'PLANIFIE').length,
-  }
 
   return (
     <>
-      <div className={styles.statRow}>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.totalSejours}</div>
-          <div className={styles.statLbl}>Séjours total</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.enCours}</div>
-          <div className={styles.statLbl}>En cours</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.planifies}</div>
-          <div className={styles.statLbl}>Planifiés</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>
-            {formatEuros(
-              sejours
-                .filter((s) => s.statut === 'TERMINE')
-                .reduce((sum, s) => {
-                  return sum + s.categories.reduce((catSum, c) => {
-                    // nbReelles totalise déjà toutes les nuits
-                    const nuitees = c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : s.nbNuits)
-                    return catSum + nuitees * c.prixNuit
-                  }, 0)
-                }, 0),
-            )}
-          </div>
-          <div className={styles.statLbl}>Chiffre d'affaires (estimé)</div>
-        </div>
-      </div>
+      <StatistiquesSejoursCartes version={version} />
 
       <div className={styles.dcard}>
         <div className={styles.dcardTitle}>
@@ -224,7 +263,7 @@ export function SejoursFactures() {
             className={styles.dformInput}
             style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
             value={statutFiltre}
-            onChange={(e) => setStatutFiltre(e.target.value)}
+            onChange={(e) => filtrer(setStatutFiltre)(e.target.value)}
             aria-label="Filtrer par statut"
           >
             <option value="">Tous les statuts</option>
@@ -235,15 +274,64 @@ export function SejoursFactures() {
           </select>
         </div>
 
+        <div className={styles.formGrid}>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="recherche-sejour">Rechercher</label>
+            <input
+              id="recherche-sejour"
+              className={styles.dformInput}
+              type="search"
+              value={recherche}
+              onChange={(e) => filtrer(setRecherche)(e.target.value)}
+              placeholder="N° de bon ou de facture, nom, email, objet..."
+            />
+          </div>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="date-sejour">Présent le</label>
+            <input
+              id="date-sejour"
+              className={styles.dformInput}
+              type="date"
+              value={dateFiltre}
+              onChange={(e) => filtrer(setDateFiltre)(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 14, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={futursSeuls}
+            onChange={(e) => filtrer(setFutursSeuls)(e.target.checked)}
+            style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
+          />
+          Masquer les séjours passés
+        </label>
+
+        {/* Les filtres restent utilisables : un nouveau chargement efface l'erreur */}
+        {error && <ErrorBanner message={error} />}
+        {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
+
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
                 <th>Locataire</th>
                 <th>Objet / Groupe</th>
-                <th>Dates</th>
+                <th aria-sort={tri === 'asc' ? 'ascending' : 'descending'}>
+                  <button
+                    type="button"
+                    onClick={() => filtrer(setTriChoisi)(tri === 'asc' ? 'desc' : 'asc')}
+                    style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                    title="Inverser le tri par date"
+                  >
+                    Dates {tri === 'asc' ? '▲' : '▼'}
+                  </button>
+                </th>
                 <th>Personnes</th>
                 <th>Statut</th>
+                <th>N° bon</th>
+                <th>N° facture</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -280,7 +368,9 @@ export function SejoursFactures() {
                       {sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
                     </span>
                   </td>
-                  <td style={{ display: 'flex', gap: 6 }}>
+                  <td>{sejour.bonNumero ?? '—'}</td>
+                  <td>{sejour.factureActive ?? '—'}</td>
+                  <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     <button
                       type="button"
                       className={styles.tblEdit}
@@ -288,6 +378,29 @@ export function SejoursFactures() {
                     >
                       📄 Voir
                     </button>
+                    {isRespLocation && sejour.statut === 'NON_CONFIRME' && (
+                      <button type="button" className={styles.tblEdit} onClick={() => confirmer(sejour)}>
+                        ✓ Confirmer la réservation
+                      </button>
+                    )}
+                    {isRespLocation && sejour.bonNumero && (
+                      <button
+                        type="button"
+                        className={styles.tblEdit}
+                        onClick={() => telecharger(async () => (await reservationApi.get(sejour.id)).bons[0]?.pdfUrl, sejour.bonNumero!)}
+                      >
+                        ⬇ Télécharger le BR
+                      </button>
+                    )}
+                    {sejour.factureActive && (
+                      <button
+                        type="button"
+                        className={styles.tblEdit}
+                        onClick={() => telecharger(async () => (await sejourApi.getFacture(sejour.id)).pdfUrl, sejour.factureActive!)}
+                      >
+                        ⬇ Télécharger la facture
+                      </button>
+                    )}
                     {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !!sejour.factureActive)) && (
                       <button
                         type="button"
@@ -300,14 +413,43 @@ export function SejoursFactures() {
                   </td>
                 </tr>
               ))}
+              {sejours.length === 0 && (
+                <tr>
+                  <td colSpan={8}>
+                    Aucun séjour ne correspond.
+                    {futursSeuls && ' Pour chercher dans le passé, décochez « Masquer les séjours passés ».'}
+                  </td>
+                </tr>
+              )}
             </tbody>
           </table>
         </div>
+
+        <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+          <label style={{ fontSize: 13 }}>
+            Séjours par page{' '}
+            <select className={styles.dformInput} style={{ width: 'auto', padding: '4px 8px', fontSize: 13 }}
+              value={taille} onChange={(e) => filtrer(setTaille)(Number(e.target.value))}>
+              {TAILLES_PAGE.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          {nbPages > 1 && (
+            <>
+              <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
+                ← Précédent
+              </button>
+              <span style={{ fontSize: 13 }}>Page {page + 1} sur {nbPages}</span>
+              <button type="button" className={styles.tblEdit} disabled={page >= nbPages - 1} onClick={() => setPage(page + 1)}>
+                Suivant →
+              </button>
+            </>
+          )}
+        </nav>
       </div>
 
       {/* Modale de détail */}
       {detail && (
-        <div className={modal.backdrop} onClick={() => setDetail(null)}>
+        <div className={modal.backdrop} onClick={fermerDetail}>
           <div className={modal.panel} onClick={(e) => e.stopPropagation()}>
             <div className={modal.panelHeader}>
               <div>
@@ -332,7 +474,7 @@ export function SejoursFactures() {
                     }}
                   />
                 )}
-                <button type="button" className={modal.closeBtn} onClick={() => setDetail(null)}>✕</button>
+                <button type="button" className={modal.closeBtn} onClick={fermerDetail}>✕</button>
               </div>
             </div>
 
@@ -385,6 +527,7 @@ export function SejoursFactures() {
                           <input className={styles.dformInput} type="time" value={editHeureDepart} onChange={(e) => setEditHeureDepart(e.target.value)} />
                         </div>
                       </div>
+                      <AlerteChevauchement dateArrivee={editDateArrivee} dateDepart={editDateDepart} sejourId={detail.id} />
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Min. personnes</label>

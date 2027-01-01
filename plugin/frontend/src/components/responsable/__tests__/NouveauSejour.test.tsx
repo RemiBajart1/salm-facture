@@ -57,6 +57,21 @@ describe('NouveauSejour', () => {
     })
   })
 
+  it('ne compte pas la réservation modifiée parmi les dates déjà prises', async () => {
+    let exclu: string | null = null
+    server.use(
+      ...catalogue(),
+      http.get(`${BASE}/sejours/1/lignes`, () => HttpResponse.json([])),
+      http.get(`${BASE}/sejours/chevauchements`, ({ request }) => {
+        exclu = new URL(request.url).searchParams.get('exclure')
+        return HttpResponse.json([])
+      }),
+    )
+    render(<NouveauSejour sejour={sejour} />)
+
+    await waitFor(() => expect(exclu).toBe('1'))
+  })
+
   it('ne propose pas d’enregistrer si la réservation n’a pas pu être relue', async () => {
     server.use(...catalogue(), http.get(`${BASE}/sejours/1/lignes`, () => new HttpResponse(null, { status: 500 })))
     render(<NouveauSejour sejour={sejour} />)

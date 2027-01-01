@@ -182,7 +182,11 @@ class SejourController {
             $size        = min( 100, max( 1, (int) ( $request->get_param( 'size' ) ?? 20 ) ) );
             $actif_only  = filter_var( $request->get_param( 'actif' ), FILTER_VALIDATE_BOOLEAN );
             $order       = strtoupper( $request->get_param( 'sort' ) ?? 'DESC' ) === 'ASC' ? 'ASC' : 'DESC';
-            $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order );
+            // Recherche réservée : elle révélerait l'identité de séjours masqués au gardien.
+            $restreint  = $this->est_restreint( $request );
+            $recherche  = $restreint ? null : ( trim( (string) $request->get_param( 'q' ) ) ?: null );
+            $date       = $restreint ? null : ( (string) $request->get_param( 'date' ) ?: null );
+            $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order, $recherche, $date );
             $result = $this->sejour_service->enrich_list_with_categories( $result );
             $result['items'] = array_map( fn( $sejour ) => $this->visible( $request, $sejour ), $result['items'] );
             return $result;
