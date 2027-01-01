@@ -12,6 +12,8 @@
 ### Écran « Séjours et factures » (resp. location, trésorier)
 
 - Colonnes **N° bon** (dernier bon, seul valide) et **N° facture** (facture `EMISE` ou `PAYEE`).
+- **Pagination** par 20. **Tri par date** d'arrivée, inversable en cliquant sur la colonne : les prochains d'abord, ou les plus récents quand le passé est affiché.
+- Case **« Séjours futurs uniquement »** cochée par défaut (date de départ à partir d'aujourd'hui, séjour en cours compris). Elle s'applique aussi à la recherche.
 - Actions directes : **Confirmer la réservation** (avec validation ; resp. location), **Télécharger le BR** (dernier bon ; resp. location), **Télécharger la facture** (si établie).
 - Recherche : texte partiel sur le n° de bon ou de facture (remplacés et annulés compris), le nom ou l'email du locataire et l'objet du séjour ; filtre « Présent le » (séjours couvrant cette date). Ignorée par l'API pour un gardien.
 

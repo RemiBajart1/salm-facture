@@ -80,7 +80,32 @@ describe('SejoursFactures', () => {
     await userEvent.type(screen.getByLabelText('Présent le'), '2027-03-06')
 
     await waitFor(() => expect(requetes[requetes.length - 1]).toContain('q=dupont&date=2027-03-06'))
-    expect(screen.getByText('Aucun séjour ne correspond.')).toBeInTheDocument()
+    expect(screen.getByText(/Aucun séjour ne correspond/)).toBeInTheDocument()
+  })
+
+  it('pagine, trie par date et n’affiche par défaut que les séjours à venir', async () => {
+    const requetes: URLSearchParams[] = []
+    server.use(http.get(`${BASE}/sejours`, ({ request }) => {
+      requetes.push(new URL(request.url).searchParams)
+      return HttpResponse.json({ items: [sejour({})], total: 45, page: 0, size: 20 })
+    }))
+    const derniere = () => Object.fromEntries(requetes[requetes.length - 1])
+    render(<SejoursFactures />)
+
+    expect(await screen.findByText('Page 1 sur 3')).toBeInTheDocument()
+    expect(derniere()).toMatchObject({ page: '0', actif: '1', sort: 'asc' })
+    expect(screen.getByLabelText(/Séjours futurs uniquement/)).toBeChecked()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant →' }))
+    await waitFor(() => expect(derniere()).toMatchObject({ page: '1' }))
+
+    // Changer de filtre revient à la première page ; le passé se lit du plus récent au plus ancien
+    await userEvent.click(screen.getByLabelText(/Séjours futurs uniquement/))
+    await waitFor(() => expect(derniere()).toMatchObject({ page: '0', sort: 'desc' }))
+    expect(derniere()).not.toHaveProperty('actif')
+
+    await userEvent.click(screen.getByRole('button', { name: /Dates/ }))
+    await waitFor(() => expect(derniere()).toMatchObject({ sort: 'asc' }))
   })
 
   it('ne propose au trésorier ni confirmation ni bon de réservation', async () => {

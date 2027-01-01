@@ -116,13 +116,13 @@ class SejourRepository {
             $count_sql = $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table} s $where_clause", ...$params );
             $total     = (int) $wpdb->get_var( $count_sql );
             $items_sql = $wpdb->prepare(
-                "{$this->select_with_locataire()} $where_clause ORDER BY s.date_debut $order LIMIT %d OFFSET %d",
+                "{$this->select_with_locataire()} $where_clause ORDER BY s.date_debut $order, s.id $order LIMIT %d OFFSET %d",
                 ...array_merge( $params, [ $size, $offset ] )
             );
         } else {
             $total     = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$this->table}" );
             $items_sql = $wpdb->prepare(
-                "{$this->select_with_locataire()} ORDER BY s.date_debut $order LIMIT %d OFFSET %d",
+                "{$this->select_with_locataire()} ORDER BY s.date_debut $order, s.id $order LIMIT %d OFFSET %d",
                 $size, $offset
             );
         }

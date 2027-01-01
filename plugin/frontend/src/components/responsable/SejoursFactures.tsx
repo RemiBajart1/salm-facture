@@ -15,6 +15,8 @@ import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
 
+const TAILLE_PAGE = 20
+
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
   const { user } = useAuth()
@@ -29,6 +31,12 @@ export function SejoursFactures() {
   const [recherche, setRecherche]       = useState('')
   const [dateFiltre, setDateFiltre]     = useState('')
   const [version, setVersion]           = useState(0)
+  const [futursSeuls, setFutursSeuls]   = useState(true)
+  const [triChoisi, setTriChoisi]       = useState<'asc' | 'desc' | null>(null)
+  const [page, setPage]                 = useState(0)
+  const [pagination, setPagination]     = useState({ total: 0, pages: 0 })
+  // Par défaut : les prochains d'abord, ou les plus récents quand le passé est affiché
+  const tri = triChoisi ?? (futursSeuls ? 'asc' : 'desc')
   const [listeError, setListeError]     = useState<string | null>(null)
 
   // Modale de détail
@@ -59,9 +67,15 @@ export function SejoursFactures() {
     let perime = false
     const timer = setTimeout(() => {
       sejourApi
-        .list(statutFiltre || undefined, 0, 20, { q: recherche.trim(), date: dateFiltre })
+        .list(statutFiltre || undefined, page, TAILLE_PAGE, { q: recherche.trim(), date: dateFiltre, actif: futursSeuls, sort: tri })
         .then((data) => {
           if (perime) return
+          // La page demandée a disparu (séjour sorti du filtre) : revenir à la dernière
+          if (page > 0 && data.content.length === 0) {
+            setPage(Math.max(0, data.totalPages - 1))
+            return
+          }
+          setPagination({ total: data.totalElements, pages: data.totalPages })
           setSejours(data.content ?? [])
           setError(null)
         })
@@ -75,7 +89,13 @@ export function SejoursFactures() {
       perime = true
       clearTimeout(timer)
     }
-  }, [statutFiltre, recherche, dateFiltre, version])
+  }, [statutFiltre, recherche, dateFiltre, futursSeuls, tri, page, version])
+
+  // Tout changement de filtre ou de tri repart de la première page
+  const filtrer = <T,>(appliquer: (valeur: T) => void) => (valeur: T) => {
+    appliquer(valeur)
+    setPage(0)
+  }
 
   // Relit la liste : un bon ou une facture a pu être établi depuis la fiche
   const fermerDetail = () => {
@@ -231,7 +251,7 @@ export function SejoursFactures() {
   if (error)   return <ErrorBanner message={error} />
 
   const stats = {
-    totalSejours: sejours.length,
+    totalSejours: pagination.total,
     enCours:   sejours.filter((s) => s.statut === 'EN_COURS').length,
     planifies: sejours.filter((s) => s.statut === 'PLANIFIE').length,
   }
@@ -245,11 +265,11 @@ export function SejoursFactures() {
         </div>
         <div className={styles.statCard}>
           <div className={styles.statVal}>{stats.enCours}</div>
-          <div className={styles.statLbl}>En cours</div>
+          <div className={styles.statLbl}>En cours{pagination.pages > 1 && ' · page'}</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statVal}>{stats.planifies}</div>
-          <div className={styles.statLbl}>Planifiés</div>
+          <div className={styles.statLbl}>Planifiés{pagination.pages > 1 && ' · page'}</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statVal}>
@@ -265,7 +285,7 @@ export function SejoursFactures() {
                 }, 0),
             )}
           </div>
-          <div className={styles.statLbl}>Chiffre d'affaires (estimé)</div>
+          <div className={styles.statLbl}>Chiffre d'affaires (estimé){pagination.pages > 1 && ' · page'}</div>
         </div>
       </div>
 
@@ -276,7 +296,7 @@ export function SejoursFactures() {
             className={styles.dformInput}
             style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
             value={statutFiltre}
-            onChange={(e) => setStatutFiltre(e.target.value)}
+            onChange={(e) => filtrer(setStatutFiltre)(e.target.value)}
             aria-label="Filtrer par statut"
           >
             <option value="">Tous les statuts</option>
@@ -295,7 +315,7 @@ export function SejoursFactures() {
               className={styles.dformInput}
               type="search"
               value={recherche}
-              onChange={(e) => setRecherche(e.target.value)}
+              onChange={(e) => filtrer(setRecherche)(e.target.value)}
               placeholder="N° de bon ou de facture, nom, email, objet..."
             />
           </div>
@@ -306,10 +326,20 @@ export function SejoursFactures() {
               className={styles.dformInput}
               type="date"
               value={dateFiltre}
-              onChange={(e) => setDateFiltre(e.target.value)}
+              onChange={(e) => filtrer(setDateFiltre)(e.target.value)}
             />
           </div>
         </div>
+
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 14, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={futursSeuls}
+            onChange={(e) => filtrer(setFutursSeuls)(e.target.checked)}
+            style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
+          />
+          Séjours futurs uniquement (en cours compris)
+        </label>
 
         {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
 
@@ -319,7 +349,16 @@ export function SejoursFactures() {
               <tr>
                 <th>Locataire</th>
                 <th>Objet / Groupe</th>
-                <th>Dates</th>
+                <th aria-sort={tri === 'asc' ? 'ascending' : 'descending'}>
+                  <button
+                    type="button"
+                    onClick={() => filtrer(setTriChoisi)(tri === 'asc' ? 'desc' : 'asc')}
+                    style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                    title="Inverser le tri par date"
+                  >
+                    Dates {tri === 'asc' ? '▲' : '▼'}
+                  </button>
+                </th>
                 <th>Personnes</th>
                 <th>Statut</th>
                 <th>N° bon</th>
@@ -406,11 +445,28 @@ export function SejoursFactures() {
                 </tr>
               ))}
               {sejours.length === 0 && (
-                <tr><td colSpan={8}>Aucun séjour ne correspond.</td></tr>
+                <tr>
+                  <td colSpan={8}>
+                    Aucun séjour ne correspond.
+                    {futursSeuls && ' Pour chercher dans le passé, décochez « Séjours futurs uniquement ».'}
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>
         </div>
+
+        {pagination.pages > 1 && (
+          <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 12 }}>
+            <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
+              ← Précédent
+            </button>
+            <span style={{ fontSize: 13 }}>Page {page + 1} sur {pagination.pages}</span>
+            <button type="button" className={styles.tblEdit} disabled={page >= pagination.pages - 1} onClick={() => setPage(page + 1)}>
+              Suivant →
+            </button>
+          </nav>
+        )}
       </div>
 
       {/* Modale de détail */}
