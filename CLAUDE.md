@@ -76,6 +76,7 @@ Vérifie donc toujours sur quel branche on est avant de commiter, et propose de 
 Après push, fait une review de la PR *dans un process claude séparé* (pour ne pas avoir le contexte du prompt en cours)
 - Vérifie que les changements correspondent bien à la description de la PR
 - Vérifie que les tests passent
+- Vérifie la liste de contrôle d'accessibilité ([`instructions/spec_techniques/accessibilite.md`](instructions/spec_techniques/accessibilite.md)) : un écart est bloquant.
 - Vérifie que le code est propre et respecte les conventions du projet ainsi que les bonnes pratiques de développement (ex: SOLID, DRY, KISS, etc.)
 - Vérifie que les commits sont bien formatés et que les messages de commit sont clairs et descriptifs.
 - Vérifie que les changements ne violent pas les règles critiques du projet (ex: immuabilité des factures, etc.)
