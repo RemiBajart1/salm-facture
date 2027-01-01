@@ -28,7 +28,7 @@ export function SelecteurLitres({ id, libelle, valeur, disabled, onChange, onVal
 
   return (
     <div className={styles.container}>
-      <button type="button" className={styles.btn} disabled={disabled || valeur === '0'} onClick={() => ajuster(-PAS)}>
+      <button type="button" className={styles.btn} disabled={disabled || litres <= 0} onClick={() => ajuster(-PAS)}>
         <span aria-hidden="true">−</span>
         <span className="sr-only">Retirer 100 litres : {libelle}</span>
       </button>

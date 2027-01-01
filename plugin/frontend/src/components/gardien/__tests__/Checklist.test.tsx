@@ -80,6 +80,16 @@ describe('Checklist', () => {
     await waitFor(() => expect(recus[recus.length - 1]).toEqual({ valeur: '1250' }))
   })
 
+  it('ne permet pas de retirer des litres quand rien n’est relevé', async () => {
+    server.use(http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+      modifiable: true,
+      checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '' }] }],
+    })))
+    render(<Checklist sejourId="1" />)
+
+    expect(await screen.findByRole('button', { name: 'Retirer 100 litres : Cuve' })).toBeDisabled()
+  })
+
   it('borne les boutons à 40 000 litres', async () => {
     const recus: unknown[] = []
     server.use(
