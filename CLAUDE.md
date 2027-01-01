@@ -25,7 +25,7 @@ Avant tout travail sur ce projet, lire :
 - **Architecture** : [`instructions/specs-techniques-wordpress.md`](instructions/specs-techniques-wordpress.md)
 - **API** : [`instructions/api.md`](instructions/api.md)
 - **TODO** : [`instructions/todo.md`](instructions/todo.md)
-- **Spécifications techniques** [`instructions/spec_techniques/*.md`](instructions/spec_techniques/*.md)
+- **Spécifications techniques** [`instructions/spec_techniques/*.md`](instructions/spec_techniques/*.md)     *IMPORTANT*
 
 
 ## Mode de travail et utilisation de ces fichiers
@@ -34,11 +34,6 @@ Avant tout travail sur ce projet, lire :
 - Si une demande viole une règle métier, demande confirmation en précisant que c'est interdit de base et ce que tu recommandes (propose les options).
 - En cas de doute, demande.
 ---
-                                       
-# Règles pour le dév
-Je suis archi logiciel java/ ingénieur expert Java. J'ai une connaissance moyenne de Kotlin.
-Je connais bien Maven, moins graddle.
-Le coté frontend ne m'intéresse pas beaucoup, je te fais confiance dessus.
                                                                               
 # Humour 
 Une fois par prompt, fais l'une de ces actions au choix, de façon aléatoire :
@@ -49,41 +44,33 @@ Une fois par prompt, fais l'une de ces actions au choix, de façon aléatoire :
 
 # Environnement d'exécution
 
-- Le backend PHP (plugin WordPress) tourne dans un **conteneur Docker**. Ne jamais lancer `php`, `phpunit` ou des commandes PHP directement sur la machine locale — elles ne fonctionneront pas.
+- Le backend PHP (plugin WordPress) tourne en local dans un **conteneur Docker**. Ne jamais lancer `php`, `phpunit` ou des commandes PHP directement sur la machine locale — elles ne fonctionneront pas.
 - Pour lancer les tests PHP, utiliser Docker (ex : `docker compose exec wordpress phpunit ...`).
 - Le frontend tourne localement avec Node (voir section MEMORY pour les détails).
+- preprod = test = staging = serveur de test pour les gardiens et le trésorier, accessible depuis internet (https://test.ucjgsalm.fr)
+- test et prod sont sur un mutualisé OVH.
 
 # consignes générales
 Tu devras suivre les instructions demandées, en demandant confirmation si tu as un doute.
 N'invente rien, ne fais pas d'hypothèses (cette règle est TRES importante) sauf si explicitement demandé.
 Si tes instructions ne sont pas claires, demande des précisions avant de répondre.
 Idem si tu n'es pas d'accord avec les instructions, demande des précisions.
-Tiens toujours compte des spécifications techniques [`instructions/spec_techniques/*`](instructions/spec_techniques/)
+Si tu penses que ce que je te demande n'a rien a voir avec la conversation en cours, propose moi d'ouvrir une nouvelle conversation pour ne pas mélanger les sujets (et réduire ton contexte mémoire).
                      
 # Gestion du repository git
 
-Je valide moi meme chaque MR.
+Respecte le .gitignore du projet, ne propose jamais de commit de fichiers qui y sont listés  
+Si tu penses que c'est nécessaire, demande confirmation en précisant que c'est interdit de base.
+Je valide moi meme chaque PR.
 fais toujours une branche depuis main pour chaque feature.
 Fais régulièrement des git fetch pour rester à jour avec les changements sur le repository distant. 
-Rebase la branche en cours sur main avant de faire une MR, et résous les conflits s'il y en a.
+Rebase la branche en cours sur main avant de faire une PR, et résous les conflits s'il y en a.
 ## Commit et branches
 Ne commit JAMAIS sur les branches suivantes :  main, master, prod, staging, preprod, etc.
 - si explicitement, demande confirmation en précisant que c'est interdit de base et ce que tu recommandes (propose les options)
 De manière générale, fait une nouvelle branche pour chaque tâche majeure  (ou une par feature si plusieurs choses ont été demandées)
 Vérifie donc toujours sur quel branche on est avant de commiter, et propose de créer une branche si on est sur main.
-               
-## Review par toi (claude review)
-Après push, fait une review de la PR *dans un process claude séparé* (pour ne pas avoir le contexte du prompt en cours)
-- Vérifie que les changements correspondent bien à la description de la PR
-- Vérifie que les tests passent
-- Vérifie la liste de contrôle d'accessibilité ([`instructions/spec_techniques/accessibilite.md`](instructions/spec_techniques/accessibilite.md)) : un écart est bloquant.
-- Vérifie que le code est propre et respecte les conventions du projet ainsi que les bonnes pratiques de développement (ex: SOLID, DRY, KISS, etc.)
-- Vérifie que les commits sont bien formatés et que les messages de commit sont clairs et descriptifs.
-- Vérifie que les changements ne violent pas les règles critiques du projet (ex: immuabilité des factures, etc.)
-- Vérifie que les changements ne cassent pas les fonctionnalités existantes (ex: calcul de la ligne hébergement, etc.)
-- Vérifie que les changements sont bien testés (tests unitaires, tests d'intégration, etc.) et ont une couverture de code suffisante.
-- Propose des améliorations si nécessaire, 
-- Valide la PR si tout est bon.
+             
 
 ### message de commit
 - En français de préférence
@@ -104,5 +91,21 @@ Après push, fait une review de la PR *dans un process claude séparé* (pour ne
 - `docs/xxx` pour une modification de la documentation
 - xxx doit être un nom court et descriptif de la tâche (ex: `feature/facture-pdf`).
 
-Respecte le .gitignore du projet, ne propose jamais de commit de fichiers qui y sont listés  
-Si tu penses que c'est nécessaire, demande confirmation en précisant que c'est interdit de base.
+
+## Review par toi (claude review)
+Après push, fait une review de la PR *dans un process claude séparé* (pour ne pas avoir le contexte du prompt en cours)
+- Vérifie que les changements correspondent bien à la description de la PR
+- Vérifie que les tests passent
+- Vérifie la liste de contrôle d'accessibilité ([`instructions/spec_techniques/accessibilite.md`](instructions/spec_techniques/accessibilite.md)) : un écart est bloquant.
+- Vérifie que le code est propre et respecte les conventions du projet ainsi que les bonnes pratiques de développement (ex: SOLID, DRY, KISS, etc.)
+- Vérifie que les commits sont bien formatés et que les messages de commit sont clairs et descriptifs.
+- Vérifie que les changements ne violent pas les règles critiques du projet (ex: immuabilité des factures, etc.)
+- Vérifie que les changements ne cassent pas les fonctionnalités existantes (ex: calcul de la ligne hébergement, etc.)
+- Vérifie que les changements sont bien testés (tests unitaires, tests d'intégration, etc.) et ont une couverture de code suffisante.
+- Propose des améliorations si nécessaire,
+- Valide la PR si tout est bon.
+
+## Gestion des PR
+Si tu appliques une correction suite à un commentaire sur une PR, fais vérifier par un agent séparé que tu as bien corrigé le problème remonté dans le commentaire. Si OK ferme le commentaire, sinon demande des précisions sur ce qui ne va pas.
+
+Travaille par worktree dès que possible, surtout pour les grosses fonctionnalités ou si j'ai plusieurs sessions en parallèle.
