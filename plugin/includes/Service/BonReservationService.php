@@ -100,6 +100,26 @@ class BonReservationService {
 
     /** Toutes les données imprimées sur le bon, estimées sur les effectifs prévisionnels. */
     private function contenu( array $sejour, string $numero, string $date, float $acompte ): array {
+        $estimation = $this->estimer( $sejour );
+
+        return [
+            'numero'          => $numero,
+            'date_generation' => $date,
+            'sejour'          => $sejour,
+            'config'          => $this->config_repo->get_all(),
+            'lignes'          => $estimation['lignes'],
+            'total_estime'    => array_sum( array_column( $estimation['lignes'], 'prix_total' ) ),
+            'acompte'         => $acompte,
+            'nb_personnes'    => $estimation['nb_personnes'],
+        ];
+    }
+
+    /**
+     * Montant estimé d'un séjour sur ses effectifs prévisionnels.
+     *
+     * @return array{lignes: array, nb_personnes: int}
+     */
+    public function estimer( array $sejour ): array {
         $config   = $this->config_repo->get_all();
         $nb_nuits = (int) $sejour['nb_nuits'];
 
@@ -149,15 +169,6 @@ class BonReservationService {
             }
         }
 
-        return [
-            'numero'          => $numero,
-            'date_generation' => $date,
-            'sejour'          => $sejour,
-            'config'          => $config,
-            'lignes'          => $lignes,
-            'total_estime'    => array_sum( array_column( $lignes, 'prix_total' ) ),
-            'acompte'         => $acompte,
-            'nb_personnes'    => $nb_personnes,
-        ];
+        return [ 'lignes' => $lignes, 'nb_personnes' => $nb_personnes ];
     }
 }

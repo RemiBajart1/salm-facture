@@ -7,6 +7,8 @@
 | Méthode | Route | Rôles | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/sejours/current` | tous | Séjour EN_COURS — accueil gardien |
+| `GET` | `/api/v1/sejours/statistiques` | resp, trésorier | Totaux annuels (nombre de séjours, planifiés, CA facturé et prévisionnel) |
+| `GET` | `/api/v1/sejours/chevauchements?date_debut&date_fin&exclure` | resp, trésorier | Séjours non annulés occupant ces dates (rotation le même jour tolérée) |
 | `GET` | `/api/v1/sejours?statut=PLANIFIE&page=0&size=20` | resp, trésorier | Liste paginée par statut → `PagedResponse<SejourResponse>`. `q` (n° de bon ou de facture, nom, email, objet) et `date` (`YYYY-MM-DD`) filtrent, resp et trésorier seulement |
 | `POST` | `/api/v1/sejours` | resp, trésorier | Créer un séjour avec catégories |
 | `GET` | `/api/v1/sejours/{id}` | tous | Détail complet + catégories |

@@ -62,6 +62,25 @@ class SejourRechercheTest extends LocagestIntegrationTestCase {
         $this->assertSame( [], $this->trouves( '%inconnu_' ) );
     }
 
+    public function test_chevauchements_tolerent_la_rotation(): void {
+        $ids = fn( string $debut, string $fin, int $exclure = 0 ) => array_map(
+            'intval', array_column( $this->repo->find_chevauchements( $debut, $fin, $exclure ), 'id' )
+        );
+
+        $this->assertSame( [ $this->ramblers ], $ids( '2027-03-06', '2027-03-08' ) );
+        $this->assertSame( [], $ids( '2027-03-07', '2027-03-09' ) );
+        $this->assertSame( [], $ids( '2027-03-06', '2027-03-08', $this->ramblers ) );
+
+        $journee = $this->sejour( 'Paul', 'paul@test.fr', '2027-05-01', '2027-05-01', 'Journée' );
+        $this->assertSame( [ $journee ], $ids( '2027-05-01', '2027-05-01' ) );
+    }
+
+    public function test_statistiques_sans_facture(): void {
+        $lignes = $this->repo->find_pour_statistiques( '2027-04-01' );
+        $this->assertSame( [ $this->chorale ], array_map( 'intval', array_column( $lignes, 'id' ) ) );
+        $this->assertNull( $lignes[0]['montant_facture'] );
+    }
+
     public function test_la_liste_porte_le_numero_du_dernier_bon(): void {
         $this->assertSame( 'BR-2027-002', $this->repo->find_by_id( $this->ramblers )['bon_numero'] );
         $this->assertNull( $this->repo->find_by_id( $this->chorale )['bon_numero'] );

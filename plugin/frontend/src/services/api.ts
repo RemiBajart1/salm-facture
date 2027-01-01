@@ -10,6 +10,7 @@ import type {
   Locataire,
   PagedResponse,
   CreateSejourRequest,
+  StatistiquesSejours,
   UpdateSejourRequest,
   SupplementPrevu,
   PatchPersonnesRequest,
@@ -373,6 +374,15 @@ export const sejourApi = {
   getMinimums: async () => {
     const m = await request<{ min_personnes_defaut: number; min_personnes_journee: number; prix_journee_seule: number }>('GET', '/sejours/minimums')
     return { nuit: m.min_personnes_defaut, journee: m.min_personnes_journee, prixJournee: m.prix_journee_seule }
+  },
+
+  getStatistiques: () => request<StatistiquesSejours>('GET', '/sejours/statistiques'),
+
+  /** Séjours occupant déjà tout ou partie de ces dates */
+  getChevauchements: async (dateArrivee: string, dateDepart: string, exclure?: string) => {
+    const params = new URLSearchParams({ date_debut: dateArrivee, date_fin: dateDepart })
+    if (exclure) params.set('exclure', exclure)
+    return (await request<unknown[]>('GET', `/sejours/chevauchements?${params}`)).map(mapSejour)
   },
 
   getCurrent: async () =>

@@ -87,20 +87,23 @@ describe('SejoursFactures', () => {
     const requetes: URLSearchParams[] = []
     server.use(http.get(`${BASE}/sejours`, ({ request }) => {
       requetes.push(new URL(request.url).searchParams)
-      return HttpResponse.json({ items: [sejour({})], total: 45, page: 0, size: 20 })
+      return HttpResponse.json({ items: [sejour({})], total: 45, page: 0, size: 25 })
     }))
     const derniere = () => Object.fromEntries(requetes[requetes.length - 1])
     render(<SejoursFactures />)
 
-    expect(await screen.findByText('Page 1 sur 3')).toBeInTheDocument()
+    expect(await screen.findByText('Page 1 sur 2')).toBeInTheDocument()
     expect(derniere()).toMatchObject({ page: '0', actif: '1', sort: 'asc' })
-    expect(screen.getByLabelText(/Séjours futurs uniquement/)).toBeChecked()
+    expect(screen.getByLabelText(/Masquer les séjours passés/)).toBeChecked()
 
     await userEvent.click(screen.getByRole('button', { name: 'Suivant →' }))
     await waitFor(() => expect(derniere()).toMatchObject({ page: '1' }))
 
+    await userEvent.selectOptions(screen.getByLabelText(/Séjours par page/), '100')
+    await waitFor(() => expect(derniere()).toMatchObject({ page: '0', size: '100' }))
+
     // Changer de filtre revient à la première page ; le passé se lit du plus récent au plus ancien
-    await userEvent.click(screen.getByLabelText(/Séjours futurs uniquement/))
+    await userEvent.click(screen.getByLabelText(/Masquer les séjours passés/))
     await waitFor(() => expect(derniere()).toMatchObject({ page: '0', sort: 'desc' }))
     expect(derniere()).not.toHaveProperty('actif')
 
@@ -117,10 +120,41 @@ describe('SejoursFactures', () => {
     expect(await screen.findByText('Impossible de charger les séjours')).toBeInTheDocument()
 
     enPanne = false
-    await userEvent.click(screen.getByLabelText(/Séjours futurs uniquement/))
+    await userEvent.click(screen.getByLabelText(/Masquer les séjours passés/))
 
     expect(await screen.findByText('Jean Dupont')).toBeInTheDocument()
     expect(screen.queryByText('Impossible de charger les séjours')).not.toBeInTheDocument()
+  })
+
+  it('affiche les totaux de tous les séjours, par année', async () => {
+    server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([]))))
+    render(<SejoursFactures />)
+
+    expect(await screen.findByText('Séjours 2027')).toBeInTheDocument()
+    expect(screen.getByText('Planifiés 2028')).toBeInTheDocument()
+    expect(screen.getByText('CA 2026 facturé')).toBeInTheDocument()
+    expect(screen.getByText('CA 2027 prévisionnel')).toBeInTheDocument()
+    expect(screen.getByText('CA 2028 prévisionnel')).toBeInTheDocument()
+    expect(screen.queryByText('En cours', { selector: 'div' })).not.toBeInTheDocument()
+  })
+
+  it('signale des dates déjà prises sans bloquer la modification', async () => {
+    server.use(
+      http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({})]))),
+      http.get(`${BASE}/sejours/1`, () => HttpResponse.json(sejour({ objet_sejour: 'Fête' }))),
+      http.get(`${BASE}/sejours/1/paiements`, () => HttpResponse.json([])),
+      http.get(`${BASE}/sejours/1/facture`, () => new HttpResponse(null, { status: 404 })),
+      http.get(`${BASE}/sejours/chevauchements`, ({ request }) => {
+        expect(new URL(request.url).searchParams.get('exclure')).toBe('1')
+        return HttpResponse.json([sejour({ id: 2, locataire_nom_snapshot: 'Chorale', statut: 'PLANIFIE' })])
+      }),
+    )
+    render(<SejoursFactures />)
+    await userEvent.click(await screen.findByRole('button', { name: /Voir/ }))
+    await userEvent.click(await screen.findByRole('button', { name: /Modifier/ }))
+
+    expect(await screen.findByText(/Dates déjà prises/)).toHaveTextContent('Chorale')
+    expect(screen.getByRole('button', { name: /Enregistrer/ })).toBeEnabled()
   })
 
   it('ne propose au trésorier ni confirmation ni bon de réservation', async () => {

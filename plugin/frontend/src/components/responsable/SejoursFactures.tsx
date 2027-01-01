@@ -1,5 +1,5 @@
 import { messageRefus } from '../../services/api'
-import { estJournee, formatDuree } from '../../utils/calcul'
+import { formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
@@ -9,13 +9,15 @@ import { reservationApi, sejourApi } from '../../services/api'
 import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
+import { AlerteChevauchement } from './AlerteChevauchement'
+import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
 import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
 
-const TAILLE_PAGE = 20
+const TAILLES_PAGE = [10, 25, 100]
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -34,7 +36,8 @@ export function SejoursFactures() {
   const [futursSeuls, setFutursSeuls]   = useState(true)
   const [triChoisi, setTriChoisi]       = useState<'asc' | 'desc' | null>(null)
   const [page, setPage]                 = useState(0)
-  const [pagination, setPagination]     = useState({ total: 0, pages: 0 })
+  const [taille, setTaille]             = useState(25)
+  const [nbPages, setNbPages]           = useState(0)
   // Par défaut : les prochains d'abord, ou les plus récents quand le passé est affiché
   const tri = triChoisi ?? (futursSeuls ? 'asc' : 'desc')
   const [listeError, setListeError]     = useState<string | null>(null)
@@ -67,7 +70,7 @@ export function SejoursFactures() {
     let perime = false
     const timer = setTimeout(() => {
       sejourApi
-        .list(statutFiltre || undefined, page, TAILLE_PAGE, { q: recherche.trim(), date: dateFiltre, actif: futursSeuls, sort: tri })
+        .list(statutFiltre || undefined, page, taille, { q: recherche.trim(), date: dateFiltre, actif: futursSeuls, sort: tri })
         .then((data) => {
           if (perime) return
           // La page demandée a disparu (séjour sorti du filtre) : revenir à la dernière
@@ -75,7 +78,7 @@ export function SejoursFactures() {
             setPage(Math.max(0, data.totalPages - 1))
             return
           }
-          setPagination({ total: data.totalElements, pages: data.totalPages })
+          setNbPages(data.totalPages)
           setSejours(data.content ?? [])
           setError(null)
         })
@@ -89,7 +92,7 @@ export function SejoursFactures() {
       perime = true
       clearTimeout(timer)
     }
-  }, [statutFiltre, recherche, dateFiltre, futursSeuls, tri, page, version])
+  }, [statutFiltre, recherche, dateFiltre, futursSeuls, tri, page, taille, version])
 
   // Tout changement de filtre ou de tri repart de la première page
   const filtrer = <T,>(appliquer: (valeur: T) => void) => (valeur: T) => {
@@ -249,44 +252,9 @@ export function SejoursFactures() {
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
 
-  const stats = {
-    totalSejours: pagination.total,
-    enCours:   sejours.filter((s) => s.statut === 'EN_COURS').length,
-    planifies: sejours.filter((s) => s.statut === 'PLANIFIE').length,
-  }
-
   return (
     <>
-      <div className={styles.statRow}>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.totalSejours}</div>
-          <div className={styles.statLbl}>Séjours total</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.enCours}</div>
-          <div className={styles.statLbl}>En cours{pagination.pages > 1 && ' · page'}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{stats.planifies}</div>
-          <div className={styles.statLbl}>Planifiés{pagination.pages > 1 && ' · page'}</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>
-            {formatEuros(
-              sejours
-                .filter((s) => s.statut === 'TERMINE')
-                .reduce((sum, s) => {
-                  return sum + s.categories.reduce((catSum, c) => {
-                    // nbReelles totalise déjà toutes les nuits
-                    const nuitees = c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : s.nbNuits)
-                    return catSum + nuitees * c.prixNuit
-                  }, 0)
-                }, 0),
-            )}
-          </div>
-          <div className={styles.statLbl}>Chiffre d'affaires (estimé){pagination.pages > 1 && ' · page'}</div>
-        </div>
-      </div>
+      <StatistiquesSejoursCartes version={version} />
 
       <div className={styles.dcard}>
         <div className={styles.dcardTitle}>
@@ -337,7 +305,7 @@ export function SejoursFactures() {
             onChange={(e) => filtrer(setFutursSeuls)(e.target.checked)}
             style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
           />
-          Séjours futurs uniquement (en cours compris)
+          Masquer les séjours passés
         </label>
 
         {/* Les filtres restent utilisables : un nouveau chargement efface l'erreur */}
@@ -449,7 +417,7 @@ export function SejoursFactures() {
                 <tr>
                   <td colSpan={8}>
                     Aucun séjour ne correspond.
-                    {futursSeuls && ' Pour chercher dans le passé, décochez « Séjours futurs uniquement ».'}
+                    {futursSeuls && ' Pour chercher dans le passé, décochez « Masquer les séjours passés ».'}
                   </td>
                 </tr>
               )}
@@ -457,17 +425,26 @@ export function SejoursFactures() {
           </table>
         </div>
 
-        {pagination.pages > 1 && (
-          <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12, marginTop: 12 }}>
-            <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
-              ← Précédent
-            </button>
-            <span style={{ fontSize: 13 }}>Page {page + 1} sur {pagination.pages}</span>
-            <button type="button" className={styles.tblEdit} disabled={page >= pagination.pages - 1} onClick={() => setPage(page + 1)}>
-              Suivant →
-            </button>
-          </nav>
-        )}
+        <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
+          <label style={{ fontSize: 13 }}>
+            Séjours par page{' '}
+            <select className={styles.dformInput} style={{ width: 'auto', padding: '4px 8px', fontSize: 13 }}
+              value={taille} onChange={(e) => filtrer(setTaille)(Number(e.target.value))}>
+              {TAILLES_PAGE.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          {nbPages > 1 && (
+            <>
+              <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
+                ← Précédent
+              </button>
+              <span style={{ fontSize: 13 }}>Page {page + 1} sur {nbPages}</span>
+              <button type="button" className={styles.tblEdit} disabled={page >= nbPages - 1} onClick={() => setPage(page + 1)}>
+                Suivant →
+              </button>
+            </>
+          )}
+        </nav>
       </div>
 
       {/* Modale de détail */}
@@ -550,6 +527,7 @@ export function SejoursFactures() {
                           <input className={styles.dformInput} type="time" value={editHeureDepart} onChange={(e) => setEditHeureDepart(e.target.value)} />
                         </div>
                       </div>
+                      <AlerteChevauchement dateArrivee={editDateArrivee} dateDepart={editDateDepart} sejourId={detail.id} />
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel}>Min. personnes</label>

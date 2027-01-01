@@ -3,6 +3,7 @@ import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { NumberInput } from '../common/NumberInput'
+import { AlerteChevauchement } from './AlerteChevauchement'
 import { adminApi, locataireApi, messageRefus, sejourApi } from '../../services/api'
 import type { TarifPersonne, Locataire, ModePaiement, ConfigItem, LigneSejour, Sejour } from '../../types'
 import { estChauffage, formatEuros } from '../../utils/calcul'
@@ -416,6 +417,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
             <input id="heure-depart" className={styles.dformInput} type="time" value={heureDepart} onChange={(e) => setHeureDepart(e.target.value)} />
           </div>
         </div>
+
+        <AlerteChevauchement dateArrivee={dateArrivee} dateDepart={dateDepart} sejourId={sejour?.id} />
 
         {/* Objet et nom de groupe */}
         <div className={styles.formGrid}>

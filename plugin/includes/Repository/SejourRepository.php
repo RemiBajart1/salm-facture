@@ -131,6 +131,42 @@ class SejourRepository {
         return [ 'items' => $items, 'total' => $total, 'page' => $page, 'size' => $size ];
     }
 
+    /** Statut, date d'arrivée et montant facturé des séjours arrivant depuis une date. */
+    public function find_pour_statistiques( string $depuis ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT s.id, s.statut, s.date_debut,
+                        (SELECT f.montant_total FROM {$this->table_facture} f
+                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')
+                          ORDER BY f.id DESC LIMIT 1) AS montant_facture
+                 FROM {$this->table} s WHERE s.date_debut >= %s",
+                $depuis
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
+    /**
+     * Séjours non annulés occupant ces dates. Un départ le jour d'une arrivée n'est pas un chevauchement ;
+     * deux journées à la même date en sont un.
+     *
+     * @param int $exclure Séjour en cours de modification, 0 à la création.
+     */
+    public function find_chevauchements( string $debut, string $fin, int $exclure = 0 ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "{$this->select_with_locataire()}
+                 WHERE s.statut <> 'ANNULE' AND s.id <> %d
+                   AND ((s.date_debut < %s AND s.date_fin > %s) OR (s.date_debut = %s AND s.date_fin = %s))
+                 ORDER BY s.date_debut ASC, s.id ASC",
+                $exclure, $fin, $debut, $debut, $fin
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
     public function create( array $data ): int {
         global $wpdb;
         $wpdb->insert( $this->table, $data );

@@ -92,6 +92,15 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Nom du champ « Options présaisies » ? | « Particularités », visible sur le bon de réservation. |
 | Que voit-on pendant la modification ? | Ni le bon de réservation ni la facture. |
 
+## Liste des séjours et totaux
+
+| Question | Réponse |
+|---|---|
+| Réservation sur des dates déjà prises ? | Avertir sans bloquer ; la rotation le même jour est tolérée. |
+| CA prévisionnel de l'année N ? | Le reste à facturer. |
+| Les réservations non confirmées comptent-elles ? | Non, confirmées seulement. |
+| Comment estimer et rattacher à une année ? | Comme le bon de réservation ; année de la date d'arrivée. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

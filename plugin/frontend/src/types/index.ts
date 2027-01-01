@@ -153,6 +153,18 @@ export interface ConfigSiteEntry {
   description?: string
 }
 
+/** Totaux de la page « Séjours et factures », par année d'arrivée */
+export interface StatistiquesSejours {
+  annee: number
+  sejours: number
+  planifies: { annee: number; nombre: number }[]
+  ca: {
+    precedent: { annee: number; facture: number }
+    courant: { annee: number; facture: number; previsionnel: number }
+    suivant: { annee: number; previsionnel: number }
+  }
+}
+
 /* ── DTOs Requêtes ── */
 
 /** Supplément saisi à la réservation */
