@@ -101,15 +101,16 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Quel statut afficher pour un séjour facturé ? | Un libellé dérivé de la facture ; le statut en base ne change pas. |
 
-## Facture proforma ([facturation.md](facturation.md#12-bis-facture-proforma))
+## Règles comptables ([facturation.md](facturation.md#12-règles-comptables--émission-paiement-correction))
+
+Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le métier.
 
 | Question | Réponse |
 |---|---|
-| Quand une proforma payée par virement devient-elle une facture ? | Quand le trésorier confirme la réception. |
-| Chèque ou espèces : que produit la transformation ? | Une facture réglée ; photo du chèque obligatoire. |
-| Que peut annuler le gardien ? | La proforma seule. |
-| Jusqu'à quand le gardien voit-il les photos de chèque ? | Jusqu'à 7 jours après le départ. |
-| Que devient la proforma une fois la facture émise ? | Elle est supprimée. |
+| Quels statuts de facture ? | `EMISE` et `PAYEE`. Aucune ne se modifie. |
+| Comment corriger une facture émise ? | Nouvelle facture « annule et remplace » ; avertissement après 4 h, sans blocage. |
+| Qui corrige une facture payée ? | Le trésorier seul, par avoir et/ou facture complémentaire. |
+| Que se passe-t-il au paiement ? | Le PDF est régénéré avec date, mode et référence ; numéro et contenu inchangés. |
 
 ## Sécurité (revue de décembre 2026)
 
@@ -148,7 +149,6 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Que doit-on enregistrer comme statut du séjour ? | La réservation seulement : `NON_CONFIRME`, `PLANIFIE` (confirmée), `ANNULE`. « À venir / En cours / Terminé » se calculent d'après les dates. |
 | Peut-on saisir hors des dates du séjour ? | Oui, après un avertissement « vous modifiez un séjour futur/passé » à confirmer. Pas de bouton « marquer en cours ». |
-| Jusqu'à quand le gardien peut-il annuler une proforma ? | Tant qu'elle n'est pas réglée. Passé 4 h depuis la première proforma, avertissement sans blocage. |
 
 ## Écarts connus entre code et specs
 

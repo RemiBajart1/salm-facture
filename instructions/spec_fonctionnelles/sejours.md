@@ -47,7 +47,7 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 ## Réouverture d'un séjour passé ou facturé
 
 - Un séjour dont la facture est `EMISE` ou `PAYEE` est verrouillé pour tous, resp. location et trésorier compris (`409`).
-- Le resp. location et le trésorier peuvent le corriger par l'action « Modification – réouvrir le séjour ». Après confirmation, l'ancienne facture est « annulée » (statut technique `INVALIDE` ; elle n'est ni modifiée ni supprimée).
+- Une facture ne se modifie pas : voir les [règles de correction](facturation.md#12-règles-comptables--émission-paiement-correction).
 - Tant que la nouvelle facture n'est pas établie, le séjour s'affiche « En correction » (son statut n'est pas écrasé).
 - Les paiements déjà encaissés sont repris sur la nouvelle facture : listés et déduits ; elle est `PAYEE` s'ils la couvrent ; un trop-perçu est affiché comme à rembourser.
 - Après réouverture, ils corrigent la fiche du séjour (dates, forfait, notes…) et, avec les écrans du gardien, les effectifs réels et les suppléments.
@@ -153,6 +153,5 @@ Pour les règles de calcul de la facture, voir [Facturation](facturation.md).
 Règle Importante : une fois la facture éditée, le gardien ne peut plus saisir le nombre de personnes, les options, etc.
 Ces données doivent être verrouillées visuellement et techniquement
 
-En cas d'erreur, le gardien annule la [proforma](facturation.md#12-bis-facture-proforma) pour débloquer la saisie. Une facture définitive est figée pour lui.
-Le resp. location et le trésorier peuvent réouvrir une facture définitive en cas d'erreur détectée a posteriori.
+En cas d'erreur : le gardien corrige une facture émise, le trésorier seul une facture payée ([règles](facturation.md#12-règles-comptables--émission-paiement-correction)).
 Une nouvelle facture (nouveau numéro) sera éditée dans ce cas.

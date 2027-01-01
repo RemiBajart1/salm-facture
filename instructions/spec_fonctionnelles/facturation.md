@@ -15,33 +15,56 @@ Idem pour les lignes de configuration (IBAN, adresse...)
 Pour toutes les données apparaissant sur la facture, les données sont copiées en snapshot dans la facture au moment de sa génération, et ne sont jamais relues depuis la configuration par la suite.
 Cela garantit qu'une facture émise reste un document légal immuable, même si un élément de configuration en est modifié (tarifs, adresse, libellés...)
 **Rappel : cette règle est indispensable et ne doit jamais être violée**
-En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflétant les conditions au moment de la génération. Seule une facture `BROUILLON` peut être regénérée et mise à jour.
-Elle peut éventuellement être regénérée : dans ce cas son contenu doit être strictement identique à l'original (à la mise en forme près)
+En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflétant les conditions au moment de la génération. Son PDF n'est produit à nouveau que pour y porter le règlement (§1.2), à partir des données figées, jamais des données actuelles du séjour.
 
 
-### 1.2 Immuabilité des factures
+### 1.2 Règles comptables : émission, paiement, correction
 
-Une facture `EMISE` ou `PAYEE` ne peut pas être recalculée → `409 CONFLICT`.
-Seule une facture `BROUILLON` peut être regénérée.
+> **Règles décidées, code pas encore conforme.** La proforma est supprimée du métier : elle n'existe plus dans ces règles. Les points marqués « à confirmer » attendent la réponse du mainteneur.
 
-### 1.2 bis Facture proforma
+**Deux statuts seulement : `EMISE` et `PAYEE`.** Une facture n'est jamais modifiée ni supprimée : numéro, lignes, montants, coordonnées et date d'émission sont figés. La saisie du séjour est verrouillée. `BROUILLON` et `INVALIDE` ne sont que des états techniques (écriture en cours, facture remplacée).
 
-| Étape | Qui | Effet |
+**Numérotation** : unique, chronologique et continue, sans trou.
+
+#### Paiement (`EMISE` → `PAYEE`)
+- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas.
+- *À confirmer* : le PDF d'origine est conservé en plus.
+
+#### Corriger une facture `EMISE`
+- Le gardien peut la corriger : une nouvelle facture, avec un nouveau numéro, porte la mention « Annule et remplace la facture FAC-AAAA-NNN du JJ/MM/AAAA ».
+- Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
+- L'ancienne facture est conservée.
+- *À confirmer* : le resp. location et le trésorier le peuvent aussi ; l'ancienne reste valable tant que la nouvelle n'est pas établie.
+
+#### Corriger une facture `PAYEE`
+**Le trésorier seul.** La facture payée ne se remplace pas : on émet un document complémentaire.
+
+| Nature de l'erreur | Documents | Argent |
 |---|---|---|
-| Établir la proforma | gardien, resp. location, trésorier | statut `PROFORMA`, numéro `PF-AAAA-<séjour>-<n>`, envoyée au locataire (ou établie sans envoi) ; la saisie est verrouillée |
-| Annuler la proforma | idem, à tout moment avant le règlement | elle passe `INVALIDE`, la saisie est débloquée ; le séjour n'est pas « En correction ». Passé 4 h depuis la première proforma, le gardien est averti mais pas bloqué |
-| Régler en chèque ou espèces | gardien, resp. location, trésorier | facture définitive `FAC-AAAA-NNN`, `PAYEE`, envoyée au locataire ; photo obligatoire pour un chèque |
-| Régler par virement | **trésorier seul** | idem, à la réception du virement |
+| Trop-perçu (remise oubliée, quantité à la baisse) | avoir partiel du montant de la différence | remboursement, ou déduction d'une prochaine facture |
+| Sous-facturation (prestation oubliée, prix à la hausse) | facture complémentaire (ou avoir total + nouvelle facture) | le client règle le complément |
+| Erreur administrative (nom, adresse, SIRET, libellé, TVA) | avoir total + nouvelle facture corrigée | aucun mouvement : le paiement est rattaché à la nouvelle facture |
 
-- La facture définitive reprend les montants et les snapshots de la proforma ; seuls changent le numéro, la date d'émission, l'échéance et les paiements.
-- Le solde (total moins paiements déjà encaissés) est enregistré au règlement ; aucun paiement ne se saisit à part tant qu'une proforma est en cours.
-- Une proforma ne consomme aucun numéro de facture.
-- Génération, règlement et annulation de réservation sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
-- Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ (`403` ensuite).
-- Une fois la facture émise, la proforma dont elle est issue est **supprimée** (ligne et PDF). Les proformas annulées auparavant restent en `INVALIDE`.
-- Les factures d'annulation restent établies directement (`EMISE`), sans proforma ; le trésorier les marque réglées à réception du virement.
+#### Mentions d'un avoir
+- Titre « Avoir » au lieu de « Facture ».
+- Numéro chronologique, dans la séquence des factures ou une série dédiée continue (*à confirmer* : série `AV-AAAA-NNN`).
+- « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
+- Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
+- *À confirmer* : date et mode du remboursement notés par le trésorier.
 
-### 1.2 ter Statuts et actions
+#### TVA (*à confirmer*)
+Aucune mention de TVA ne figure aujourd'hui sur la facture. Proposition : franchise en base, mention modifiable par le trésorier, par défaut « TVA non applicable, art. 293 B du CGI ».
+
+#### Sources
+Extraits de recherche seulement, les textes complets n'ont pas été lus : à faire confirmer par le trésorier ou un comptable.
+[BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
+
+#### Règlement et traitements
+- Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).
+- Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
+- Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
+
+### 1.2 bis Statuts
 
 **Séjour** : seul le statut de la réservation est enregistré. « À venir », « En cours » et « Terminé » se déduisent des dates.
 
@@ -53,34 +76,15 @@ stateDiagram-v2
     PLANIFIE --> ANNULE : annuler avec facturation
 ```
 
-**Facture** (une seule active par séjour) :
+**Facture** :
 
 ```mermaid
 stateDiagram-v2
-    state "aucune facture" as AUCUNE
-    [*] --> AUCUNE
-    AUCUNE --> PROFORMA : établir (saisie complète)
-    PROFORMA --> INVALIDE : annuler la proforma
-    PROFORMA --> PAYEE : régler (chèque, espèces ; virement par le trésorier)
-    AUCUNE --> EMISE : annulation de réservation (acompte ou forfait)
-    EMISE --> PAYEE : paiements couvrant le total
-    EMISE --> INVALIDE : réouvrir (resp. location, trésorier)
-    PAYEE --> INVALIDE : réouvrir (resp. location, trésorier)
-    INVALIDE --> AUCUNE : la saisie est de nouveau possible
+    [*] --> EMISE : établir (saisie complète, ou annulation de réservation)
+    EMISE --> PAYEE : règlement (PDF régénéré)
+    EMISE --> REMPLACEE : corriger, nouvelle facture « annule et remplace »
+    PAYEE --> PAYEE : avoir ou facture complémentaire (trésorier)
 ```
-
-| Action | Facture concernée | Qui | Saisie du séjour |
-|---|---|---|---|
-| Établir la proforma | aucune | gardien, resp. location, trésorier | se verrouille |
-| Annuler la proforma | `PROFORMA` | gardien, resp. location, trésorier | se déverrouille |
-| Régler (chèque, espèces) | `PROFORMA` | gardien, resp. location, trésorier | reste verrouillée |
-| Régler par virement | `PROFORMA` | trésorier | reste verrouillée |
-| Enregistrer un paiement | `EMISE` | resp. location, trésorier | reste verrouillée |
-| Réouvrir | `EMISE`, `PAYEE` | resp. location, trésorier | se déverrouille |
-| Renvoyer par e-mail | active | resp. location, trésorier | — |
-| Regénérer le PDF | active | trésorier | — |
-
-Une facture d'annulation entièrement couverte par les paiements déjà encaissés naît `PAYEE`. `BROUILLON` n'est qu'un état technique, pendant l'écriture du PDF.
 
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
 HEBERGEMENT`. Les catégories de tarifs s'appliquent normalement ; le forfait est un **plancher par nuit**.
@@ -233,7 +237,7 @@ Les champs suivants sont copiés en snapshot depuis `config_site` au moment de l
 
 ### 4.7 Immuabilité des factures
 
-Une facture `EMISE` ou `PAYEE` ne peut plus être recalculée (erreur `409 CONFLICT`). Seule une facture `BROUILLON` peut être regénérée.
+Voir [§1.2](#12-règles-comptables--émission-paiement-correction).
 
 
 ## FAQ
