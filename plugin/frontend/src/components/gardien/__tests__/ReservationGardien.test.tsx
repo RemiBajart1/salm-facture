@@ -6,7 +6,7 @@ import { ReservationGardien } from '../ReservationGardien'
 
 const sejour = {
   id: 1, statut: 'PLANIFIE', date_debut: '2027-03-05', date_fin: '2027-03-07', nb_nuits: 2,
-  locataire_nom_snapshot: 'Dupont', min_personnes_total: 40,
+  locataire_nom_snapshot: 'Dupont', min_personnes_total: 40, notes: 'Clé chez le voisin',
   categories: [{ id: 1, nom_snapshot: 'Adulte', prix_nuit_snapshot: 18, nb_previsionnel: 30 }],
 }
 
@@ -26,6 +26,7 @@ describe('ReservationGardien', () => {
 
     expect(await screen.findByRole('link', { name: /BR-2027-001/ })).toHaveAttribute('href', '/bon.pdf')
     expect(screen.getByText('Dupont')).toBeInTheDocument()
+    expect(screen.getByText('Clé chez le voisin')).toBeInTheDocument()
     expect(screen.getByText('30')).toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()

@@ -45,6 +45,7 @@ export function ReservationGardien({ sejourId }: { sejourId: string }) {
     ['Forfait minimum', `${sejour.minPersonnesTotal} personnes`],
     ['Mode de paiement', sejour.modePaiement && { CHEQUE: 'Chèque', VIREMENT: 'Virement', ESPECES: 'Espèces' }[sejour.modePaiement]],
     ['Particularités', sejour.optionsPresaisies],
+    ['Notes internes', sejour.notesInternes],
   ]
 
   return (
