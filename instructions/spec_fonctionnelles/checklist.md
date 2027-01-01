@@ -30,7 +30,7 @@ Le gardien coche/remplit les items pour le séjour en cours : celui dont les dat
 - Séjours marquables : le **dernier séjour passé**, le **prochain séjour à venir** et celui des dates du jour ; jamais un séjour annulé ou non confirmé.
 - **Un seul à la fois** : en marquer un retire le statut des autres.
 - Le gardien peut le terminer : il redevient `PLANIFIE` s'il n'a pas commencé, sinon `TERMINE`.
-- Le statut `EN_COURS` permet aussi au gardien d'invalider la facture du séjour (voir [sejours.md](sejours.md)).
+- Marquer un séjour passé ouvre sa checklist mais **pas** l'invalidation de sa facture : le gardien ne peut plus l'invalider après la date de départ (voir [sejours.md](sejours.md)).
 
 ## Données par défaut
 Ces items sont à préconfigurer lors de la création de la feature (mock + db initiale) :

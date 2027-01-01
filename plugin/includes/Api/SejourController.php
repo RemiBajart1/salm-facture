@@ -340,7 +340,8 @@ class SejourController {
             // Resp. location et trésorier peuvent réouvrir n'importe quel séjour.
             if ( $this->est_restreint( $request ) ) {
                 $sejour = $this->sejour_service->find_or_fail( $sejour_id );
-                if ( $sejour['statut'] !== 'EN_COURS' ) {
+                // Marquer un séjour passé « En cours » ouvre sa checklist, pas la réouverture de sa facture.
+                if ( $sejour['statut'] !== 'EN_COURS' || $sejour['date_fin'] < current_time( 'Y-m-d' ) ) {
                     throw new InvalidInputException( "Le gardien ne peut invalider une facture que sur un séjour en cours." );
                 }
             }

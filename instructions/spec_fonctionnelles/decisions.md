@@ -108,6 +108,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Quels séjours le gardien peut-il marquer « En cours » ? | Le dernier passé et le prochain (et celui des dates du jour). |
 | Quand la checklist est-elle saisissable ? | Pendant les dates du séjour, ou s'il est marqué « En cours ». |
 | Comment cesse-t-il d'être « En cours » ? | Le gardien le termine ; un seul séjour à la fois. |
+| Le gardien peut-il invalider la facture d'un séjour passé qu'il a marqué ? | Non : plus d'invalidation après la date de départ. |
 
 ## Écarts connus entre code et specs
 

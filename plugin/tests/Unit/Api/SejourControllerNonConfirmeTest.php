@@ -95,4 +95,21 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
             $this->assertSame( 200, $controller->list( $request )->get_status() );
         }
     }
+
+    public function test_le_gardien_n_invalide_pas_la_facture_d_un_sejour_passe_marque_en_cours(): void {
+        \Brain\Monkey\Functions\when( 'current_time' )->justReturn( '2025-07-12' );
+        $sejour_service = Mockery::mock( SejourService::class );
+        $sejour_service->shouldReceive( 'find_or_fail' )
+            ->andReturn( [ 'id' => 1, 'statut' => 'EN_COURS', 'date_fin' => '2025-07-06' ] );
+        $facture_service = Mockery::mock( FactureService::class );
+        $facture_service->shouldNotReceive( 'invalider' );
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'EN_COURS' ] );
+        $controller = new SejourController(
+            $sejour_repo, $sejour_service, $facture_service, Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+
+        $this->assertSame( 400, $controller->invalider_facture( $this->request( 'locagest_gardien' ) )->get_status() );
+    }
 }
