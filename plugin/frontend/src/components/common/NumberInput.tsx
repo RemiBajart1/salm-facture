@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import styles from './NumberInput.module.css'
 
 interface NumberInputProps {
@@ -20,9 +20,12 @@ export function NumberInput({
 }: NumberInputProps) {
   const [inputValue, setInputValue] = useState(String(value))
 
-  useEffect(() => {
+  // Resynchronisation pendant le rendu : un effet différé pourrait écraser une saisie en cours
+  const [valeurAffichee, setValeurAffichee] = useState(value)
+  if (value !== valeurAffichee) {
+    setValeurAffichee(value)
     setInputValue(String(value))
-  }, [value])
+  }
 
   const handleDecrement = () => {
     if (value > min) onChange(value - 1)

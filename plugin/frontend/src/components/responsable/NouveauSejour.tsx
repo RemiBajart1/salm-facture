@@ -545,14 +545,14 @@ export function NouveauSejour() {
       )}
 
       {/* Suppléments présélectionnés */}
-      {catalogueItems.length > 0 && (
+      {proposes.length > 0 && (
         <div className={styles.dcard}>
           <div className={styles.dcardTitle}>Suppléments présélectionnés</div>
           <div className={styles.tealBox}>
             ℹ️ Cochez les suppléments que le gardien retrouvera déjà ajoutés (quantité 1). Il pourra les modifier ou en ajouter d'autres.
           </div>
           {Object.entries(
-            catalogueItems.reduce<Record<string, ConfigItem[]>>((acc, item) => {
+            proposes.reduce<Record<string, ConfigItem[]>>((acc, item) => {
               const cat = item.categorie
               if (!acc[cat]) acc[cat] = []
               acc[cat].push(item)

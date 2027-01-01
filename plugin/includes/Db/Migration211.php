@@ -13,11 +13,14 @@ class Migration211 {
         // Une seule fois : ne pas écraser ensuite les réglages du trésorier.
         if ( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$config} WHERE cle = %s", 'prix_journee_seule' ) ) ) return;
 
-        $wpdb->insert( $config, [
+        // Deux requêtes simultanées après un déploiement : seule celle qui crée la clé continue.
+        $cree = $wpdb->insert( $config, [
             'cle'         => 'prix_journee_seule',
             'valeur'      => '10',
             'description' => 'Prix par personne d\'une réservation sans nuitée (€)',
         ] );
+        if ( ! $cree ) return;
+
         $wpdb->update( $config, [ 'valeur' => '40' ], [ 'cle' => 'min_personnes_journee', 'valeur' => '15' ] );
         $wpdb->insert( $wpdb->prefix . 'locagest_config_item', [
             'libelle'       => 'Chauffage (journée sans nuitée)',
