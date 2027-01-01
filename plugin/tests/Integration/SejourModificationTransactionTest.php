@@ -7,7 +7,7 @@ namespace Locagest\Tests\Integration;
 use Locagest\Service\SejourService;
 use Locagest\Utils\Exceptions\NotFoundException;
 
-/** Une modification de séjour en échec ne laisse aucune écriture partielle. */
+/** Une création ou une modification de séjour en échec ne laisse aucune écriture partielle. */
 class SejourModificationTransactionTest extends LocagestIntegrationTestCase {
 
     private SejourService $service;
@@ -56,8 +56,8 @@ class SejourModificationTransactionTest extends LocagestIntegrationTestCase {
         }
     }
 
-    public function test_un_echec_en_recreant_les_supplements_les_conserve(): void {
-        // La suppression passe, la recréation échoue.
+    /** Exécute l'action alors que toute insertion de ligne de séjour échoue. */
+    private function avec_lignes_en_panne( callable $action ): void {
         $saboter = fn( string $sql ) => str_starts_with( $sql, 'INSERT INTO `' . self::$wpdb->prefix . 'locagest_ligne_sejour`' )
             ? 'INSERT INTO table_inexistante VALUES (1)'
             : $sql;
@@ -65,16 +65,49 @@ class SejourModificationTransactionTest extends LocagestIntegrationTestCase {
         $affichage = self::$wpdb->suppress_errors( true );
 
         try {
-            $this->service->update_sejour( $this->sejour_id, [
-                'notes'       => 'après',
-                'supplements' => [ [ 'config_item_id' => $this->item_id, 'quantite' => 20 ] ],
-            ] );
-            $this->fail( 'Exception attendue' );
-        } catch ( \RuntimeException ) {
-            $this->assert_sejour_intact();
+            $action();
         } finally {
             remove_filter( 'query', $saboter );
             self::$wpdb->suppress_errors( $affichage );
         }
+    }
+
+    public function test_un_echec_en_recreant_les_supplements_les_conserve(): void {
+        // La suppression passe, la recréation échoue.
+        $this->avec_lignes_en_panne( function (): void {
+            try {
+                $this->service->update_sejour( $this->sejour_id, [
+                    'notes'       => 'après',
+                    'supplements' => [ [ 'config_item_id' => $this->item_id, 'quantite' => 20 ] ],
+                ] );
+                $this->fail( 'Exception attendue' );
+            } catch ( \RuntimeException ) {
+                $this->assert_sejour_intact();
+            }
+        } );
+    }
+
+    public function test_un_echec_a_la_creation_ne_laisse_rien(): void {
+        $tables  = [ 'locataire', 'sejour', 'sejour_categorie', 'ligne_sejour' ];
+        $compter = fn() => array_map(
+            fn( $table ) => (int) self::$wpdb->get_var( 'SELECT COUNT(*) FROM ' . self::$wpdb->prefix . "locagest_$table" ),
+            $tables
+        );
+        $avant = $compter();
+
+        $this->avec_lignes_en_panne( function () use ( $compter, $avant ): void {
+            try {
+                $this->service->creer( [
+                    'locataire'   => [ 'nom' => 'Nouveau', 'email' => 'nouveau@test.fr' ],
+                    'date_debut'  => '2027-04-02',
+                    'date_fin'    => '2027-04-04',
+                    'categories'  => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 30 ] ],
+                    'supplements' => [ [ 'config_item_id' => $this->item_id, 'quantite' => 5 ] ],
+                ] );
+                $this->fail( 'Exception attendue' );
+            } catch ( \RuntimeException ) {
+                $this->assertSame( $avant, $compter() );
+            }
+        } );
     }
 }

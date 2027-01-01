@@ -169,7 +169,7 @@ class SejourRepository {
 
     public function create( array $data ): int {
         global $wpdb;
-        $wpdb->insert( $this->table, $data );
+        Transaction::verifier( $wpdb->insert( $this->table, $data ) );
         return (int) $wpdb->insert_id;
     }
 
