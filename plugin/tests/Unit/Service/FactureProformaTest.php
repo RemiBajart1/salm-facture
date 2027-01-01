@@ -59,7 +59,7 @@ class FactureProformaTest extends LocagestUnitTestCase {
     }
 
     private function facture_en_cours( string $statut ): void {
-        $facture = [ 'id' => 10, 'sejour_id' => 1, 'numero' => 'PF-2027-1-1', 'statut' => $statut, 'montant_total' => '720.00', 'locataire_email_snapshot' => '' ];
+        $facture = [ 'id' => 10, 'sejour_id' => 1, 'numero' => 'PF-2027-1-1', 'statut' => $statut, 'montant_total' => '720.00', 'locataire_email_snapshot' => '', 'pdf_path' => 'locagest/factures/pf.pdf' ];
         $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( $facture );
         $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( $facture );
         $this->facture_repo->shouldReceive( 'next_numero_dans_transaction' )->andReturn( 'FAC-2027-001' );
@@ -87,12 +87,30 @@ class FactureProformaTest extends LocagestUnitTestCase {
             ->andReturn( 11 );
         $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/f.pdf' );
         $this->facture_repo->shouldReceive( 'update' )->once()->with( 11, [ 'pdf_path' => 'locagest/factures/f.pdf' ] );
-        $this->facture_repo->shouldReceive( 'update' )->once()->with( 10, [ 'statut' => 'INVALIDE' ] );
+        $this->facture_repo->shouldReceive( 'supprimer_proforma' )->once()->with( 10 );
+        $this->file_service->shouldReceive( 'supprimer' )->once()->with( 'locagest/factures/pf.pdf' );
 
         $facture = $this->service->regler( 1, [ 'mode' => 'CHEQUE' ], [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ] );
 
         $this->assertSame( 'PAYEE', $facture['statut'] );
         $this->assertSame( 'FAC-2027-001', $facture['numero'] );
+    }
+
+    public function test_un_reglement_en_echec_ne_laisse_aucun_fichier(): void {
+        $this->facture_en_cours( 'PROFORMA' );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 7 );
+        $this->paiement_repo->shouldReceive( 'update' );
+        $this->file_service->shouldReceive( 'save_cheque' )->andReturn( 'locagest/cheques/c.jpg' );
+        $this->facture_repo->shouldReceive( 'create' )->andReturn( 11 );
+        $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/f.pdf' );
+        $this->facture_repo->shouldReceive( 'update' )->andThrow( new \RuntimeException( 'Écriture en base en échec.' ) );
+        $this->file_service->shouldReceive( 'supprimer' )->once()->with( 'locagest/cheques/c.jpg' );
+        $this->file_service->shouldReceive( 'supprimer' )->once()->with( 'locagest/factures/f.pdf' );
+        $this->file_service->shouldNotReceive( 'supprimer' )->with( 'locagest/factures/pf.pdf' );
+
+        $this->expectException( \RuntimeException::class );
+        $this->service->regler( 1, [ 'mode' => 'CHEQUE' ], [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ] );
     }
 
     public function test_sans_proforma_rien_n_est_regle(): void {

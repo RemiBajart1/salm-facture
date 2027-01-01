@@ -117,6 +117,9 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
 
         $relue = $facture_service->get_by_sejour( $id );
         $this->assertSame( 'PAYEE', $relue['statut'] );
+        // La proforma réglée est supprimée ; celle annulée auparavant reste tracée.
+        $numeros = self::$wpdb->get_col( 'SELECT numero FROM ' . self::$wpdb->prefix . 'locagest_facture ORDER BY id' );
+        $this->assertSame( [ $premiere['numero'], $facture['numero'] ], $numeros );
         $this->assertSame( (float) $seconde['montant_total'], (float) $relue['montant_total'] );
         $this->assertCount( 1, $relue['paiements'] );
 
