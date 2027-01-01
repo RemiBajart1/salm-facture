@@ -2,6 +2,7 @@ name: Déployer le plugin par SFTP
 description: Synchronise le paquet LocaGest vers wp-content/plugins/locagest.
 
 inputs:
+  version: { description: Version inscrite dans le plugin, required: true }
   host: { description: Serveur SFTP, required: true }
   port: { description: 'Port SFTP (22 par défaut)', required: false }
   user: { description: Utilisateur SFTP, required: true }
@@ -17,6 +18,14 @@ runs:
       with:
         name: locagest-plugin
         path: package
+
+    - name: Inscrire la version dans le plugin
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        sed -i -E "s/^( \* Version: +).*/\1$VERSION/; s/^(define\( 'LOCAGEST_VERSION', +')[^']*/\1$VERSION/" package/locagest.php
+        [ "$(grep -cF "$VERSION" package/locagest.php)" -eq 2 ] || { echo "::error::Version non inscrite dans locagest.php."; exit 1; }
 
     - name: Installer lftp
       shell: bash

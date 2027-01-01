@@ -16,6 +16,13 @@ permissions:
   contents: read
 
 jobs:
+  pipeline-test:
+    name: Pipeline - Tests du calcul de version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -m unittest discover -s .github/scripts -v
+
   plugin-test-unit:
     name: Plugin - Tests unitaires
     runs-on: ubuntu-latest
