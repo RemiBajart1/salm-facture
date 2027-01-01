@@ -1,0 +1,35 @@
+name: Déployer le plugin par SFTP
+description: Synchronise le paquet LocaGest vers wp-content/plugins/locagest.
+
+inputs:
+  host: { description: Serveur SFTP, required: true }
+  port: { description: 'Port SFTP (22 par défaut)', required: false }
+  user: { description: Utilisateur SFTP, required: true }
+  remote-dir: { description: Dossier distant du plugin, required: true }
+  known-hosts: { description: Clé publique du serveur (format known_hosts), required: true }
+  password: { description: Mot de passe (si pas de clé), required: false }
+  private-key: { description: Clé privée SSH sans phrase secrète (si pas de mot de passe), required: false }
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: locagest-plugin
+        path: package
+
+    - name: Installer lftp
+      shell: bash
+      run: command -v lftp >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq lftp; }
+
+    - name: Envoyer le plugin
+      shell: bash
+      env:
+        SFTP_HOST: ${{ inputs.host }}
+        SFTP_PORT: ${{ inputs.port }}
+        SFTP_USER: ${{ inputs.user }}
+        SFTP_REMOTE_DIR: ${{ inputs.remote-dir }}
+        SFTP_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        SFTP_PRIVATE_KEY: ${{ inputs.private-key }}
+        LFTP_PASSWORD: ${{ inputs.password }}
+      run: bash "$GITHUB_ACTION_PATH/deploy.sh" package

@@ -1,0 +1,103 @@
+name: Déploiement
+
+# Lancement manuel, depuis main uniquement : test puis production.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Aucun secret de déploiement ici : ce job exécute du code tiers (npm, Composer).
+  build:
+    name: Tests et paquet du plugin
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, dom, gd, intl, fileinfo
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: plugin/frontend/package-lock.json
+
+      - name: Tests unitaires PHP
+        working-directory: plugin
+        run: |
+          composer install --no-interaction --prefer-dist
+          vendor/bin/phpunit --configuration phpunit.xml --no-coverage
+
+      - name: Tests et build du frontend
+        working-directory: plugin/frontend
+        run: |
+          npm ci
+          npm test -- --run
+          npm run build
+
+      - name: Préparer le paquet (sans les dépendances de développement)
+        working-directory: plugin
+        run: |
+          rm -rf vendor
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          mkdir -p ../package/frontend
+          cp -r locagest.php includes vendor ../package/
+          cp -r frontend/build ../package/frontend/
+          rm -f ../package/frontend/build/mockServiceWorker.js
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: locagest-plugin
+          path: package
+          # Le manifest Vite est dans build/.vite/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  deploy-test:
+    name: Déploiement en test
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/deploy-sftp
+        with:
+          host: ${{ vars.SFTP_HOST }}
+          port: ${{ vars.SFTP_PORT }}
+          user: ${{ vars.SFTP_USER }}
+          remote-dir: ${{ vars.SFTP_REMOTE_DIR }}
+          known-hosts: ${{ vars.SFTP_KNOWN_HOSTS }}
+          password: ${{ secrets.SFTP_PASSWORD }}
+          private-key: ${{ secrets.SFTP_PRIVATE_KEY }}
+
+  deploy-prod:
+    name: Déploiement en production
+    needs: deploy-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: prod
+    concurrency:
+      group: deploy-prod
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/deploy-sftp
+        with:
+          host: ${{ vars.SFTP_HOST }}
+          port: ${{ vars.SFTP_PORT }}
+          user: ${{ vars.SFTP_USER }}
+          remote-dir: ${{ vars.SFTP_REMOTE_DIR }}
+          known-hosts: ${{ vars.SFTP_KNOWN_HOSTS }}
+          password: ${{ secrets.SFTP_PASSWORD }}
+          private-key: ${{ secrets.SFTP_PRIVATE_KEY }}
