@@ -90,6 +90,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Quand une proforma payée par virement devient-elle une facture ? | Quand le trésorier confirme la réception. |
 | Chèque ou espèces : que produit la transformation ? | Une facture réglée ; photo du chèque obligatoire. |
 | Que peut annuler le gardien ? | La proforma seule. |
+| Jusqu'à quand le gardien voit-il les photos de chèque ? | Jusqu'à 7 jours après le départ. |
 
 ## Sécurité (revue de décembre 2026)
 

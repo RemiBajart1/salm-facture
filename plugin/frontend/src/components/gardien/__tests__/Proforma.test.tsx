@@ -40,6 +40,19 @@ describe('Facture proforma', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
+  it('montre la photo du chèque consultable', async () => {
+    repondre('PAYEE')
+    server.use(
+      http.get(`${BASE}/paiements`, () => HttpResponse.json([{ id: 3, montant: '720', mode: 'CHEQUE', nb_photos: 1 }])),
+      http.get(`${BASE}/paiements/3/photo`, () => HttpResponse.json({ photos: ['/cheque.jpg'] })),
+    )
+    render(<Recapitulatif sejourId="1" onNavigate={() => {}} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Voir la photo/ }))
+
+    expect(await screen.findByRole('img', { name: 'Photo du chèque 1' })).toHaveAttribute('src', '/cheque.jpg')
+  })
+
   it('exige la photo du chèque avant de confirmer', async () => {
     repondre('PROFORMA')
     render(<Encaissement sejourId="1" onNavigate={() => {}} />)

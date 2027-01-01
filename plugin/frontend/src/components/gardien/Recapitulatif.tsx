@@ -3,10 +3,11 @@ import { useState, useEffect } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
+import { PhotosCheque } from '../common/PhotosCheque'
 import { sejourApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { factureVerrouille } from '../../utils/facture'
-import type { LigneSejour, Facture } from '../../types'
+import type { LigneSejour, Facture, Paiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 
@@ -20,7 +21,8 @@ interface RecapitulatifProps {
 export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: RecapitulatifProps) {
   const { sejour } = useSejourByIdOrCurrent(sejourId)
   const [lignes, setLignes] = useState<LigneSejour[]>([])
-  const [encaisse, setEncaisse] = useState(0)
+  const [paiements, setPaiements] = useState<Paiement[]>([])
+  const encaisse = paiements.reduce((s, p) => s + p.montant, 0)
   const [facture, setFacture] = useState<Facture | null>(null)
   const [annoncerEnvoi, setAnnoncerEnvoi] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -36,7 +38,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       sejourApi.getPaiements(sejour.id),
     ])
       .then(([lignesData, factureData, paiements]) => {
-        setEncaisse(paiements.reduce((s, p) => s + p.montant, 0))
+        setPaiements(paiements)
         setLignes(lignesData)
         setFacture(factureData)
       })
@@ -153,6 +155,10 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             </>
           )}
         </div>
+
+        {sejour && paiements.filter((p) => p.nbPhotos).map((p) => (
+          <PhotosCheque key={p.id} sejourId={sejour.id} paiementId={p.id} />
+        ))}
 
         {!facture && sejour?.emailLocataire && (
           <div className={styles.infoBox}>

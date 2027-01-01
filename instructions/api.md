@@ -22,7 +22,8 @@
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Lire la facture |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer la facture par email (réutilise le PDF S3 si disponible) |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
-| `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements |
+| `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
+| `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
 
 ### Locataires (`/api/v1/locataires`)
 
