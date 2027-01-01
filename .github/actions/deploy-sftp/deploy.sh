@@ -13,7 +13,7 @@ done
 # La synchronisation supprime les fichiers distants en trop : uniquement dans le dossier du plugin.
 remote_dir="${SFTP_REMOTE_DIR%/}"
 case "$remote_dir" in
-  *wp-content/plugins/locagest) ;;
+  wp-content/plugins/locagest|*/wp-content/plugins/locagest) ;;
   *) echo "::error::SFTP_REMOTE_DIR doit se terminer par wp-content/plugins/locagest."; exit 1 ;;
 esac
 
