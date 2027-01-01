@@ -32,7 +32,9 @@ class CompteRenduController {
     }
 
     public function consulter( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->service->consulter( (int) $request['id'] ) );
+        return ExceptionHandler::handle(
+            fn() => $this->service->consulter( (int) $request['id'], Auth::est_gestionnaire( $request ) )
+        );
     }
 
     public function enregistrer( \WP_REST_Request $request ): \WP_REST_Response {

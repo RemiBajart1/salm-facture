@@ -181,7 +181,8 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
         )}
         {facture?.pdfUrl && factureVerrouille(facture.statut) && (
           <a className={styles.libreBtn} href={facture.pdfUrl} target="_blank" rel="noreferrer">
-            ⬇️ Ouvrir {facture.statut === 'PROFORMA' ? 'la proforma' : 'la facture'} {facture.numero}
+            <span aria-hidden="true">⬇️</span> Ouvrir {facture.statut === 'PROFORMA' ? 'la proforma' : 'la facture'} {facture.numero}
+            {' '}<span className="sr-only">(nouvel onglet)</span>
           </a>
         )}
       </div>

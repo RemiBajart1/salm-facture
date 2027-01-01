@@ -74,7 +74,7 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Méthode | Route | Rôle | Description |
 |---|---|---|---|
-| GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` indique si le séjour est en cours |
+| GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` est faux pour un séjour annulé ou non confirmé |
 | PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` si le séjour est annulé ou non confirmé ; les dates ne bloquent pas |
 | GET / POST | `/admin/checklists` | administrateur | Lister / créer une liste `{nom}` |
 | PUT / DELETE | `/admin/checklists/{id}` | administrateur | Renommer / supprimer (`409` si saisies, sauf `?force=1`) |

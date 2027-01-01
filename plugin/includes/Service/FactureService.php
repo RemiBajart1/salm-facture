@@ -554,6 +554,11 @@ class FactureService {
      * Une nouvelle facture pourra être générée ensuite avec un nouveau numéro.
      */
     public function invalider( int $sejour_id, bool $proforma_seule = false ): array {
+        // Sous le même verrou que le règlement : on n'annule pas une proforma en train d'être réglée.
+        return $this->tout_ou_rien( $sejour_id, fn() => $this->ecarter_facture( $sejour_id, $proforma_seule ) );
+    }
+
+    private function ecarter_facture( int $sejour_id, bool $proforma_seule ): array {
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
         if ( ! $facture ) {
             throw new NotFoundException( "Aucune facture active pour le séjour #$sejour_id." );
