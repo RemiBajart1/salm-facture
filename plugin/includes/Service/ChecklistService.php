@@ -28,10 +28,10 @@ class ChecklistService {
      * Checklists d'un séjour avec les valeurs saisies. Pas de snapshot : les libellés sont
      * ceux du moment. Une liste créée après la fin du séjour ne lui est pas associée.
      */
-    public function pour_sejour( int $sejour_id ): array {
+    public function pour_sejour( int $sejour_id, bool $voit_annules = false ): array {
         $sejour  = $this->sejour_service->find_or_fail( $sejour_id );
-        // Route réservée au gardien, qui n'a pas accès aux séjours annulés.
-        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+        // Un gardien n'a pas accès aux séjours annulés.
+        if ( ! $voit_annules && ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
             throw new ForbiddenException( 'Ce séjour est annulé.' );
         }
         $saisies = $this->repo->find_saisies( $sejour_id );
