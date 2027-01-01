@@ -43,7 +43,7 @@ describe('Facture et correction', () => {
 
     expect(confirmer).toHaveBeenCalledWith(expect.stringContaining('plus de 4 heures'))
     expect(confirmer).toHaveBeenCalledWith(expect.stringContaining('annulera et la remplacera'))
-    expect(onNavigate).toHaveBeenCalledWith('personnes')
+    expect(onNavigate).toHaveBeenCalledWith('coordonnees')
   })
 
   it('ne propose pas au gardien de corriger une facture payée', async () => {

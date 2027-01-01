@@ -23,3 +23,9 @@ La liste doit comporter :
 
 
 
+
+## Étapes de la facturation
+
+Un fil d'Ariane nomme les quatre étapes : **Coordonnées**, **Participants**, **Suppléments**, **Récapitulatif**. On revient sur une étape passée en touchant son nom.
+
+À l'étape Coordonnées, le gardien (comme le resp. location et le trésorier) saisit ou corrige l'**adresse de facturation** avant d'établir la facture ; le nom et l'e-mail sont en lecture seule. L'adresse est enregistrée sur la fiche du locataire, donc partagée par ses séjours ; les factures déjà établies ne changent pas. Une adresse vide est signalée sans bloquer.

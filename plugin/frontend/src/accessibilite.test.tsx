@@ -119,11 +119,11 @@ describe('accessibilité des écrans', () => {
     await cliquer(/Accueil/)
 
     await userEvent.click((await screen.findAllByText(/→/))[0]!.closest('button')!)
-    await screen.findByRole('heading', { level: 1, name: 'Personnes' })
+    await screen.findByRole('heading', { level: 1, name: 'Coordonnées' })
     expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
     expect(await violations()).toEqual([])
 
-    for (const [suivant, titre] of [[/Suivant/, 'Suppléments'], [/Suivant/, 'Récapitulatif']] as const) {
+    for (const [suivant, titre] of [[/Suivant/, 'Participants'], [/Suivant/, 'Suppléments'], [/Suivant/, 'Récapitulatif']] as const) {
       await cliquer(suivant)
       await screen.findByRole('heading', { level: 1, name: titre })
       expect(await violations()).toEqual([])

@@ -349,6 +349,19 @@ class SejourService {
     }
 
     /** Met à jour les horaires réels d'un séjour. */
+    /** Adresse de facturation du locataire, saisie avant d'établir la facture. */
+    public function update_coordonnees( int $sejour_id, array $data ): array {
+        $sejour = $this->find_or_fail( $sejour_id );
+        $this->check_facture_not_locked( $sejour_id );
+        $adresse = trim( (string) ( $data['adresse'] ?? '' ) );
+        if ( $adresse === '' ) throw new InvalidInputException( "L'adresse est obligatoire." );
+        if ( empty( $sejour['locataire_id'] ) ) {
+            throw new InvalidInputException( 'Aucun locataire enregistré pour ce séjour : prévenez le responsable location.' );
+        }
+        $this->locataire_repo->update( (int) $sejour['locataire_id'], [ 'adresse' => $adresse ] );
+        return $this->get_detail( $sejour_id );
+    }
+
     public function update_horaires( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $this->check_facture_not_locked( $sejour_id );
