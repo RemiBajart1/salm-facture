@@ -124,7 +124,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Question | Réponse |
 |---|---|
 | Quand relever la cuve ? | À l'ouverture et à la fermeture de la maison. |
-| Comment la saisir ? | Nombre par centaine de litres, boutons − / +, sans capacité maximale. |
+| Comment la saisir ? | Entier en litres, de 0 à 40 000 (bornes non contournables). Boutons − / + par 100 L comme simple aide à la saisie. |
 
 ## Écarts connus entre code et specs
 

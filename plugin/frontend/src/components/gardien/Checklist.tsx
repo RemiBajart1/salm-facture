@@ -4,7 +4,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { checklistApi } from '../../services/api'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
-import { SelecteurLitres } from './SelecteurLitres'
+import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
 
 export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
@@ -45,8 +45,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     let message = ''
     if (item.type === 'NOMBRE' && Number.isNaN(Number(valeur.replace(',', '.')))) {
       message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
-    } else if (item.type === 'LITRES' && !(/^\d*$/.test(valeur) && Number(valeur) % 100 === 0)) {
-      message = 'Écrivez un nombre rond de centaines de litres (exemple : 1200).'
+    } else if (item.type === 'LITRES' && !(/^\d*$/.test(valeur) && Number(valeur) <= LITRES_MAX)) {
+      message = 'Écrivez un nombre de litres entre 0 et 40 000 (exemple : 1200).'
     } else {
       enregistrees.current[item.id] = valeur
       try {
@@ -60,7 +60,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
         if (enregistrees.current[item.id] === valeur) {
           const reelle = confirmees.current[item.id] ?? ''
           enregistrees.current[item.id] = reelle
-          // Case et boutons − / + reviennent à l'état réel ; un texte saisi est gardé pour pouvoir réessayer.
+          // Case et relevé en litres reviennent à l'état réel ; un texte saisi est gardé pour pouvoir réessayer.
           if (item.type === 'CASE' || item.type === 'LITRES') setValeur(item.id, reelle)
         }
       }

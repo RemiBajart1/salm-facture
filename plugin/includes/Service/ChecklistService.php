@@ -13,6 +13,8 @@ use Locagest\Utils\Ordre;
 class ChecklistService {
 
     private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES' ];
+    /** Bornes d'un relevé de cuve, en litres : 0 à LITRES_MAX. */
+    private const LITRES_MAX = 40000;
 
     public function __construct(
         private readonly ChecklistRepository $repo,
@@ -67,8 +69,8 @@ class ChecklistService {
                 throw new InvalidInputException( 'Un nombre est attendu.' );
             }
         }
-        if ( $item['type'] === 'LITRES' && ( ! ctype_digit( $valeur ) || (int) $valeur % 100 !== 0 ) ) {
-            throw new InvalidInputException( 'Un nombre de litres par centaine est attendu.' );
+        if ( $item['type'] === 'LITRES' && ( ! ctype_digit( $valeur ) || (int) $valeur > self::LITRES_MAX ) ) {
+            throw new InvalidInputException( 'Un nombre de litres entre 0 et 40 000 est attendu.' );
         }
         $this->repo->save_saisie( $sejour_id, $item_id, mb_substr( $valeur, 0, 500 ), $user_id );
     }
