@@ -14,6 +14,8 @@ Les écrans, routes et API accessibles s'adaptent en fonction des rôles de l'ut
 
 Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnalités, mais il n'y a pas de rôle "interdit" ou "restreint". Par exemple, un utilisateur sans rôle "gardien" n'a simplement pas accès aux fonctionnalités réservées aux gardiens, mais il n'est pas explicitement interdit d'accéder à ces fonctionnalités si un autre rôle lui accorde ces permissions.
 
+Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le menu LocaGest voit un message d'erreur qui liste les rôles à demander à un administrateur du site. L'application n'est pas chargée.
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

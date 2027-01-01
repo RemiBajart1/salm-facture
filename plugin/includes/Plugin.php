@@ -206,8 +206,14 @@ class Plugin {
         );
     }
 
-    /** Affiche le point de montage de l'application React. */
+    /** Affiche le point de montage de l'application React, ou un message si l'utilisateur n'a aucun rôle LocaGest. */
     public function render_admin_page(): void {
+        if ( ! Auth::locagest_roles( wp_get_current_user() ) ) {
+            echo '<div class="wrap"><h1>LocaGest</h1><div class="notice notice-error"><p>'
+                . esc_html( "Votre compte n'a pas les droits nécessaires pour utiliser LocaGest. Demandez à un administrateur du site de vous attribuer l'un de ces rôles : Gardien, Responsable location, Trésorier ou Administrateur LocaGest." )
+                . '</p></div></div>';
+            return;
+        }
         echo '<div id="root"></div>';
     }
 
@@ -217,6 +223,10 @@ class Plugin {
      */
     public function enqueue_frontend( string $hook ): void {
         if ( $hook !== 'toplevel_page_locagest' ) {
+            return;
+        }
+        // Sans rôle, la page n'a pas de point de montage : inutile de charger l'application.
+        if ( ! Auth::locagest_roles( wp_get_current_user() ) ) {
             return;
         }
 

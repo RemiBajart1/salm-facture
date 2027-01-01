@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Locagest\Tests\Unit\Securite;
+
+use Brain\Monkey\Functions;
+use Locagest\Plugin;
+use Locagest\Tests\Unit\LocagestUnitTestCase;
+
+class PageAdminTest extends LocagestUnitTestCase {
+
+    private function plugin(): Plugin {
+        return ( new \ReflectionClass( Plugin::class ) )->newInstanceWithoutConstructor();
+    }
+
+    private function connecter( array $roles ): void {
+        Functions\when( 'wp_get_current_user' )->justReturn( new \WP_User( 1, $roles ) );
+        Functions\when( 'esc_html' )->returnArg();
+    }
+
+    public function test_un_compte_avec_un_role_locagest_obtient_l_application(): void {
+        $this->connecter( [ 'locagest_gardien' ] );
+
+        $this->expectOutputString( '<div id="root"></div>' );
+        $this->plugin()->render_admin_page();
+    }
+
+    public function test_un_compte_sans_role_locagest_voit_un_message_d_erreur(): void {
+        $this->connecter( [ 'administrator' ] );
+
+        ob_start();
+        $this->plugin()->render_admin_page();
+        $html = (string) ob_get_clean();
+
+        $this->assertStringContainsString( "n'a pas les droits nécessaires", $html );
+        $this->assertStringNotContainsString( 'id="root"', $html );
+    }
+
+    public function test_l_application_n_est_pas_chargee_sans_role_locagest(): void {
+        $this->connecter( [ 'subscriber' ] );
+        Functions\expect( 'wp_enqueue_script' )->never();
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $this->plugin()->enqueue_frontend( 'toplevel_page_locagest' );
+    }
+}
