@@ -81,7 +81,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         foreach ( [ 'locagest_gardien' => null, 'locagest_resp_location' => 'dupont' ] as $role => $attendue ) {
             $sejour_repo = Mockery::mock( SejourRepository::class );
             $sejour_repo->shouldReceive( 'find_paginated' )->once()
-                ->with( null, 0, 20, false, 'DESC', $attendue, null )->andReturn( [ 'items' => [] ] );
+                ->with( null, 0, 20, false, 'DESC', $attendue, null, $role === 'locagest_gardien' )->andReturn( [ 'items' => [] ] );
             $sejour_service = Mockery::mock( SejourService::class );
             $sejour_service->shouldReceive( 'enrich_list_with_categories' )->andReturnArg( 0 );
             $controller = new SejourController(
@@ -93,5 +93,21 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
 
             $this->assertSame( 200, $controller->list( $request )->get_status() );
         }
+    }
+
+    public function test_un_sejour_annule_est_inaccessible_au_gardien(): void {
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'ANNULE' ] );
+        $facture_service = Mockery::mock( FactureService::class );
+        $facture_service->shouldNotReceive( 'get_by_sejour' );
+        $sejour_service = Mockery::mock( SejourService::class );
+        $sejour_service->shouldNotReceive( 'get_detail' );
+        $controller = new SejourController(
+            $sejour_repo, $sejour_service, $facture_service, Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+
+        $this->assertSame( 403, $controller->get( $this->request( 'locagest_gardien' ) )->get_status() );
+        $this->assertSame( 403, $controller->get_facture( $this->request( 'locagest_gardien' ) )->get_status() );
     }
 }

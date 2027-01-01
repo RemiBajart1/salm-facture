@@ -77,6 +77,12 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
 | Peut-on annuler sans frais ? | Oui ; choix par défaut si le séjour est dans plus de 2 mois. |
 
+## Consultation gardien ([vue_gardien.md](vue_gardien.md))
+
+| Question | Réponse |
+|---|---|
+| Quel statut afficher pour un séjour facturé ? | Un libellé dérivé de la facture ; le statut en base ne change pas. |
+
 ## Sécurité (revue de décembre 2026)
 
 | Question | Réponse |

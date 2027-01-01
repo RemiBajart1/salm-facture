@@ -105,6 +105,7 @@ function mapSejour(s: any): Sejour {
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
     factureAnnulee:        s.facture_annulee ?? null,
     factureActive:         s.facture_active ?? null,
+    factureStatut:         s.facture_statut ?? null,
     bonNumero:             s.bon_numero ?? null,
     annuleNonConfirme:     Boolean(Number(s.annule_non_confirme ?? 0)),
     tarifForfaitCategorieId: s.tarif_forfait_categorie_id != null ? String(s.tarif_forfait_categorie_id) : null,

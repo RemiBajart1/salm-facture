@@ -16,6 +16,7 @@ import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
+import { statutAffiche, type CleStatut } from '../../utils/statut'
 
 const TAILLES_PAGE = [10, 25, 100]
 
@@ -231,20 +232,14 @@ export function SejoursFactures() {
   const formatDateCourt = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-  const statutLabel: Record<string, string> = {
-    NON_CONFIRME: 'Non confirmé',
-    PLANIFIE: 'Planifié',
-    EN_COURS: 'En cours',
-    TERMINE:  'Terminé',
-    ANNULE:   'Annulé',
-  }
-
-  const statutColor: Record<string, string> = {
+  const statutColor: Record<CleStatut, string> = {
     NON_CONFIRME: 'var(--red)',
     PLANIFIE: 'var(--teal)',
     EN_COURS: 'var(--warm)',
     TERMINE:  'var(--forest)',
     ANNULE:   'var(--red)',
+    FACTURE:  'var(--warm)',
+    REGLE:    'var(--forest)',
   }
 
   const totalEffectifPrevu = (s: Sejour) =>
@@ -361,11 +356,11 @@ export function SejoursFactures() {
                     <span
                       className={styles.actifBadge}
                       style={{
-                        background: `${statutColor[sejour.statut]}18`,
-                        color: statutColor[sejour.statut],
+                        background: `${statutColor[statutAffiche(sejour).cle]}18`,
+                        color: statutColor[statutAffiche(sejour).cle],
                       }}
                     >
-                      {sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
+                      {statutAffiche(sejour).libelle}
                     </span>
                   </td>
                   <td>{sejour.bonNumero ?? '—'}</td>

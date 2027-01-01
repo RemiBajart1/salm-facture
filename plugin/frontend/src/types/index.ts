@@ -29,6 +29,7 @@ export type StatutFacture =
 export type ModePaiement =
   | 'CHEQUE'
   | 'VIREMENT'
+  | 'ESPECES'
 
 /* ── Entités ── */
 
@@ -72,6 +73,8 @@ export interface Sejour {
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
   factureActive?: string | null
+  /** Statut de la facture en cours, absent tant qu'aucune n'est établie */
+  factureStatut?: StatutFacture | null
   /** Numéro du dernier bon de réservation, seul valide */
   bonNumero?: string | null
   annuleNonConfirme?: boolean

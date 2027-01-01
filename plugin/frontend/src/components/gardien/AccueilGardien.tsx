@@ -5,23 +5,28 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
-import { BonGardien } from './BonGardien'
+import { FactureGardien } from './FactureGardien'
+import { statutAffiche } from '../../utils/statut'
 
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
   onSelectChecklist: (sejourId: string) => void
+  onSelectReservation: (sejourId: string) => void
 }
 
-export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGardienProps) {
+export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectReservation }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
 
-  const { sejours, loading, error } = useSejourList({
+  const { sejours: tous, loading, error } = useSejourList({
     actifOnly: !showAll,
     sort: 'asc',
   })
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
   if (error) return <ErrorBanner message={error} />
+
+  // L'API les masque déjà au seul gardien ; cet écran les masque aussi aux comptes à plusieurs rôles.
+  const sejours = tous.filter((s) => s.statut !== 'ANNULE')
 
   const today = new Date().toISOString().slice(0, 10)
 
@@ -31,14 +36,6 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
 
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
-
-  const statutLabel: Record<string, string> = {
-    NON_CONFIRME: 'Non confirmé',
-    PLANIFIE: 'Planifié',
-    EN_COURS: 'En cours',
-    TERMINE: 'Terminé',
-    ANNULE: 'Annulé',
-  }
 
   return (
     <div className={styles.scrollArea}>
@@ -71,8 +68,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
         {sejours.map((sejour) => {
           const past = isPast(sejour)
           const highlighted = sejour.id === highlightedId
-          // Annulée avant confirmation : le serveur la renvoie sans aucune catégorie.
-          const nonConfirme = sejour.statut === 'NON_CONFIRME' || (sejour.statut === 'ANNULE' && sejour.categories.length === 0)
+          const nonConfirme = sejour.statut === 'NON_CONFIRME'
+          const statut = statutAffiche(sejour)
           const cardClass = [
             styles.sejourListCard,
             past ? styles.sejourCardDimmed : '',
@@ -85,7 +82,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
               type="button"
               className={cardClass}
               onClick={() => onSelectSejour(sejour.id)}
-              disabled={nonConfirme || sejour.statut === 'ANNULE'}
+              disabled={nonConfirme}
             >
               <div className={styles.sejourListHeader}>
                 <div className={styles.sejourListDates}>
@@ -94,12 +91,12 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                     {formatDuree(sejour.nbNuits)}
                   </span>
                 </div>
-                <span className={styles.sejourListBadge} data-statut={sejour.statut}>
-                  {isCurrent(sejour) && '● '}{sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
+                <span className={styles.sejourListBadge} data-statut={statut.cle}>
+                  {isCurrent(sejour) && '● '}{statut.libelle}
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>
-                {nonConfirme ? (sejour.statut === 'ANNULE' ? 'Réservation annulée' : 'Réservation en attente') : sejour.nomGroupe || sejour.nomLocataire}
+                {nonConfirme ? 'Réservation en attente' : sejour.nomGroupe || sejour.nomLocataire}
                 {sejour.objetSejour && <> — {sejour.objetSejour}</>}
               </div>
             </button>
@@ -108,7 +105,10 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
                   ☑️ Checklist
                 </button>
-                <BonGardien sejourId={sejour.id} />
+                <button type="button" className={styles.libreBtn} onClick={() => onSelectReservation(sejour.id)}>
+                  📄 Bon de réservation
+                </button>
+                {sejour.factureActive && <FactureGardien sejourId={sejour.id} numero={sejour.factureActive} />}
               </>
             )}
             </div>

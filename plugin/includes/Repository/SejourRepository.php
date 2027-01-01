@@ -41,6 +41,9 @@ class SejourRepository {
                        (SELECT e.numero FROM {$this->table_facture} e
                          WHERE e.sejour_id = s.id AND e.statut IN ('EMISE', 'PAYEE')
                          ORDER BY e.id DESC LIMIT 1) AS facture_active,
+                       (SELECT a.statut FROM {$this->table_facture} a
+                         WHERE a.sejour_id = s.id AND a.statut <> 'INVALIDE'
+                         ORDER BY a.id DESC LIMIT 1) AS facture_statut,
                        (SELECT b.numero FROM {$this->table_bon} b
                          WHERE b.sejour_id = s.id ORDER BY b.id DESC LIMIT 1) AS bon_numero
                 FROM {$this->table} s
@@ -79,7 +82,7 @@ class SejourRepository {
      * @param ?string $date 'YYYY-MM-DD' : séjours présents ce jour-là
      * @return array{items: array, total: int, page: int, size: int}
      */
-    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC', ?string $recherche = null, ?string $date = null ): array {
+    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC', ?string $recherche = null, ?string $date = null, bool $sans_annules = false ): array {
         global $wpdb;
         $offset = $page * $size;
         $order  = $order === 'ASC' ? 'ASC' : 'DESC';
@@ -87,6 +90,11 @@ class SejourRepository {
         $where_parts = [];
         $params      = [];
 
+        // Avec un paramètre : la requête sans paramètre ignore la clause WHERE.
+        if ( $sans_annules ) {
+            $where_parts[] = 's.statut <> %s';
+            $params[]      = 'ANNULE';
+        }
         if ( $statut ) {
             $where_parts[] = 's.statut = %s';
             $params[]      = $statut;
