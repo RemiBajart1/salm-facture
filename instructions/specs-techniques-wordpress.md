@@ -308,9 +308,11 @@ Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md
 
 ## Déploiement
 
-Workflow `.github/workflows/deploy.yml` (« Déploiement »), lancé à la main depuis `main` uniquement : tests et paquet → test (`staging`) → production (`prod`). Le même paquet est envoyé aux deux environnements ; la production n'est déployée que si le test a réussi.
+Workflow `.github/workflows/deploy.yml` (« Déploiement »), lancé à la main depuis `main` uniquement : CI complète (dont tests d'intégration) et paquet → test (`staging`) → production (`prod`). Le même paquet est envoyé aux deux environnements ; la production n'est déployée que si le test a réussi.
 
-Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). Les fichiers anti-robots (`deploy/test/`) sont posés à la main, jamais par le pipeline.
+Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). La protection anti-robots du serveur de test (`robots.txt`, `.htaccess`) est posée à la main, jamais par le pipeline.
+
+Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer des erreurs. Déployer en production en dehors des séjours (en semaine).
 
 ### Réglages GitHub (par environnement)
 
@@ -329,7 +331,14 @@ Protection des environnements : limiter `staging` et `prod` à la branche `main`
 
 - PHP 8.2 ou plus.
 - Dans `wp-config.php` : `LOCAGEST_JWT_SECRET` et `LOCAGEST_ENCRYPTION_KEY`, différents entre test et production ; sauvegarder la clé de chiffrement à part.
-- `.htaccess` : transmettre l'en-tête `Authorization` à PHP (voir `install.md`).
+- `.htaccess` : transmettre l'en-tête `Authorization` à PHP, sinon tous les appels authentifiés répondent 401 :
+  ```apache
+  <IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  </IfModule>
+  ```
 - Après le premier déploiement, activer le plugin dans l'administration WordPress (crée les rôles et les tables). Les migrations suivantes sont automatiques.
 
 Avant un déploiement en production comportant une migration, sauvegarder la base : il n'y a pas de retour arrière automatique.

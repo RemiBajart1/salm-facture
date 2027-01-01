@@ -8,10 +8,15 @@ permissions:
   contents: read
 
 jobs:
+  ci:
+    name: CI
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
   # Aucun secret de déploiement ici : ce job exécute du code tiers (npm, Composer).
   build:
-    name: Tests et paquet du plugin
-    if: github.ref == 'refs/heads/main'
+    name: Paquet du plugin
+    needs: ci
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -28,23 +33,15 @@ jobs:
           cache: npm
           cache-dependency-path: plugin/frontend/package-lock.json
 
-      - name: Tests unitaires PHP
-        working-directory: plugin
-        run: |
-          composer install --no-interaction --prefer-dist
-          vendor/bin/phpunit --configuration phpunit.xml --no-coverage
-
-      - name: Tests et build du frontend
+      - name: Build du frontend
         working-directory: plugin/frontend
         run: |
           npm ci
-          npm test -- --run
           npm run build
 
       - name: Préparer le paquet (sans les dépendances de développement)
         working-directory: plugin
         run: |
-          rm -rf vendor
           composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
           mkdir -p ../package/frontend
           cp -r locagest.php includes vendor ../package/
