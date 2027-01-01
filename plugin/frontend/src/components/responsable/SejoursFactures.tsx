@@ -248,7 +248,6 @@ export function SejoursFactures() {
     s.categories.reduce((sum, c) => sum + c.nbPrevues, 0)
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
-  if (error)   return <ErrorBanner message={error} />
 
   const stats = {
     totalSejours: pagination.total,
@@ -341,6 +340,8 @@ export function SejoursFactures() {
           Séjours futurs uniquement (en cours compris)
         </label>
 
+        {/* Les filtres restent utilisables : un nouveau chargement efface l'erreur */}
+        {error && <ErrorBanner message={error} />}
         {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
 
         <div className={styles.tableWrap}>

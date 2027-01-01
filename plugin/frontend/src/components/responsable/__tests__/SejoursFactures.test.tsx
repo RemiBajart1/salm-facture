@@ -108,6 +108,21 @@ describe('SejoursFactures', () => {
     await waitFor(() => expect(derniere()).toMatchObject({ sort: 'asc' }))
   })
 
+  it('garde les filtres utilisables après un chargement en échec', async () => {
+    let enPanne = true
+    server.use(http.get(`${BASE}/sejours`, () => (
+      enPanne ? new HttpResponse(null, { status: 500 }) : HttpResponse.json(liste([sejour({})]))
+    )))
+    render(<SejoursFactures />)
+    expect(await screen.findByText('Impossible de charger les séjours')).toBeInTheDocument()
+
+    enPanne = false
+    await userEvent.click(screen.getByLabelText(/Séjours futurs uniquement/))
+
+    expect(await screen.findByText('Jean Dupont')).toBeInTheDocument()
+    expect(screen.queryByText('Impossible de charger les séjours')).not.toBeInTheDocument()
+  })
+
   it('ne propose au trésorier ni confirmation ni bon de réservation', async () => {
     role = 'tresorier'
     server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({})]))))
