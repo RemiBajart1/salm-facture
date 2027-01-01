@@ -59,7 +59,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
 
 #### Limites connues
-- L'adresse du locataire est une mention obligatoire, mais son absence ne bloque pas l'émission (le gardien ne peut pas la saisir).
+- L'adresse du locataire est une mention obligatoire, mais son absence ne bloque pas l'émission (elle se saisit à l'étape Coordonnées, voir vue_gardien.md).
 - Acompte supérieur au montant final : la facture est `PAYEE` et le trop-perçu est affiché, sans avoir ni saisie du remboursement.
 - Une annulation sans frais d'un séjour facturé établit un avoir total : aucune facture ne disparaît.
 
