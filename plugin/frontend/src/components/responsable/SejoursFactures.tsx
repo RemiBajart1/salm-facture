@@ -121,11 +121,22 @@ export function SejoursFactures() {
   }
 
   const virementRecu = async (sejour: Sejour) => {
-    const message = `Confirmer la réception du virement de ${sejour.nomLocataire} ? La facture devient définitive et réglée.`
-    if (!window.confirm(message)) return
     setListeError(null)
     try {
-      await sejourApi.reglerFacture(sejour.id, { mode: 'VIREMENT' })
+      const [facture, paiements] = await Promise.all([sejourApi.getFacture(sejour.id), sejourApi.getPaiements(sejour.id)])
+      const solde = facture.montantTotal - paiements.reduce((s, p) => s + p.montant, 0)
+      const message = `Confirmer la réception d'un virement de ${formatEuros(solde)} (${facture.numero}, ${sejour.nomLocataire}) ? La facture sera réglée et définitive.`
+      if (!window.confirm(message)) return
+      if (facture.statut === 'PROFORMA') {
+        await sejourApi.reglerFacture(sejour.id, { mode: 'VIREMENT' })
+      } else {
+        // Déjà émise : seul le paiement manque.
+        await sejourApi.addPaiement(sejour.id, {
+          montant: solde,
+          mode: 'VIREMENT',
+          dateEncaissement: new Date().toISOString().slice(0, 10),
+        })
+      }
       setVersion((v) => v + 1)
     } catch (err) {
       console.error('Erreur confirmation virement:', err)
@@ -401,7 +412,7 @@ export function SejoursFactures() {
                         ⬇ Télécharger le BR
                       </button>
                     )}
-                    {isTresorier && sejour.factureStatut === 'PROFORMA' && (
+                    {isTresorier && (sejour.factureStatut === 'PROFORMA' || sejour.factureStatut === 'EMISE') && (
                       <button type="button" className={styles.tblEdit} onClick={() => virementRecu(sejour)}>
                         ✓ Virement reçu
                       </button>
@@ -479,7 +490,9 @@ export function SejoursFactures() {
                     facture={detailFacture === 'none' ? null : detailFacture}
                     onModifier={(invalidee) => {
                       if (invalidee && detailFacture !== 'none') {
-                        const corrige = { ...detail, factureAnnulee: detailFacture?.numero }
+                        // Annuler une proforma ne met pas le séjour « En correction ».
+                        const annulee = detailFacture?.statut === 'PROFORMA' ? detail.factureAnnulee : detailFacture?.numero
+                        const corrige = { ...detail, factureAnnulee: annulee, factureActive: null, factureStatut: null }
                         setDetail(corrige)
                         setSejours((prev) => prev.map((s) => (s.id === corrige.id ? { ...s, ...corrige } : s)))
                         setDetailFacture(null)
@@ -700,6 +713,11 @@ export function SejoursFactures() {
                         Corriger effectifs et suppléments
                       </button>
                     )}
+                    {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'PROFORMA' && !correction && (
+                      <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
+                        Encaisser ou annuler la proforma
+                      </button>
+                    )}
                     {detailFacture === null && (
                       <div className={modal.emptyNote}>
                         {detail.factureAnnulee
@@ -776,7 +794,11 @@ export function SejoursFactures() {
 
                 {correction && !editing && (
                   <div className={modal.section}>
-                    <CorrigerSaisie sejourId={detail.id} onClose={() => openDetail(detail)} />
+                    <CorrigerSaisie
+                      sejourId={detail.id}
+                      etapeInitiale={detailFacture !== 'none' && detailFacture?.statut === 'PROFORMA' ? 'recapitulatif' : 'personnes'}
+                      onClose={() => openDetail(detail)}
+                    />
                   </div>
                 )}
 

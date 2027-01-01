@@ -149,7 +149,8 @@ class SejourController {
             [
                 'methods'             => 'POST',
                 'callback'            => [ $this, 'add_paiement' ],
-                'permission_callback' => $gardien_resp,
+                // Le gardien encaisse par le règlement de la proforma, qui exige la photo du chèque.
+                'permission_callback' => $resp,
             ],
             [
                 'methods'             => 'GET',
@@ -381,6 +382,7 @@ class SejourController {
             if ( ! in_array( $pid, array_map( 'intval', array_column( $paiements, 'id' ) ), true ) ) {
                 throw new NotFoundException( "Paiement #$pid introuvable pour ce séjour." );
             }
+            $this->paiement_service->exiger_non_reglee( (int) $request->get_param( 'id' ) );
             $files_data = $this->lire_photos( $request );
             if ( ! $files_data ) {
                 throw new InvalidInputException( 'Aucun fichier reçu.' );

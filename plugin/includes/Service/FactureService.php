@@ -180,11 +180,6 @@ class FactureService {
             throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
         }
         $existing = $this->facture_modifiable( $sejour_id );
-        // La facture d'annulation ne reprend pas le numéro d'une proforma : celle-ci est annulée.
-        if ( $existing && $existing['statut'] === 'PROFORMA' ) {
-            $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
-            $existing = null;
-        }
         $config   = $this->config_repo->get_all();
 
         if ( $facturation === 'SANS_FRAIS' ) {
@@ -196,6 +191,11 @@ class FactureService {
         }
         if ( $facturation === 'BASE' && FactureCalculService::est_a_la_journee( $sejour ) ) {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
+        }
+        // La facture d'annulation ne reprend pas le numéro d'une proforma : celle-ci est annulée.
+        if ( $existing && $existing['statut'] === 'PROFORMA' ) {
+            $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+            $existing = null;
         }
         $sejour['min_personnes_total'] = FactureCalculService::min_personnes( $sejour, $config );
         if ( FactureCalculService::est_a_la_journee( $sejour ) ) {
@@ -315,7 +315,9 @@ class FactureService {
         $facture_data['numero'] = $reprise ? $existing['numero'] : ( $proforma
             ? sprintf( 'PF-%d-%d-%d', (int) current_time( 'Y' ), $sejour_id, $this->facture_repo->count_by_sejour( $sejour_id ) + 1 )
             : $this->facture_repo->next_numero() );
-        if ( $existing ) {
+        // Un brouillon de l'autre nature est écarté, pas écrasé : son numéro reste tracé.
+        if ( $existing && ! $reprise ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+        if ( $reprise ) {
             $this->facture_repo->update( (int) $existing['id'], $facture_data );
         } else {
             $this->facture_repo->create( $facture_data );

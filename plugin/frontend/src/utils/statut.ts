@@ -16,9 +16,9 @@ export type CleStatut = StatutSejour | 'PROFORMA' | 'FACTURE' | 'REGLE'
  */
 export function statutAffiche(sejour: Sejour): { cle: CleStatut; libelle: string } {
   if (sejour.statut !== 'ANNULE') {
+    if (sejour.factureStatut === 'PROFORMA') return { cle: 'PROFORMA', libelle: 'Proforma' }
     if (sejour.factureAnnulee) return { cle: sejour.statut, libelle: 'En correction' }
     if (sejour.factureStatut === 'PAYEE') return { cle: 'REGLE', libelle: 'Réglé' }
-    if (sejour.factureStatut === 'PROFORMA') return { cle: 'PROFORMA', libelle: 'Proforma' }
     if (sejour.factureStatut === 'EMISE') return { cle: 'FACTURE', libelle: 'Facturé' }
   }
   return { cle: sejour.statut, libelle: LIBELLES[sejour.statut] ?? sejour.statut }

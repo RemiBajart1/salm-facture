@@ -124,7 +124,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
 
-        $brouillon = [ 'id' => 10, 'numero' => 'FAC-2025-003', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => '' ];
+        $brouillon = [ 'id' => 10, 'numero' => 'PF-2025-1-1', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => '' ];
         $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( $brouillon );
 
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => '', 'adresse' => '' ] );

@@ -21,7 +21,7 @@
 | `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Transforme la proforma en facture `PAYEE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Lire la facture |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer la facture par email (réutilise le PDF S3 si disponible) |
-| `POST` | `/api/v1/sejours/{id}/paiements` | gardien, resp | Enregistrer un paiement |
+| `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements |
 
 ### Locataires (`/api/v1/locataires`)

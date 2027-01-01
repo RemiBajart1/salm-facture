@@ -60,7 +60,7 @@ class FactureRepository {
 
     public function update( int $id, array $data ): void {
         global $wpdb;
-        $wpdb->update( $this->table, $data, [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Locagest\Service;
 use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -32,7 +33,8 @@ class PaiementService {
         $this->sejour_service->find_or_fail( $sejour_id );
         $this->validate( $data );
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );
-        if ( $facture && ( $facture['statut'] ?? '' ) === 'PROFORMA' ) {
+        // Le numéro couvre aussi le brouillon laissé par une proforma dont le PDF a échoué.
+        if ( $facture && ( ( $facture['statut'] ?? '' ) === 'PROFORMA' || str_starts_with( (string) ( $facture['numero'] ?? '' ), 'PF-' ) ) ) {
             throw new ConflictException( 'Une proforma est en cours : réglez-la au lieu de saisir un paiement.' );
         }
 
@@ -56,6 +58,14 @@ class PaiementService {
         }
 
         return $this->paiement_repo->find_by_sejour( $sejour_id );
+    }
+
+    /** Refuse de toucher aux justificatifs d'une facture réglée. */
+    public function exiger_non_reglee( int $sejour_id ): void {
+        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
+        if ( $facture && $facture['statut'] === 'PAYEE' ) {
+            throw new ImmuabiliteFactureException( $facture['numero'] );
+        }
     }
 
     /**

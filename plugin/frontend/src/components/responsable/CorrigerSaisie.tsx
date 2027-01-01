@@ -10,8 +10,12 @@ import type { GardienStep } from '../../pages/GardienPage'
  * Correction d'un séjour par le resp. location ou le trésorier, avec les écrans de saisie du gardien :
  * effectifs, suppléments puis génération de la facture.
  */
-export function CorrigerSaisie({ sejourId, onClose }: { sejourId: string; onClose: () => void }) {
-  const [step, setStep] = useState<GardienStep>('personnes')
+export function CorrigerSaisie({ sejourId, onClose, etapeInitiale = 'personnes' }: {
+  sejourId: string
+  onClose: () => void
+  etapeInitiale?: GardienStep
+}) {
+  const [step, setStep] = useState<GardienStep>(etapeInitiale)
 
   const naviguer = (suivant: GardienStep) => {
     if (suivant === 'personnes' || suivant === 'supplements' || suivant === 'recapitulatif' || suivant === 'encaissement') setStep(suivant)

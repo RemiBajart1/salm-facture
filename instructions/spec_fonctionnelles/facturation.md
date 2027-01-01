@@ -36,7 +36,7 @@ Seule une facture `BROUILLON` peut être regénérée.
 - La facture définitive reprend les montants et les snapshots de la proforma ; seuls changent le numéro, la date d'émission, l'échéance et les paiements.
 - Le solde (total moins paiements déjà encaissés) est enregistré au règlement ; aucun paiement ne se saisit à part tant qu'une proforma est en cours.
 - Une proforma ne consomme aucun numéro de facture.
-- Les factures d'annulation restent établies directement (`EMISE`), sans proforma.
+- Les factures d'annulation restent établies directement (`EMISE`), sans proforma ; le trésorier les marque réglées à réception du virement.
 
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
 HEBERGEMENT`. Les catégories de tarifs s'appliquent normalement ; le forfait est un **plancher par nuit**.

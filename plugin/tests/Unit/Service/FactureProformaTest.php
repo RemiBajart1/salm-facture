@@ -45,7 +45,7 @@ class FactureProformaTest extends LocagestUnitTestCase {
         $locataire_repo      = Mockery::mock( LocataireRepository::class );
         $locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [] );
         $sejour_service      = Mockery::mock( SejourService::class );
-        $sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE', 'locataire_id' => 5 ] );
+        $sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE', 'locataire_id' => 5, 'nb_nuits' => 0 ] );
         $pdf                 = Mockery::mock( PdfService::class );
         $pdf->shouldReceive( 'generer' )->andReturn( '%PDF' );
         $transaction         = Mockery::mock( Transaction::class );
@@ -123,5 +123,14 @@ class FactureProformaTest extends LocagestUnitTestCase {
 
         $this->expectException( ImmuabiliteFactureException::class );
         $this->service->invalider( 1, true );
+    }
+
+    public function test_une_annulation_refusee_conserve_la_proforma(): void {
+        $this->facture_en_cours( 'PROFORMA' );
+        $this->facture_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( InvalidInputException::class );
+        // Le séjour simulé n'a aucune nuit : la base forfaitaire est refusée.
+        $this->service->annuler( 1, 'BASE', false, false );
     }
 }

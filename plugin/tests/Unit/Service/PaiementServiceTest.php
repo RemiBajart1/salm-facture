@@ -197,4 +197,11 @@ class PaiementServiceTest extends LocagestUnitTestCase {
             [ 'content' => 'data2', 'mime' => 'image/png' ],
         ] );
     }
+
+    public function test_les_justificatifs_d_une_facture_reglee_sont_figes(): void {
+        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ 'numero' => 'FAC-2027-001', 'statut' => 'PAYEE' ] );
+
+        $this->expectException( \Locagest\Utils\Exceptions\ImmuabiliteFactureException::class );
+        $this->service->exiger_non_reglee( 1 );
+    }
 }
