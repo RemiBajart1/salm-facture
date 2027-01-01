@@ -233,7 +233,10 @@ class SejourService {
         return $this->get_detail( $sejour_id );
     }
 
-    /** Remplace les suppléments prévus ; ceux d'articles désactivés depuis sont conservés. */
+    /**
+     * Remplace les suppléments prévus (`supplements`) et les « déjà membre » (`deja_membre_item_ids`),
+     * chacun seulement si sa clé est fournie. Les articles désactivés depuis sont conservés.
+     */
     private function remplacer_lignes_prevues( int $sejour_id, bool $journee, array $data ): void {
         if ( ! $this->item_repo || ! $this->ligne_repo ) return;
 
@@ -243,6 +246,7 @@ class SejourService {
             $item_id = (int) $ligne['config_item_id'];
             $item    = $this->item_repo->find_by_id( $item_id );
             if ( ! $item || ! $item['actif'] ) continue;
+            if ( ! array_key_exists( $item['obligatoire'] ? 'deja_membre_item_ids' : 'supplements', $data ) ) continue;
             $prix_figes[ $item_id ] = (float) $ligne['prix_unitaire'];
             $this->ligne_repo->delete( (int) $ligne['id'] );
         }
