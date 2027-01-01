@@ -119,6 +119,13 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Les réservations non confirmées comptent-elles ? | Non, confirmées seulement. |
 | Comment estimer et rattacher à une année ? | Comme le bon de réservation ; année de la date d'arrivée. |
 
+## Relevé de la cuve à fioul
+
+| Question | Réponse |
+|---|---|
+| Quand relever la cuve ? | À l'ouverture et à la fermeture de la maison. |
+| Comment la saisir ? | Entier en litres, de 0 à 40 000 (bornes non contournables). Boutons − / + par 100 L comme simple aide à la saisie. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

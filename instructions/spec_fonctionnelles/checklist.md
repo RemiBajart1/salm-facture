@@ -34,6 +34,7 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 - Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur
 - Relevés de température des chauffe-eau
 - Nombre de poubelles vidées par la collecte des déchets
+- Relevé de la cuve à fioul (litres)
 - Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine
 
 **Arrivée du groupe**
@@ -60,10 +61,12 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 - Vérifier les lumières éteintes
 - Vérifier portail arrière fermé
 - Fermeture portail avant
+- Relevé de la cuve à fioul (litres)
 
 ## Décisions d'implémentation
 
-- Trois types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`).
+- Quatre types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`), litres (`LITRES`).
+- `LITRES` : entier de 0 à 40 000 L, bornes non contournables (vérifiées aussi par le serveur). Le pas de 100 L des boutons − / + n'est qu'une aide à la saisie : la saisie directe accepte tout entier.
 - Saisie réservée au rôle gardien, uniquement entre la date d'arrivée et la date de départ (séjour non annulé). En dehors : lecture seule.
 - Une liste créée après la date de fin d'un séjour ne lui est pas associée. Les items ajoutés à une liste existante sont visibles partout.
 - Supprimer une liste ou un item qui contient des saisies demande une confirmation, puis efface les saisies.

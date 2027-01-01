@@ -4,6 +4,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { checklistApi } from '../../services/api'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
+import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
 
 export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
@@ -11,11 +12,15 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({})
   /** Dernières valeurs connues du serveur : on n'écrit que ce que le gardien a réellement changé. */
   const enregistrees = useRef<Record<string, string>>({})
+  /** Valeurs réellement enregistrées, pour revenir en arrière après un échec. */
+  const confirmees = useRef<Record<string, string>>({})
+  /** Envois à la suite : des appuis rapprochés sur − / + ne doivent pas arriver dans le désordre. */
+  const envois = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
     checklistApi.getBySejour(sejourId)
       .then((recu) => {
-        recu.checklists.flatMap((c) => c.items).forEach((i) => { enregistrees.current[i.id] = i.valeur })
+        recu.checklists.flatMap((c) => c.items).forEach((i) => { enregistrees.current[i.id] = i.valeur; confirmees.current[i.id] = i.valeur })
         setData(recu)
       })
       .catch(() => setError('Impossible de charger la checklist.'))
@@ -40,15 +45,24 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     let message = ''
     if (item.type === 'NOMBRE' && Number.isNaN(Number(valeur.replace(',', '.')))) {
       message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
+    } else if (item.type === 'LITRES' && !(/^\d*$/.test(valeur) && Number(valeur) <= LITRES_MAX)) {
+      message = 'Écrivez un nombre de litres entre 0 et 40 000 (exemple : 1200).'
     } else {
       enregistrees.current[item.id] = valeur
       try {
-        await checklistApi.saisir(sejourId, item.id, valeur)
+        const envoi = envois.current.then(() => checklistApi.saisir(sejourId, item.id, valeur))
+        envois.current = envoi.catch(() => undefined)
+        await envoi
+        confirmees.current[item.id] = valeur
       } catch {
-        enregistrees.current[item.id] = precedente
-        // Une case revient à son état réel ; un texte saisi est gardé pour pouvoir réessayer.
-        if (item.type === 'CASE') setValeur(item.id, precedente)
         message = "Non enregistré, veuillez réessayer."
+        // Un envoi plus récent est parti entre-temps : c'est lui qui fait foi.
+        if (enregistrees.current[item.id] === valeur) {
+          const reelle = confirmees.current[item.id] ?? ''
+          enregistrees.current[item.id] = reelle
+          // Case et relevé en litres reviennent à l'état réel ; un texte saisi est gardé pour pouvoir réessayer.
+          if (item.type === 'CASE' || item.type === 'LITRES') setValeur(item.id, reelle)
+        }
       }
     }
     setErreurs((prev) => ({ ...prev, [item.id]: message }))
@@ -112,7 +126,17 @@ export function Checklist({ sejourId }: { sejourId: string }) {
             ) : (
               <div key={item.id} className={styles.formGroup}>
                 <label className={styles.formLabel} htmlFor={`item-${item.id}`}>{item.libelle}</label>
-                {champ(item)}
+                {item.type === 'LITRES' ? (
+                  <SelecteurLitres
+                    id={`item-${item.id}`}
+                    {...ariaErreur(item.id)}
+                    libelle={item.libelle}
+                    valeur={item.valeur}
+                    disabled={!data.modifiable}
+                    onChange={(valeur) => setValeur(item.id, valeur)}
+                    onValider={(valeur) => void enregistrer(item, valeur)}
+                  />
+                ) : champ(item)}
                 {erreur(item.id)}
               </div>
             ),

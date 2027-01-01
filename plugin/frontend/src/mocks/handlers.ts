@@ -173,6 +173,7 @@ const mockChecklists = [
     { id: 4, libelle: "Relevés de température des chauffe-eau", type: 'TEXTE', valeur: '' },
     { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'NOMBRE', valeur: '' },
     { id: 6, libelle: "Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine", type: 'CASE', valeur: '' },
+    { id: 24, libelle: "Relevé de la cuve à fioul (litres)", type: 'LITRES', valeur: '' },
   ] },
   { id: 2, nom: "Arrivée du groupe", items: [
     { id: 7, libelle: "Présenter l'histoire de la maison et de l'association", type: 'CASE', valeur: '' },
@@ -198,6 +199,7 @@ const mockChecklists = [
     { id: 21, libelle: "Vérifier les lumières éteintes", type: 'CASE', valeur: '' },
     { id: 22, libelle: "Vérifier portail arrière fermé", type: 'CASE', valeur: '' },
     { id: 23, libelle: "Fermeture portail avant", type: 'CASE', valeur: '' },
+    { id: 25, libelle: "Relevé de la cuve à fioul (litres)", type: 'LITRES', valeur: '' },
   ] },
 ]
 

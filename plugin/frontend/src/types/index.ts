@@ -295,7 +295,7 @@ export interface CalculHebergementResult {
 
 /* ── Checklists ── */
 
-export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE'
+export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES'
 
 export interface ChecklistItem {
   id: string

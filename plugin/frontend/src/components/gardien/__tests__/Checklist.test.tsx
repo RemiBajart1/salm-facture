@@ -46,4 +46,83 @@ describe('Checklist', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'Ouvrir le portail' })).toBeDisabled()
   })
+
+  it('relève la cuve à fioul par pas de 100 litres', async () => {
+    const recus: unknown[] = []
+    server.use(
+      http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+        modifiable: true,
+        checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '1200' }] }],
+      })),
+      http.put(`${BASE}/sejours/1/checklists/items/5`, async ({ request }) => {
+        recus.push(await request.json())
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer 100 litres : Cuve' }))
+    const champ = screen.getByRole('spinbutton')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '40001')
+    await userEvent.tab()
+
+    await waitFor(() => expect(recus).toEqual([{ valeur: '1300' }, { valeur: '1200' }]))
+    expect(screen.getByRole('alert')).toHaveTextContent('entre 0 et 40 000')
+    expect(champ).toHaveAccessibleDescription(/entre 0 et 40 000/)
+    expect(champ).toBeInvalid()
+
+    // Le multiple de 100 n'est qu'une aide : 1250 est accepté tel quel
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '1250')
+    await userEvent.tab()
+    await waitFor(() => expect(recus[recus.length - 1]).toEqual({ valeur: '1250' }))
+  })
+
+  it('ne permet pas de retirer des litres quand rien n’est relevé', async () => {
+    server.use(http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+      modifiable: true,
+      checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '' }] }],
+    })))
+    render(<Checklist sejourId="1" />)
+
+    expect(await screen.findByRole('button', { name: 'Retirer 100 litres : Cuve' })).toBeDisabled()
+  })
+
+  it('borne les boutons à 40 000 litres', async () => {
+    const recus: unknown[] = []
+    server.use(
+      http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+        modifiable: true,
+        checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '39950' }] }],
+      })),
+      http.put(`${BASE}/sejours/1/checklists/items/5`, async ({ request }) => {
+        recus.push(await request.json())
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
+
+    await waitFor(() => expect(recus).toEqual([{ valeur: '40000' }]))
+    expect(screen.getByRole('button', { name: 'Ajouter 100 litres : Cuve' })).toBeDisabled()
+  })
+
+  it('revient au dernier relevé enregistré si l’envoi échoue', async () => {
+    server.use(
+      http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+        modifiable: true,
+        checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '1200' }] }],
+      })),
+      http.put(`${BASE}/sejours/1/checklists/items/5`, () => HttpResponse.json({}, { status: 500 })),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non enregistré')
+    expect(screen.getByRole('spinbutton')).toHaveValue(1200)
+  })
 })

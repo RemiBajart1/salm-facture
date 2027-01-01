@@ -76,6 +76,33 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->saisir( 1, 5, '1', 7 );
     }
 
+    /** @dataProvider litres_acceptes */
+    public function test_saisir_accepte_des_litres_dans_les_bornes( string $litres ): void {
+        $this->sejour();
+        $this->item( 'LITRES' );
+        $this->repo->shouldReceive( 'save_saisie' )->once()->with( 1, 5, $litres, 7 );
+
+        $this->service->saisir( 1, 5, $litres, 7 );
+    }
+
+    public static function litres_acceptes(): array {
+        return [ [ '0' ], [ '1250' ], [ '40000' ] ];
+    }
+
+    /** @dataProvider litres_refuses */
+    public function test_saisir_refuse_des_litres_hors_bornes( string $litres ): void {
+        $this->sejour();
+        $this->item( 'LITRES' );
+        $this->repo->shouldNotReceive( 'save_saisie' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->saisir( 1, 5, $litres, 7 );
+    }
+
+    public static function litres_refuses(): array {
+        return [ [ '40001' ], [ '-1' ], [ '12.5' ] ];
+    }
+
     public function test_saisir_refuse_un_texte_pour_un_nombre(): void {
         $this->sejour();
         $this->item( 'NOMBRE' );
