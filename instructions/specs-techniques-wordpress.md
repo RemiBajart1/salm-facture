@@ -310,7 +310,7 @@ Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md
 
 Workflow `.github/workflows/deploy.yml` (« Déploiement »), lancé à la main depuis `main` uniquement : CI complète (dont tests d'intégration) et paquet → test (`staging`) → production (`prod`). Le même paquet est envoyé aux deux environnements ; la production n'est déployée que si le test a réussi.
 
-Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). La protection anti-robots du serveur de test (`robots.txt`, `.htaccess`) est posée à la main, jamais par le pipeline.
+Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). 
 
 Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer des erreurs. Déployer en production en dehors des séjours (en semaine).
 
