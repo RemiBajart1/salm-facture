@@ -37,6 +37,19 @@ describe('Coordonnées', () => {
     expect(envoi).toHaveBeenCalledWith({ adresse: '2 avenue Nouvelle' })
   })
 
+  it('ne bloque pas quand l’adresse est vidée', async () => {
+    const { onNavigate, envoi } = preparer()
+    const champ = await screen.findByLabelText('Adresse de facturation')
+    await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
+
+    await userEvent.clear(champ)
+    expect(screen.getByText(/doit porter une adresse/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Participants/ }))
+
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('personnes'))
+    expect(envoi).toHaveBeenCalledWith({ adresse: '' })
+  })
+
   it('ne modifie rien quand la facture est établie', async () => {
     const { onNavigate, envoi } = preparer({ statut: 'EMISE' })
     const champ = await screen.findByLabelText('Adresse de facturation')

@@ -74,7 +74,7 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
         {!adresse.trim() && !locked && (
           <div className={styles.warnBox}>
             <span aria-hidden="true">⚠️</span>
-            <span>L'adresse est obligatoire sur une facture : demandez-la au locataire.</span>
+            <span>Une facture doit porter une adresse : demandez-la au locataire.</span>
           </div>
         )}
       </div>

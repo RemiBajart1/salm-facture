@@ -25,6 +25,7 @@ class CoordonneesTest extends LocagestIntegrationTestCase {
         $id     = $this->sejour( [ 'nom' => 'Exemple', 'email' => 'coordonnees@example.test' ] );
         $sejours = $plugin->sejour_service();
 
+        $this->assertSame( '', $sejours->update_coordonnees( $id, [ 'adresse' => '  ' ] )['locataire_adresse_snapshot'] );
         $this->assertSame( '2 rue Neuve', $sejours->update_coordonnees( $id, [ 'adresse' => ' 2 rue Neuve ' ] )['locataire_adresse_snapshot'] );
 
         $nuits = \Locagest\Service\FactureCalculService::nuits( $sejours->get_detail( $id ) );
