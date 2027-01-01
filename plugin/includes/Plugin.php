@@ -29,6 +29,7 @@ use Locagest\Db\Migration210;
 use Locagest\Db\Migration211;
 use Locagest\Db\Migration212;
 use Locagest\Db\Migration213;
+use Locagest\Db\Migration214;
 use Locagest\Repository\PieceRepository;
 use Locagest\Repository\TravailRepository;
 use Locagest\Service\PieceService;
@@ -71,7 +72,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.12.0';
+    private const DB_VERSION        = '1.13.0';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;
@@ -148,6 +149,7 @@ class Plugin {
         Migration211::run();
         Migration212::run();
         Migration213::run();
+        Migration214::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -173,6 +175,7 @@ class Plugin {
             Migration211::run();
             Migration212::run();
             Migration213::run();
+            Migration214::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }

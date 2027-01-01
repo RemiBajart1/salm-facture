@@ -4,6 +4,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { checklistApi } from '../../services/api'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
+import { SelecteurLitres } from './SelecteurLitres'
 
 export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
@@ -11,6 +12,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const [erreurs, setErreurs] = useState<Record<string, string>>({})
   /** Dernières valeurs connues du serveur : on n'écrit que ce que le gardien a réellement changé. */
   const enregistrees = useRef<Record<string, string>>({})
+  /** Envois à la suite : des appuis rapprochés sur − / + ne doivent pas arriver dans le désordre. */
+  const envois = useRef<Promise<unknown>>(Promise.resolve())
 
   useEffect(() => {
     checklistApi.getBySejour(sejourId)
@@ -40,10 +43,14 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     let message = ''
     if (item.type === 'NOMBRE' && Number.isNaN(Number(valeur.replace(',', '.')))) {
       message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
+    } else if (item.type === 'LITRES' && Number(valeur) % 100 !== 0) {
+      message = 'Écrivez un nombre rond de centaines de litres (exemple : 1200).'
     } else {
       enregistrees.current[item.id] = valeur
       try {
-        await checklistApi.saisir(sejourId, item.id, valeur)
+        const envoi = envois.current.then(() => checklistApi.saisir(sejourId, item.id, valeur))
+        envois.current = envoi.catch(() => undefined)
+        await envoi
       } catch {
         enregistrees.current[item.id] = precedente
         // Une case revient à son état réel ; un texte saisi est gardé pour pouvoir réessayer.
@@ -112,7 +119,16 @@ export function Checklist({ sejourId }: { sejourId: string }) {
             ) : (
               <div key={item.id} className={styles.formGroup}>
                 <label className={styles.formLabel} htmlFor={`item-${item.id}`}>{item.libelle}</label>
-                {champ(item)}
+                {item.type === 'LITRES' ? (
+                  <SelecteurLitres
+                    id={`item-${item.id}`}
+                    libelle={item.libelle}
+                    valeur={item.valeur}
+                    disabled={!data.modifiable}
+                    onChange={(valeur) => setValeur(item.id, valeur)}
+                    onValider={(valeur) => void enregistrer(item, valeur)}
+                  />
+                ) : champ(item)}
                 {erreur(item.id)}
               </div>
             ),

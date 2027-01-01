@@ -46,4 +46,29 @@ describe('Checklist', () => {
 
     expect(await screen.findByRole('checkbox', { name: 'Ouvrir le portail' })).toBeDisabled()
   })
+
+  it('relève la cuve à fioul par pas de 100 litres', async () => {
+    const recus: unknown[] = []
+    server.use(
+      http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+        modifiable: true,
+        checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '1200' }] }],
+      })),
+      http.put(`${BASE}/sejours/1/checklists/items/5`, async ({ request }) => {
+        recus.push(await request.json())
+        return HttpResponse.json({ ok: true })
+      }),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer 100 litres : Cuve' }))
+    const champ = screen.getByRole('spinbutton')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '1250')
+    await userEvent.tab()
+
+    await waitFor(() => expect(recus).toEqual([{ valeur: '1300' }, { valeur: '1200' }]))
+    expect(screen.getByRole('alert')).toHaveTextContent('centaines de litres')
+  })
 })

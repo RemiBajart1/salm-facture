@@ -10,6 +10,7 @@ const TYPES: Record<TypeChecklistItem, string> = {
   CASE:   'Case à cocher',
   NOMBRE: 'Nombre',
   TEXTE:  'Texte libre',
+  LITRES: 'Litres (par 100)',
 }
 
 export function GestionChecklists() {

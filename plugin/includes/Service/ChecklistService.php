@@ -12,7 +12,7 @@ use Locagest\Utils\Ordre;
 
 class ChecklistService {
 
-    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE' ];
+    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES' ];
 
     public function __construct(
         private readonly ChecklistRepository $repo,
@@ -66,6 +66,9 @@ class ChecklistService {
             if ( ! is_numeric( $valeur ) ) {
                 throw new InvalidInputException( 'Un nombre est attendu.' );
             }
+        }
+        if ( $item['type'] === 'LITRES' && ( ! ctype_digit( $valeur ) || (int) $valeur % 100 !== 0 ) ) {
+            throw new InvalidInputException( 'Un nombre de litres par centaine est attendu.' );
         }
         $this->repo->save_saisie( $sejour_id, $item_id, mb_substr( $valeur, 0, 500 ), $user_id );
     }
