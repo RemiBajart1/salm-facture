@@ -40,6 +40,20 @@ class CoordonneesTest extends LocagestIntegrationTestCase {
         $sejours->update_coordonnees( $id, [ 'adresse' => '3 rue Autre' ] );
     }
 
+    public function test_une_adresse_qui_n_est_pas_un_texte_court_est_refusee(): void {
+        $id      = $this->sejour( [ 'nom' => 'Exemple', 'email' => 'refus@example.test' ] );
+        $sejours = $this->make_plugin()->sejour_service();
+
+        foreach ( [ [], [ 'adresse' => [ 'rue' ] ], [ 'adresse' => str_repeat( 'a', 501 ) ] ] as $saisie ) {
+            try {
+                $sejours->update_coordonnees( $id, $saisie );
+                $this->fail( 'Saisie acceptée.' );
+            } catch ( InvalidInputException $e ) {
+                $this->assertStringContainsString( 'adresse', $e->getMessage() );
+            }
+        }
+    }
+
     public function test_sans_locataire_enregistre_la_saisie_est_refusee(): void {
         $id = $this->sejour( [] );
 

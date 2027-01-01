@@ -352,9 +352,10 @@ class SejourService {
     public function update_coordonnees( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $this->check_facture_not_locked( $sejour_id );
-        if ( ! array_key_exists( 'adresse', $data ) ) throw new InvalidInputException( "L'adresse est absente." );
+        if ( ! is_string( $data['adresse'] ?? null ) ) throw new InvalidInputException( "L'adresse doit être un texte." );
         // Vide accepté : la facture montre ce que le gardien voit à l'écran.
-        $adresse = trim( (string) ( $data['adresse'] ?? '' ) );
+        $adresse = trim( $data['adresse'] );
+        if ( mb_strlen( $adresse ) > 500 ) throw new InvalidInputException( "L'adresse est trop longue (500 caractères au plus)." );
         if ( empty( $sejour['locataire_id'] ) ) {
             throw new InvalidInputException( 'Aucun locataire enregistré pour ce séjour : prévenez le responsable location.' );
         }

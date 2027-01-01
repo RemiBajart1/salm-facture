@@ -63,6 +63,7 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
               id="adresse-facturation"
               className={styles.formInput}
               rows={3}
+              maxLength={500}
               autoComplete="street-address"
               value={adresse}
               readOnly={locked}
