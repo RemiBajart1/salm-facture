@@ -71,6 +71,13 @@ class FileService {
         return is_file( $chemin ) ? Crypto::dechiffrer( (string) file_get_contents( $chemin ) ) : '';
     }
 
+    public function supprimer( string $relative_path ): void {
+        $chemin = $this->get_upload_base() . $relative_path;
+        if ( is_file( $chemin ) && ! unlink( $chemin ) ) {
+            error_log( '[LocaGest][WARN] Fichier non supprimé : ' . basename( $chemin ) );
+        }
+    }
+
     public function get_upload_base(): string {
         return wp_upload_dir()['basedir'] . '/';
     }

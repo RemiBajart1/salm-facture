@@ -102,14 +102,25 @@ class FactureService {
         }
         $sejour = $this->sejour_service->get_detail( $sejour_id );
 
-        [ $facture, $pdf_content ] = $this->transaction->executer(
-            fn() => $this->convertir( $sejour, $mode, (string) ( $data['reference'] ?? '' ), $photos )
-        );
+        $ecrits = [];
+        try {
+            [ $facture, $pdf_content, $pdf_proforma ] = $this->transaction->executer(
+                function () use ( $sejour, $mode, $data, $photos, &$ecrits ) {
+                    return $this->convertir( $sejour, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
+                }
+            );
+        } catch ( \Throwable $e ) {
+            // La base est revenue en arrière : ne pas laisser de fichiers sans rattachement.
+            array_map( $this->file_service->supprimer( ... ), $ecrits );
+            throw $e;
+        }
+        // Après validation seulement : un fichier supprimé ne se restaure pas.
+        if ( $pdf_proforma ) $this->file_service->supprimer( $pdf_proforma );
 
         return $this->envoyer( $facture, $pdf_content, $envoyer_email );
     }
 
-    private function convertir( array $sejour, string $mode, string $reference, array $photos ): array {
+    private function convertir( array $sejour, string $mode, string $reference, array $photos, array &$ecrits ): array {
         $sejour_id = (int) $sejour['id'];
         // Le numéro d'abord : il verrouille la séquence, deux validations simultanées se suivent.
         $numero   = $this->facture_repo->next_numero_dans_transaction();
@@ -117,7 +128,7 @@ class FactureService {
         if ( ! $proforma || $proforma['statut'] !== 'PROFORMA' ) {
             throw new ConflictException( 'Aucune proforma à régler pour ce séjour.' );
         }
-        $this->encaisser_solde( $sejour_id, (float) $proforma['montant_total'], $mode, $reference, $photos );
+        $this->encaisser_solde( $sejour_id, (float) $proforma['montant_total'], $mode, $reference, $photos, $ecrits );
 
         $config = $this->config_repo->get_all();
         $facture = array_diff_key( $proforma, array_flip( [ 'id', 'created_at', 'updated_at', 'pdf_path' ] ) );
@@ -132,13 +143,14 @@ class FactureService {
 
         $pdf_content         = $this->pdf( $facture, $sejour );
         $facture['pdf_path'] = $this->file_service->save_pdf( $pdf_content, $numero );
+        $ecrits[]            = $facture['pdf_path'];
         $this->facture_repo->update( (int) $facture['id'], [ 'pdf_path' => $facture['pdf_path'] ] );
-        $this->facture_repo->update( (int) $proforma['id'], [ 'statut' => 'INVALIDE' ] );
+        $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
 
-        return [ $facture, $pdf_content ];
+        return [ $facture, $pdf_content, (string) ( $proforma['pdf_path'] ?? '' ) ];
     }
 
-    private function encaisser_solde( int $sejour_id, float $total, string $mode, string $reference, array $photos ): void {
+    private function encaisser_solde( int $sejour_id, float $total, string $mode, string $reference, array $photos, array &$ecrits ): void {
         $solde = round( $total - array_sum( array_column( $this->paiement_repo->find_by_sejour( $sejour_id ), 'montant' ) ), 2 );
         // Déjà couverte par des paiements repris d'une ancienne facture : rien à encaisser.
         if ( $solde <= 0 ) return;
@@ -159,7 +171,7 @@ class FactureService {
         if ( $mode !== 'CHEQUE' ) return;
         $chemins = [];
         foreach ( $photos as $i => $photo ) {
-            $chemins[] = $this->file_service->save_cheque( $id, $photo['content'], $photo['mime'], $i );
+            $chemins[] = $ecrits[] = $this->file_service->save_cheque( $id, $photo['content'], $photo['mime'], $i );
         }
         $this->paiement_repo->update( $id, [ 'photo_cheque_path' => json_encode( $chemins ) ] );
     }
@@ -193,8 +205,10 @@ class FactureService {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
         }
         // La facture d'annulation ne reprend pas le numéro d'une proforma : celle-ci est annulée.
+        $proforma = null;
         if ( $existing && $existing['statut'] === 'PROFORMA' ) {
             $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+            $proforma = $existing;
             $existing = null;
         }
         $sejour['min_personnes_total'] = FactureCalculService::min_personnes( $sejour, $config );
@@ -222,13 +236,19 @@ class FactureService {
         $this->enregistrer_lignes( $sejour_id, $lignes );
         $this->sejour_service->marquer_annule( $sejour_id );
 
-        return $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
+        $facture = $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
             'montant_hebergement'  => $montant,
             'montant_energie'      => $energie,
             'montant_taxe'         => 0.0,
             'montant_taxe_enfants' => 0.0,
             'montant_supplements'  => 0.0,
         ], $envoyer_email );
+
+        if ( $proforma ) {
+            $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
+            if ( ! empty( $proforma['pdf_path'] ) ) $this->file_service->supprimer( $proforma['pdf_path'] );
+        }
+        return $facture;
     }
 
     /**

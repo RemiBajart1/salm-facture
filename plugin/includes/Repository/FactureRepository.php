@@ -63,6 +63,15 @@ class FactureRepository {
         Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
+    /** Une proforma n'est pas un document légal : elle disparaît une fois la facture émise. */
+    public function supprimer_proforma( int $id ): void {
+        global $wpdb;
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
+            "DELETE FROM {$this->table} WHERE id = %d AND LEFT(numero, 3) = 'PF-'",
+            $id
+        ) ) );
+    }
+
     /**
      * Génère le prochain numéro de facture de façon atomique.
      * Format : FAC-YYYY-NNN

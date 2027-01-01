@@ -37,6 +37,7 @@ Seule une facture `BROUILLON` peut être regénérée.
 - Le solde (total moins paiements déjà encaissés) est enregistré au règlement ; aucun paiement ne se saisit à part tant qu'une proforma est en cours.
 - Une proforma ne consomme aucun numéro de facture.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ (`403` ensuite).
+- Une fois la facture émise, la proforma dont elle est issue est **supprimée** (ligne et PDF). Les proformas annulées auparavant restent en `INVALIDE`.
 - Les factures d'annulation restent établies directement (`EMISE`), sans proforma ; le trésorier les marque réglées à réception du virement.
 
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
