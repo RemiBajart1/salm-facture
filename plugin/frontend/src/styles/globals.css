@@ -122,13 +122,15 @@ textarea {
 }
 
 /* ── Accessibilité ── */
-:focus-visible {
+/* Limité à l'application : l'administration WordPress garde son apparence.
+   `:where` n'ajoute aucune priorité, les styles des composants restent maîtres. */
+:where(#root) :focus-visible {
   outline: 3px solid var(--forest-dk);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--white);
 }
 
-button {
+:where(#root) button {
   min-width: 24px;
   min-height: 24px;
 }
@@ -157,17 +159,17 @@ button {
 }
 
 /* Éléments natifs porteurs de sémantique, sans leur apparence par défaut */
-fieldset {
+:where(#root) fieldset {
   min-width: 0;
   border: none;
 }
 
-output {
+:where(#root) output {
   display: block;
 }
 
 /* Bouton radio ou case masqués : le focus se voit sur son libellé */
-label:has(> input.sr-only:focus-visible) {
+:where(#root) label:has(> input.sr-only:focus-visible) {
   outline: 3px solid var(--forest-dk);
   outline-offset: 2px;
 }
@@ -179,9 +181,9 @@ label:has(> input.sr-only:focus-visible) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :where(#root) *,
+  :where(#root) *::before,
+  :where(#root) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
