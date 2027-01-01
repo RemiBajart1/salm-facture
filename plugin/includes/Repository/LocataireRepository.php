@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class LocataireRepository {
 
     private string $table;
@@ -43,10 +45,10 @@ class LocataireRepository {
         global $wpdb;
         $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->table} WHERE email = %s", $email ) );
         if ( $existing ) {
-            $wpdb->update( $this->table, [ 'nom' => $nom, 'telephone' => $telephone, 'adresse' => $adresse ], [ 'id' => $existing ] );
+            Transaction::verifier( $wpdb->update( $this->table, [ 'nom' => $nom, 'telephone' => $telephone, 'adresse' => $adresse ], [ 'id' => $existing ] ) );
             return (int) $existing;
         }
-        $wpdb->insert( $this->table, [ 'nom' => $nom, 'email' => $email, 'telephone' => $telephone, 'adresse' => $adresse ] );
+        Transaction::verifier( $wpdb->insert( $this->table, [ 'nom' => $nom, 'email' => $email, 'telephone' => $telephone, 'adresse' => $adresse ] ) );
         return (int) $wpdb->insert_id;
     }
 }

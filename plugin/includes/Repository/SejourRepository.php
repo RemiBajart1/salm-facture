@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class SejourRepository {
 
     private string $table;
@@ -118,6 +120,6 @@ class SejourRepository {
 
     public function update( int $id, array $data ): void {
         global $wpdb;
-        $wpdb->update( $this->table, $data, [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 }

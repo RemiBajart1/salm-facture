@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class LigneSejourRepository {
 
     private string $table;
@@ -42,7 +44,7 @@ class LigneSejourRepository {
 
     public function create( array $data ): int {
         global $wpdb;
-        $wpdb->insert( $this->table, $data );
+        Transaction::verifier( $wpdb->insert( $this->table, $data ) );
         return (int) $wpdb->insert_id;
     }
 
@@ -53,7 +55,7 @@ class LigneSejourRepository {
 
     public function delete( int $id ): void {
         global $wpdb;
-        $wpdb->delete( $this->table, [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->delete( $this->table, [ 'id' => $id ] ) );
     }
 
     /** Supprime toutes les lignes d'un type donné pour un séjour (pour recalcul). */

@@ -12,6 +12,7 @@ use Locagest\Repository\SejourRepository;
 use Locagest\Repository\SejourCategorieRepository;
 use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -28,6 +29,7 @@ class SejourService {
         private readonly ?ConfigItemRepository     $item_repo = null,
         private readonly ?LigneSejourRepository    $ligne_repo = null,
         private readonly ?FactureRepository        $facture_repo = null,
+        private readonly ?Transaction              $transaction = null,
     ) {}
 
     /**
@@ -122,6 +124,13 @@ class SejourService {
      *                    supplements et deja_membre_item_ids (remplacent ceux de la réservation)
      */
     public function update_sejour( int $sejour_id, array $data ): array {
+        // Fiche, catégories et suppléments sont modifiés ensemble, ou pas du tout.
+        $modification = fn() => $this->appliquer_modification( $sejour_id, $data );
+
+        return $this->transaction ? $this->transaction->executer( $modification ) : $modification();
+    }
+
+    private function appliquer_modification( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
 
         if ( $sejour['statut'] === 'ANNULE' ) {
