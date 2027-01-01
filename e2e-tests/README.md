@@ -154,3 +154,16 @@ Le rapport JUnit est généré dans `test-results/results.xml` pour l'intégrati
 - **Ajouter des tests** pour les nouveaux workflows
 - **Documenter** les cas spéciaux ou les dépendances
 - **Exécuter avant chaque PR** pour valider les changements frontend/backend
+
+## Parcours sur un vrai WordPress
+
+`specs-wp/` vérifie la facturation de bout en bout (navigateur, API réelle, texte des PDF). Il crée des
+données qui ne s'effacent pas : à lancer sur une **base jetable**, jamais sur le test ni la production.
+
+Prérequis : frontend compilé (`npm run build`), plugin activé, permaliens « lisibles », dossier
+`wp-content/uploads` accessible en écriture au serveur web, comptes `gardien`, `resp_location` et
+`tresorier` (rôles LocaGest) avec le même mot de passe.
+
+```bash
+E2E_WP_URL=http://localhost:18080 E2E_WP_PASSWORD=… npx playwright test -c playwright.wordpress.config.ts
+```

@@ -85,7 +85,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       await action()
     } catch (err) {
       console.error('Erreur facturation:', err)
-      setSendError(messageRefus(err) ?? echec)
+      setSendError(messageRefus(err, [400, 403, 409]) ?? echec)
     } finally {
       setSending(false)
     }
@@ -116,7 +116,9 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
     if (!window.confirm(`${avertissement}Corriger la facture ${facture.numero} ?\n\n${consequence}`)) return
     executer(async () => {
       await sejourApi.ouvrirCorrection(sejour.id)
-      onNavigate('personnes')
+      // Séjour annulé : rien à ressaisir, seul le destinataire se corrige.
+      if (annule) setVersion((v) => v + 1)
+      else onNavigate('personnes')
     }, "La correction n'a pas pu être ouverte.")
   }
 
@@ -216,6 +218,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
               <input type="radio" name="motif" checked={motif === 'ADMINISTRATIF'} onChange={() => setMotif('ADMINISTRATIF')} />
               {' '}Erreur administrative (nom, adresse, libellé) : avoir total et nouvelle facture
             </label>
+            {motif === 'ADMINISTRATIF' && <p>Les montants déjà facturés sont repris tels quels : la saisie affichée est ignorée.</p>}
           </fieldset>
         )}
 

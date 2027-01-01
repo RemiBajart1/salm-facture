@@ -396,8 +396,11 @@ class SejourController {
         }
 
         return ExceptionHandler::handle( function () use ( $request ) {
-            $paiements = $this->paiement_service->enregistrer( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
-            $this->facture_service->constater_reglement( (int) $request->get_param( 'id' ) );
+            $sejour_id = (int) $request->get_param( 'id' );
+            $paiements = $this->facture_service->enregistrer_paiement(
+                $sejour_id,
+                fn() => $this->paiement_service->enregistrer( $sejour_id, (array) $request->get_json_params() )
+            );
             return new \WP_REST_Response( $paiements, 201 );
         } );
     }

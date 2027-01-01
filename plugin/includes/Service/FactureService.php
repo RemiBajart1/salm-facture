@@ -139,10 +139,17 @@ class FactureService {
         return $this->envoyer( $facture, $pdf_content, $envoyer_email );
     }
 
-    /** Après un paiement saisi à part (acompte, solde) : les factures couvertes deviennent payées. */
-    public function constater_reglement( int $sejour_id ): void {
-        $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
+    /**
+     * Paiement saisi à part (acompte, solde) : l'enregistrement et le constat du règlement sont
+     * en tout ou rien, sinon un nouvel essai après échec doublerait le paiement.
+     *
+     * @param callable $enregistrer écrit le paiement
+     */
+    public function enregistrer_paiement( int $sejour_id, callable $enregistrer ): mixed {
+        return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $enregistrer ) {
+            $resultat = $enregistrer();
             if ( $this->solde( $sejour_id ) <= 0 ) $this->marquer_reglees( $sejour_id, $ecrits );
+            return $resultat;
         } );
     }
 
@@ -172,6 +179,7 @@ class FactureService {
             ];
             Transaction::verifier( $this->paiement_repo->create( $paiement ) ?: false );
             $this->acquitter( $avoir, [ $paiement ], $ecrits );
+            $this->compenser( $sejour_id );
             return [ 'message' => 'Remboursement enregistré.', 'numero' => $avoir['numero'] ];
         } );
     }
@@ -208,6 +216,10 @@ class FactureService {
         $existante = $this->facture_en_vigueur( $sejour_id );
         if ( $existante && $existante['statut'] === 'PAYEE' && ! $tresorier ) {
             throw new ForbiddenException( 'La facture est payée : seul le trésorier peut la corriger.' );
+        }
+        // De même après un avoir total, tant que de l'argent a été reçu.
+        if ( ! $tresorier && ! $existante && $this->annulee_par_avoir( $sejour_id ) && $this->paiement_repo->find_by_sejour( $sejour_id ) ) {
+            throw new ForbiddenException( 'Des paiements ont été reçus : seul le trésorier peut refacturer.' );
         }
         if ( $facturation === 'BASE' && FactureCalculService::est_a_la_journee( $sejour ) ) {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
@@ -356,6 +368,11 @@ class FactureService {
             'date_echeance'                => $this->echeance( $config ),
             'date_emission'                => current_time( 'Y-m-d' ),
         ] + $montants;
+        // Un avoir porte le destinataire de la facture qu'il annule, même corrigé depuis.
+        if ( $type === 'AVOIR' && $origine ) {
+            $champs   = array_flip( [ 'locataire_nom_snapshot', 'locataire_email_snapshot', 'locataire_adresse_snapshot' ] );
+            $document = array_intersect_key( $origine, $champs ) + $document;
+        }
         $document['id'] = $this->facture_repo->create( $document );
         Transaction::verifier( $document['id'] ?: false );
 
@@ -402,11 +419,24 @@ class FactureService {
 
         foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
             if ( $document['type'] !== 'AVOIR' && $document['statut'] === 'EMISE' ) {
-                $derniere = $this->acquitter( $document, $paiements, $ecrits );
+                // Un complément ne liste que ce qui l'a réglé, pas les paiements de la facture d'origine.
+                $regles   = $document['type'] === 'COMPLEMENT' ? self::derniers_paiements( $paiements, (float) $document['montant_total'] ) : $paiements;
+                $derniere = $this->acquitter( $document, $regles, $ecrits );
             }
         }
         $this->compenser( $sejour_id );
         return $derniere;
+    }
+
+    /** Les paiements les plus récents qui couvrent le montant, dans leur ordre d'origine. */
+    private static function derniers_paiements( array $paiements, float $montant ): array {
+        $retenus = [];
+        foreach ( array_reverse( $paiements ) as $p ) {
+            if ( round( $montant, 2 ) <= 0 ) break;
+            array_unshift( $retenus, $p );
+            $montant -= (float) $p['montant'];
+        }
+        return $retenus;
     }
 
     /**
@@ -455,6 +485,11 @@ class FactureService {
                 default                        => null,
             };
             if ( $cle ) $config[ $cle ] = (float) $l['prix_unitaire'];
+            // Forfait énergie plafonné à l'émission : le plafond est figé lui aussi.
+            $periode = json_decode( (string) ( $facture['periode_snapshot'] ?? '' ), true );
+            if ( $l['type_ligne'] === 'ENERGIE' && (float) $l['quantite'] < (int) ( $periode['nb_nuits'] ?? 0 ) ) {
+                $config['energie_nb_nuits'] = (int) $l['quantite'];
+            }
         }
         return $config;
     }
@@ -514,7 +549,11 @@ class FactureService {
         foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
             $lignes = array_merge( $lignes, self::lignes_figees( $document ) );
         }
-        return self::regrouper( $lignes );
+        $lignes = self::regrouper( $lignes );
+        // Même ordre que sur une facture : hébergement, énergie, taxe, puis le reste.
+        $rang = fn( $l ) => array_search( $l['type_ligne'], [ 'HEBERGEMENT', 'ENERGIE', 'TAXE' ], true );
+        usort( $lignes, fn( $a, $b ) => ( $rang( $a ) === false ? 3 : $rang( $a ) ) <=> ( $rang( $b ) === false ? 3 : $rang( $b ) ) );
+        return $lignes;
     }
 
     private static function lignes_figees( array $document ): array {
@@ -648,15 +687,11 @@ class FactureService {
     public function lignes( int $sejour_id ): array {
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
         if ( StatutFacture::verrouillee( $facture ) ) {
-            return array_map(
-                fn( $l, $i ) => [ 'id' => "facture-$i", 'sejour_id' => $sejour_id, 'statut' => 'CONFIRME' ] + $l,
-                $lignes = $this->lignes_en_vigueur( $sejour_id ),
-                array_keys( $lignes )
-            );
+            return $this->lignes_numerotees( $sejour_id );
         }
         $sejour = $this->sejour_service->get_detail( $sejour_id );
-        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) return $facture ? $this->lignes_en_vigueur( $sejour_id ) : [];
-        $calculees = $this->calculer_lignes( $sejour, $this->config_repo->get_all() );
+        if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) return $facture ? $this->lignes_numerotees( $sejour_id ) : [];
+        $calculees = $this->calculer_lignes( $sejour, self::tarifs_figes( $this->config_repo->get_all(), $facture ) );
         $types     = [ 'hebergement' => 'HEBERGEMENT', 'energie' => 'ENERGIE', 'taxe' => 'TAXE', 'taxe_enfants' => 'TAXE' ];
         $apercu    = [];
         foreach ( $calculees as $cle => $valeur ) {
@@ -671,6 +706,15 @@ class FactureService {
             fn( $l ) => in_array( $l['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true )
         );
         return array_merge( $apercu, array_values( $saisies ) );
+    }
+
+    /** Les lignes en vigueur, avec l'identifiant attendu par l'affichage. */
+    private function lignes_numerotees( int $sejour_id ): array {
+        return array_map(
+            fn( $l, $i ) => [ 'id' => "facture-$i", 'sejour_id' => $sejour_id, 'statut' => 'CONFIRME' ] + $l,
+            $lignes = $this->lignes_en_vigueur( $sejour_id ),
+            array_keys( $lignes )
+        );
     }
 
     private function calculer_lignes( array $sejour, array $config ): array {

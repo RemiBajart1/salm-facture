@@ -66,9 +66,11 @@ class PdfService {
 
         $total = number_format( (float) $facture['montant_total'], 2, ',', ' ' );
 
-        $libelle_total = $avoir ? 'Net à créditer' : 'Total à régler';
+        $payee         = ( $facture['statut'] ?? '' ) === 'PAYEE';
+        $libelle_total = $avoir ? 'Net à créditer' : ( $payee ? 'Total' : 'Total à régler' );
         $reglements    = $this->render_reglements( $facture, $paiements, $iban, $date_ech );
-        if ( $avoir ) $date_ech = '';
+        // Plus d'échéance à afficher sur un avoir ni sur une facture réglée.
+        if ( $avoir || $payee ) $date_ech = '';
 
         return <<<HTML
 <!DOCTYPE html>
@@ -171,7 +173,8 @@ HTML;
     /** Lien obligatoire avec la facture d'origine. */
     private function render_reference( array $facture, string $type ): string {
         if ( empty( $facture['origine_numero'] ) ) return '';
-        $origine = esc( $facture['origine_numero'] );
+        // Le numéro ne doit pas se couper à son trait d'union.
+        $origine = '<span style="white-space:nowrap;">' . esc( $facture['origine_numero'] ) . '</span>';
         $date    = date( 'd/m/Y', strtotime( $facture['origine_date'] ) );
         return match ( $type ) {
             'AVOIR'      => "Avoir sur facture n° $origine du $date",

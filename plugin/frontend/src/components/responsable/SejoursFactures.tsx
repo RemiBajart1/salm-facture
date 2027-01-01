@@ -138,7 +138,7 @@ export function SejoursFactures() {
       setVersion((v) => v + 1)
     } catch (err) {
       console.error('Erreur confirmation virement:', err)
-      setListeError(messageRefus(err) ?? "Le règlement n'a pas pu être enregistré.")
+      setListeError(messageRefus(err, [400, 403, 409]) ?? "Le règlement n'a pas pu être enregistré.")
     }
   }
 
@@ -221,7 +221,7 @@ export function SejoursFactures() {
       terminerEdition(updated)
     } catch (err) {
       console.error('Erreur mise à jour séjour:', err)
-      setActionError(messageRefus(err) ?? 'Une erreur est survenue.')
+      setActionError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue.')
     } finally {
       setEditSaving(false)
     }
@@ -246,7 +246,7 @@ export function SejoursFactures() {
       setActionMsg('Remboursement enregistré.')
     } catch (err) {
       console.error('Erreur remboursement:', err)
-      setActionError(messageRefus(err) ?? "Le remboursement n'a pas pu être enregistré.")
+      setActionError(messageRefus(err, [400, 403, 409]) ?? "Le remboursement n'a pas pu être enregistré.")
     }
   }
 

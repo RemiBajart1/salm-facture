@@ -31,6 +31,8 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
     private array $paiements = [];
     private array $supplements = [];
     private array $config = [];
+    /** Paiements portés par le dernier PDF produit. */
+    private array $paiements_pdf = [];
     private array $numeros = [ 'FAC' => 0, 'AV' => 0 ];
     private FactureService $service;
 
@@ -80,7 +82,10 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         ] );
         $sejours->shouldReceive( 'marquer_annule' );
         $pdf = Mockery::mock( PdfService::class );
-        $pdf->shouldReceive( 'generer' )->andReturn( '%PDF' );
+        $pdf->shouldReceive( 'generer' )->andReturnUsing( function ( $document, $periode, $lignes, array $regles ) {
+            $this->paiements_pdf = array_column( $regles, 'montant' );
+            return '%PDF';
+        } );
         $fichiers = Mockery::mock( FileService::class );
         $fichiers->shouldReceive( 'save_pdf' )->andReturnUsing( fn( $contenu, $nom ) => "$nom.pdf" );
         $transaction = Mockery::mock( Transaction::class );
@@ -279,6 +284,37 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
 
         $this->assertSame( (float) $facture['montant_total'], (float) $nouvelle['montant_total'] );
         $this->assertSame( 'PAYEE', $nouvelle['statut'] );
+    }
+
+    public function test_rembourser_un_avoir_solde_les_autres_si_plus_rien_n_est_du(): void {
+        $this->casse( 50.0 );
+        $this->facturer_et_encaisser();
+        $this->corriger_la_casse( 10.0 );
+        $this->corriger_la_casse( null );
+        $this->corriger_la_casse( 45.0 );
+        $avoirs = array_keys( array_filter( $this->factures, fn( $f ) => $f['type'] === 'AVOIR' && $f['statut'] === 'EMISE' ) );
+        $this->assertCount( 2, $avoirs );
+
+        $this->service->rembourser( 1, $avoirs[0], [ 'mode' => 'ESPECES' ] );
+
+        $this->assertNotContains( 'EMISE', array_column( array_intersect_key( $this->factures, array_flip( $avoirs ) ), 'statut' ) );
+    }
+
+    public function test_un_complement_acquitte_ne_liste_que_son_reglement(): void {
+        $this->facturer_et_encaisser();
+        $this->corriger_la_casse( 40.0 );
+
+        $this->service->regler( 1, [ 'mode' => 'ESPECES' ], [], false );
+
+        $this->assertSame( [ 40.0 ], $this->paiements_pdf );
+    }
+
+    public function test_un_paiement_saisi_a_part_regle_la_facture_dans_la_meme_ecriture(): void {
+        $facture = $this->service->generer( 1, false );
+
+        $this->service->enregistrer_paiement( 1, fn() => $this->paiements[] = [ 'montant' => $facture['montant_total'], 'mode' => 'VIREMENT' ] );
+
+        $this->assertSame( 'PAYEE', $this->factures[1]['statut'] );
     }
 
     public function test_une_correction_garde_les_tarifs_de_la_facture(): void {

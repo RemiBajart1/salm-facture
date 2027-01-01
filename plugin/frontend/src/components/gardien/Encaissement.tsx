@@ -57,7 +57,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       onNavigate('succes')
     } catch (err) {
       console.error('Erreur encaissement:', err)
-      setSaveError(err instanceof FormatPhotoError ? err.message : messageRefus(err) ?? 'Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(err instanceof FormatPhotoError ? err.message : messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }

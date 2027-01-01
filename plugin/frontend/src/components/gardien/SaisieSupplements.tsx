@@ -186,7 +186,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
       onNavigate('recapitulatif')
     } catch (err) {
       console.error('Erreur sauvegarde suppléments:', err)
-      setSaveError(messageRefus(err) ?? 'Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }
