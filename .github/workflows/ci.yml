@@ -8,6 +8,8 @@ on:
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
+  # Rejouée avant tout déploiement (deploy.yml).
+  workflow_call:
 
 # Le jeton GitHub des jobs ne peut rien écrire.
 permissions:

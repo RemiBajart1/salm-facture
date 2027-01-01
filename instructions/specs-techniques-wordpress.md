@@ -306,6 +306,45 @@ Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md
 
 ---
 
+## Déploiement
+
+Workflow `.github/workflows/deploy.yml` (« Déploiement »), lancé à la main depuis `main` uniquement : CI complète (dont tests d'intégration) et paquet → test (`staging`) → production (`prod`). Le même paquet est envoyé aux deux environnements ; la production n'est déployée que si le test a réussi.
+
+Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). 
+
+Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer des erreurs. Déployer en production en dehors des séjours (en semaine).
+
+### Réglages GitHub (par environnement)
+
+| Nom | Type | Contenu |
+|---|---|---|
+| `SFTP_HOST` | variable | Serveur SFTP |
+| `SFTP_PORT` | variable | Facultatif, 22 par défaut |
+| `SFTP_USER` | variable | Utilisateur |
+| `SFTP_REMOTE_DIR` | variable | Chemin finissant par `wp-content/plugins/locagest` |
+| `SFTP_KNOWN_HOSTS` | variable | Sortie de `ssh-keyscan -p <port> <serveur>`, à vérifier auprès de l'hébergeur |
+| `SFTP_PASSWORD` ou `SFTP_PRIVATE_KEY` | secret | L'un des deux |
+
+Les environnements sont limités à la branche `main` ; `prod` attend la validation d'un relecteur, à donner après essai sur le test. Les valeurs `A_RENSEIGNER` sont à remplacer. Avec une clé privée, ajouter le secret `SFTP_PRIVATE_KEY` (il est alors utilisé à la place du mot de passe).
+
+### Préparation d'un serveur (une seule fois)
+
+- PHP 8.2 ou plus.
+- Dans `wp-config.php` : `LOCAGEST_JWT_SECRET` et `LOCAGEST_ENCRYPTION_KEY`, différents entre test et production ; sauvegarder la clé de chiffrement à part.
+- `.htaccess` : transmettre l'en-tête `Authorization` à PHP, sinon tous les appels authentifiés répondent 401 :
+  ```apache
+  <IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+  </IfModule>
+  ```
+- Après le premier déploiement, activer le plugin dans l'administration WordPress (crée les rôles et les tables). Les migrations suivantes sont automatiques.
+
+Avant un déploiement en production comportant une migration, sauvegarder la base : il n'y a pas de retour arrière automatique.
+
+---
+
 ## Décisions d'architecture
 
 ### Pourquoi WordPress ?
