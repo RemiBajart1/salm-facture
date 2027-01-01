@@ -259,7 +259,7 @@ export const handlers = [
   http.put(`${BASE}/sejours/:id/compte-rendu`, async ({ params, request }) => {
     const { commentaire } = await request.json() as { commentaire: string }
     mockCompteRendu[String(params.id)] = commentaire
-    return HttpResponse.json({ modifie_le: new Date().toISOString() })
+    return HttpResponse.json({ version: 1 })
   }),
 
   // Checklists

@@ -1,0 +1,39 @@
+# Recette — à tester par un humain
+
+Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).
+
+## Compte-rendu de séjour
+- [ ] **Photo depuis un téléphone** (iPhone et Android) : appareil photo puis galerie, plusieurs photos d'un coup ; vérifier l'orientation, la netteté et le temps d'envoi en 4G
+- [ ] **Photo depuis un ordinateur** : JPG et PNG acceptés, message compréhensible pour un HEIC, refus à la 11ᵉ photo
+- [ ] **Consultation d'une photo** : clic sur la vignette, puis lien devenu expiré après 15 minutes
+- [ ] **Accès direct aux fichiers** : l'adresse d'une photo sous `uploads/locagest/photos/` est refusée par le serveur de production
+- [ ] **Réseau coupé ou session de plus de 24 h** : le texte saisi est retrouvé en revenant sur le compte-rendu
+- [ ] **Deux gardiens en même temps** : le second est prévenu et voit le texte du premier, rien n'est écrasé
+- [ ] **Période de saisie** : après le départ, le dernier séjour est proposé à l'accueil ; il disparaît à l'arrivée du séjour suivant
+- [ ] **Responsable location** : lecture seule depuis « Séjours & factures »
+- [ ] **Accessibilité** sur mobile et ordinateur : clavier, zoom 200 %, largeur 320 px, contrastes (voir [accessibilite.md](spec_techniques/accessibilite.md))
+- [ ] **Mise à jour d'une installation existante** : les tables sont créées au premier chargement
+
+## Autres modules
+- [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
+- [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
+- [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)
+- [ ] **Checklist** : gestion des listes (rôle administrateur) et saisie par le gardien pendant le séjour
+- [ ] **Taxe de séjour enfants** :  
+  - Le total enfants + adultes doit être égal au total effectif saisi, sinon message d'erreur "Le nombre total de personnes (adultes + enfants) doit être égal au nombre total saisi."
+- [ ] **Carte de membre (supplément obligatoire)** : ligne toujours présente sur chaque séjour, non-supprimable par le gardien.
+  - DB : ajouter flag `obligatoire` (bool) sur `config_item` + initialisation du `ConfigItem` "Carte de membre" (15 €, unité, obligatoire)
+  - Backend PHP : `SejourService::creer()` auto-ajoute les items obligatoires avec qty par défaut ; `FactureService` génère la ligne même à qty=0 avec libellé spécial
+  - Resp. location : case "Groupe déjà membre pour l'année civile" à la création → qty=0
+  - Gardien : champ quantité non-supprimable pour les items obligatoires
+  - Config trésorier : flag `obligatoire` éditable sur les items du catalogue
+  - Voir specs : `supplements_catalogue.md`, `facturation.md §4.4`, `sejours.md`
+- [ ] **Coordonnées & mentions légales sur la facture** : IBAN, SIRET, téléphone facturation, date d'échéance.
+  - DB : ajouter `config_site.iban`, `config_site.siret`, `config_site.telephone_facturation`, `config_site.delai_reglement_jours` (défaut 7)
+  - DB : colonnes snapshot sur `facture` : `iban_snapshot`, `siret_snapshot`, `telephone_snapshot`, `adresse_snapshot`, `date_echeance`
+  - Backend PHP : `FactureService::generer()` copie en snapshot + calcule `date_echeance = date_facture + delai_reglement_jours`
+  - Config trésorier : UI d'édition de ces 4 nouveaux champs
+  - PDF : afficher IBAN, SIRET, téléphone, date d'échéance sur la facture générée
+  - Voir specs : `facturation.md §4.5`, `configuration.md`
+- [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
+

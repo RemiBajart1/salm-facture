@@ -387,7 +387,7 @@ export function SejoursFactures() {
                     {isRespLocation && sejour.statut !== 'NON_CONFIRME' && sejour.statut !== 'ANNULE'
                       && sejour.dateArrivee <= new Date().toISOString().slice(0, 10) && (
                       <button type="button" className={styles.tblEdit} onClick={() => setCompteRendu(sejour)}>
-                        📝 Compte-rendu
+                        <span aria-hidden="true">📝</span> Compte-rendu<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
                     {isRespLocation && sejour.statut === 'NON_CONFIRME' && (
@@ -460,15 +460,17 @@ export function SejoursFactures() {
       </div>
 
       {compteRendu && (
-        <div className={modal.backdrop} onClick={() => setCompteRendu(null)}>
-          <div className={modal.panel} onClick={(e) => e.stopPropagation()}>
+        <Modale className={modal.backdrop} titreId="titre-compte-rendu" onFermer={() => setCompteRendu(null)}>
+          <div className={modal.panel}>
             <div className={modal.panelHeader}>
-              <div className={modal.panelTitle}>Compte-rendu — {compteRendu.nomLocataire}</div>
-              <button type="button" className={modal.closeBtn} aria-label="Fermer" onClick={() => setCompteRendu(null)}>✕</button>
+              <h2 className={modal.panelTitle} id="titre-compte-rendu">Compte-rendu — {compteRendu.nomLocataire}</h2>
+              <button type="button" className={modal.closeBtn} onClick={() => setCompteRendu(null)}>
+                <span className="sr-only">Fermer le compte-rendu</span><span aria-hidden="true">✕</span>
+              </button>
             </div>
             <CompteRendu sejourId={compteRendu.id} lectureSeule />
           </div>
-        </div>
+        </Modale>
       )}
 
       {/* Modale de détail */}

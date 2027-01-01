@@ -41,7 +41,7 @@ describe('CompteRendu', () => {
     let recu: unknown
     server.use(reponse(true), http.put(`${BASE}/sejours/1/compte-rendu`, async ({ request }) => {
       recu = await request.json()
-      return HttpResponse.json({ modifie_le: '2025-07-20 10:00:00' })
+      return HttpResponse.json({ version: 1 })
     }))
     render(<CompteRendu sejourId="1" />)
     const champ = await screen.findByLabelText('Commentaire sur le séjour')
@@ -50,8 +50,37 @@ describe('CompteRendu', () => {
     await userEvent.type(champ, ' au 2e')
     await userEvent.tab()
 
-    await waitFor(() => expect(recu).toEqual({ commentaire: 'Robinet qui fuit au 2e', modifie_le: null }))
-    expect(await screen.findByRole('button', { name: '✓ Enregistré' })).toBeInTheDocument()
+    await waitFor(() => expect(recu).toEqual({ commentaire: 'Robinet qui fuit au 2e', version: null }))
+    expect(await screen.findByRole('button', { name: 'Enregistré' })).toBeInTheDocument()
+  })
+
+  it("n'écrase pas l'autre gardien sans un nouveau clic après un conflit", async () => {
+    const versions: (number | null)[] = []
+    server.use(reponse(true), http.put(`${BASE}/sejours/1/compte-rendu`, async ({ request }) => {
+      versions.push((await request.json() as { version: number | null }).version)
+      return versions.length === 1 ? new HttpResponse(null, { status: 409 }) : HttpResponse.json({ version: 3 })
+    }))
+    render(<CompteRendu sejourId="1" />)
+    await userEvent.type(await screen.findByLabelText('Commentaire sur le séjour'), ' au 2e')
+
+    // « blur » et clic partent ensemble
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Un autre gardien')
+    await userEvent.click(screen.getByLabelText('Commentaire sur le séjour'))
+    await userEvent.tab({ shift: true })
+    expect(versions).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(versions).toHaveLength(2))
+  })
+
+  it('signale que le brouillon retrouvé date d\'avant la saisie d\'un autre', async () => {
+    localStorage.setItem('locagest-cr-1', JSON.stringify({ texte: 'Mon brouillon', version: 4 }))
+    server.use(reponse(true))
+    render(<CompteRendu sejourId="1" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Robinet qui fuit')
+    expect(screen.getByLabelText('Commentaire sur le séjour')).toHaveValue('Mon brouillon')
   })
 
   it('envoie la photo choisie', async () => {
@@ -72,7 +101,7 @@ describe('CompteRendu', () => {
 
     expect(await screen.findByText('Robinet qui fuit')).toBeInTheDocument()
     expect(screen.getByText('27')).toBeInTheDocument()
-    expect(screen.getByText('✅ Ouvrir le portail')).toBeInTheDocument()
+    expect(screen.getByText('Fait :')).toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Supprimer la photo/ })).not.toBeInTheDocument()
   })

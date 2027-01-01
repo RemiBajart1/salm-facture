@@ -127,4 +127,21 @@ describe('accessibilité des écrans', () => {
       expect(await violations()).toEqual([])
     }
   })
+
+  it('gardien et responsable location : compte-rendu', async () => {
+    avecDonnees()
+    const gardien = render(<GardienPage />)
+    await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
+    await cliquer(/Compte-rendu/)
+    await screen.findByRole('heading', { level: 1, name: 'Compte-rendu' })
+    await screen.findByRole('heading', { name: 'Photos' })
+    expect(await violations()).toEqual([])
+    gardien.unmount()
+
+    render(<ResponsablePage />)
+    await cliquer(/Séjours & factures/)
+    await cliquer(/Compte-rendu/)
+    await screen.findByRole('heading', { name: 'Photos' })
+    expect(await violations()).toEqual([])
+  })
 })

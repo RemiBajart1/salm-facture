@@ -84,8 +84,8 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Méthode | Route | Rôles | Description |
 |---|---|---|---|
-| GET | `/sejours/{id}/compte-rendu` | gardien, resp. location | `{modifiable, commentaire, auteur, modifie_le, nb_nuitees, photos: [{id, url}], checklists}` |
-| PUT | `/sejours/{id}/compte-rendu` | gardien | `{commentaire, modifie_le}` → `{modifie_le}`. `409` hors période de saisie ou si un autre gardien a écrit entre-temps |
+| GET | `/sejours/{id}/compte-rendu` | gardien, resp. location | `{modifiable, commentaire, auteur, modifie_le, version, nb_nuitees, photos: [{id, url}], checklists}` |
+| PUT | `/sejours/{id}/compte-rendu` | gardien | `{commentaire, version}` → `{version}`. `409` hors période de saisie ou si un autre gardien a écrit entre-temps |
 | POST | `/sejours/{id}/compte-rendu/photos` | gardien | `multipart/form-data`, champ `photo[]` |
 | DELETE | `/sejours/{id}/compte-rendu/photos/{photo}` | gardien | Supprimer une photo |
 

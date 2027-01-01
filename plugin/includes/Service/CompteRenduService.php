@@ -31,6 +31,7 @@ class CompteRenduService {
             'commentaire' => $compte_rendu['commentaire'] ?? '',
             'auteur'      => $auteur ? $auteur->display_name : null,
             'modifie_le'  => $compte_rendu['updated_at'] ?? null,
+            'version'     => $compte_rendu ? (int) $compte_rendu['version'] : null,
             'nb_nuitees'  => self::nb_nuitees( $sejour ),
             'photos'      => $this->photo_service->lister( self::OBJET, $sejour_id ),
             'checklists'  => $this->checklist_service->pour_sejour( $sejour_id )['checklists'],
@@ -38,18 +39,17 @@ class CompteRenduService {
     }
 
     /**
-     * @param ?string $version « modifie_le » lu par l'appelant : on n'écrase pas la saisie d'un autre gardien.
-     * @return string nouvelle version
+     * @param ?int $version version lue par l'appelant : on n'écrase pas la saisie d'un autre gardien.
+     * @return int nouvelle version
      */
-    public function enregistrer( int $sejour_id, mixed $commentaire, ?string $version, int $user_id ): string {
+    public function enregistrer( int $sejour_id, mixed $commentaire, ?int $version, int $user_id ): int {
         $this->exiger_modifiable( $sejour_id );
         if ( ! is_string( $commentaire ) ) {
             throw new InvalidInputException( 'Le commentaire est absent.' );
         }
-        if ( ( $this->repo->find( $sejour_id )['updated_at'] ?? null ) !== $version ) {
-            throw new ConflictException( 'Le compte-rendu a été modifié entre-temps.' );
-        }
-        return $this->repo->save( $sejour_id, Texte::nettoyer( $commentaire, 5000, 'Le commentaire' ), $user_id );
+        $texte = Texte::nettoyer( $commentaire, 5000, 'Le commentaire' );
+        return $this->repo->save( $sejour_id, $texte, $user_id, $version )
+            ?? throw new ConflictException( 'Le compte-rendu a été modifié entre-temps.' );
     }
 
     /** @param array<int, array{content: string, mime: string}> $images */

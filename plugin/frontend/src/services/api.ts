@@ -635,13 +635,13 @@ export const compteRenduApi = {
       nbNuitees:   d.nb_nuitees,
       photos:      d.photos.map(mapPhoto),
       checklists:  d.checklists.map(mapChecklist),
-      modifieLe:   d.modifie_le ?? null,
+      version:     d.version ?? null,
     }
   },
 
   /** Renvoie la nouvelle version ; 409 si un autre gardien a écrit entre-temps. */
-  enregistrer: async (sejourId: string, commentaire: string, modifieLe: string | null) =>
-    (await request<{ modifie_le: string }>('PUT', `/sejours/${sejourId}/compte-rendu`, { commentaire, modifie_le: modifieLe })).modifie_le,
+  enregistrer: async (sejourId: string, commentaire: string, version: number | null) =>
+    (await request<{ version: number }>('PUT', `/sejours/${sejourId}/compte-rendu`, { commentaire, version })).version,
 
   ajouterPhotos: (sejourId: string, images: Blob[]) =>
     envoyerPhotos(`/sejours/${sejourId}/compte-rendu/photos`, images),

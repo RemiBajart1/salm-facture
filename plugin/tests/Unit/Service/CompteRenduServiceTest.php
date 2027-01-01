@@ -53,8 +53,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
 
     public function test_enregistre_pendant_le_sejour_en_gardant_les_retours_a_la_ligne(): void {
         $this->sejour( '2025-07-19', '2025-07-21' );
-        $this->repo->shouldReceive( 'find' )->andReturn( null );
-        $this->repo->shouldReceive( 'save' )->once()->with( 1, "Fuite\nau 2e", 7 )->andReturn( '2025-07-20 10:00:00' );
+        $this->repo->shouldReceive( 'save' )->once()->with( 1, "Fuite\nau 2e", 7, null )->andReturn( 1 );
 
         $this->service->enregistrer( 1, " Fuite\r\nau 2e ", null, 7 );
     }
@@ -62,8 +61,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
     public function test_reste_modifiable_apres_le_depart_tant_que_personne_n_est_arrive(): void {
         $this->sejour( '2025-07-11', '2025-07-13' );
         $this->sejour_repo->shouldReceive( 'existe_arrivee_entre' )->with( 1, '2025-07-13', '2025-07-20' )->andReturn( false );
-        $this->repo->shouldReceive( 'find' )->andReturn( null );
-        $this->repo->shouldReceive( 'save' )->once()->andReturn( '2025-07-20 10:00:00' );
+        $this->repo->shouldReceive( 'save' )->once()->andReturn( 1 );
 
         $this->service->enregistrer( 1, 'RAS', null, 7 );
     }
@@ -137,11 +135,10 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
 
     public function test_n_ecrase_pas_la_saisie_d_un_autre_gardien(): void {
         $this->sejour( '2025-07-19', '2025-07-21' );
-        $this->repo->shouldReceive( 'find' )->andReturn( [ 'updated_at' => '2025-07-20 09:00:00' ] );
-        $this->repo->shouldNotReceive( 'save' );
+        $this->repo->shouldReceive( 'save' )->once()->with( 1, 'RAS', 7, 2 )->andReturn( null );
 
         $this->expectException( ConflictException::class );
-        $this->service->enregistrer( 1, 'RAS', null, 7 );
+        $this->service->enregistrer( 1, 'RAS', 2, 7 );
     }
 
     public function test_refuse_un_commentaire_absent(): void {

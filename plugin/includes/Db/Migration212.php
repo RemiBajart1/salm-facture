@@ -19,6 +19,7 @@ class Migration212 {
             commentaire TEXT NOT NULL,
             user_id BIGINT UNSIGNED NOT NULL,
             updated_at DATETIME NOT NULL,
+            version INT UNSIGNED NOT NULL DEFAULT 1,
             PRIMARY KEY  (sejour_id)
         ) $collate;" );
 

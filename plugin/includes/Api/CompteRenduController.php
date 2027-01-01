@@ -41,10 +41,10 @@ class CompteRenduController {
             $version = $this->service->enregistrer(
                 (int) $request['id'],
                 $corps['commentaire'] ?? null,
-                $corps['modifie_le'] ?? null,
+                isset( $corps['version'] ) ? (int) $corps['version'] : null,
                 (int) $request->get_param( '_jwt_user_id' )
             );
-            return [ 'modifie_le' => $version ];
+            return [ 'version' => $version ];
         } );
     }
 

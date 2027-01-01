@@ -342,7 +342,7 @@ export interface CompteRenduSejour {
   commentaire: string
   auteur: string | null
   /** Version du commentaire, à renvoyer à l'enregistrement */
-  modifieLe: string | null
+  version: number | null
   /** Total saisi par le gardien, null tant que les effectifs ne sont pas saisis */
   nbNuitees: number | null
   photos: Photo[]
