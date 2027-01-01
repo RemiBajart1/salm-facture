@@ -10,6 +10,7 @@
 | `GET` | `/api/v1/sejours?statut=PLANIFIE&page=0&size=20` | resp, trésorier | Liste paginée par statut → `PagedResponse<SejourResponse>` |
 | `POST` | `/api/v1/sejours` | resp, trésorier | Créer un séjour avec catégories |
 | `GET` | `/api/v1/sejours/{id}` | tous | Détail complet + catégories |
+| `PUT` | `/api/v1/sejours/{id}` | resp, trésorier | Modifier un séjour. `supplements` (`[{config_item_id, quantite}]`) et `deja_membre_item_ids` remplacent ceux saisis à la réservation : `NON_CONFIRME` uniquement (`409` sinon). `POST` accepte les mêmes champs |
 | `PATCH` | `/api/v1/sejours/{id}/horaires` | gardien, resp | Saisir horaires réels |
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
 | `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou saisie libre |

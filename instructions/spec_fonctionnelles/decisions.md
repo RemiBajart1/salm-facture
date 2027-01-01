@@ -84,6 +84,14 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Quels fichiers chiffrer au repos ? | Factures, bons de réservation et photos de chèques. |
 | Existe-t-il des fichiers déjà en production ? | Non : aucune migration de fichiers. |
 
+## Modification d'une réservation
+
+| Question | Réponse |
+|---|---|
+| Que peut modifier le resp. location avant confirmation ? | Tout, y compris catégories, effectifs et suppléments (avec quantités). |
+| Nom du champ « Options présaisies » ? | « Particularités », visible sur le bon de réservation. |
+| Que voit-on pendant la modification ? | Ni le bon de réservation ni la facture. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

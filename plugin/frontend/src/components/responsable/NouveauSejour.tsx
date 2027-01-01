@@ -1,8 +1,10 @@
 import { useState, useEffect, useMemo } from 'react'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
-import { adminApi, locataireApi, sejourApi } from '../../services/api'
-import type { TarifPersonne, Locataire, ModePaiement, ConfigItem } from '../../types'
+import { LoadingSpinner } from '../common/LoadingSpinner'
+import { NumberInput } from '../common/NumberInput'
+import { adminApi, locataireApi, messageRefus, sejourApi } from '../../services/api'
+import type { TarifPersonne, Locataire, ModePaiement, ConfigItem, LigneSejour, Sejour } from '../../types'
 import { estChauffage, formatEuros } from '../../utils/calcul'
 
 // Libellé exact du tarif de présence journée tel qu'inséré en base par Migration100.
@@ -16,50 +18,61 @@ interface CategorieSelectionnee {
   isPresenceJournee: boolean
 }
 
-/** RL1 — Formulaire de création d'un nouveau séjour */
-export function NouveauSejour() {
+interface Props {
+  /** Réservation non confirmée à modifier ; absente à la création */
+  sejour?: Sejour
+  onEnregistre?: (sejour: Sejour) => void
+  onAnnuler?: () => void
+}
+
+/** RL1 — Formulaire de création d'un séjour, ou de modification avant confirmation */
+export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
   const [tarifs, setTarifs] = useState<TarifPersonne[]>([])
   const [adhesionItems, setAdhesionItems] = useState<ConfigItem[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [chargement, setChargement] = useState(true)
 
   // Locataire
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState<Locataire[]>([])
-  const [locataireNom, setLocataireNom] = useState('')
-  const [locataireEmail, setLocataireEmail] = useState('')
-  const [locataireTel, setLocataireTel] = useState('')
-  const [locataireAdresse, setLocataireAdresse] = useState('')
+  const [locataireNom, setLocataireNom] = useState(sejour?.nomLocataire ?? '')
+  const [locataireEmail, setLocataireEmail] = useState(sejour?.emailLocataire ?? '')
+  const [locataireTel, setLocataireTel] = useState(sejour?.telephoneLocataire ?? '')
+  const [locataireAdresse, setLocataireAdresse] = useState(sejour?.adresseLocataire ?? '')
 
   // Dates
-  const [dateArrivee, setDateArrivee] = useState('')
-  const [dateDepart, setDateDepart] = useState('')
+  const [dateArrivee, setDateArrivee] = useState(sejour?.dateArrivee ?? '')
+  const [dateDepart, setDateDepart] = useState(sejour?.dateDepart ?? '')
   // null = heure non saisie : 15:00 / 10:00 avec nuits, vide pour une journée
-  const [arriveeSaisie, setHeureArrivee] = useState<string | null>(null)
-  const [departSaisi, setHeureDepart] = useState<string | null>(null)
+  const [arriveeSaisie, setHeureArrivee] = useState<string | null>(sejour ? sejour.heureArriveePrevue ?? '' : null)
+  const [departSaisi, setHeureDepart] = useState<string | null>(sejour ? sejour.heureDepartPrevu ?? '' : null)
 
   // Infos séjour
-  const [objetSejour, setObjetSejour] = useState('')
-  const [nomGroupe, setNomGroupe] = useState('')
+  const [objetSejour, setObjetSejour] = useState(sejour?.objetSejour ?? '')
+  const [nomGroupe, setNomGroupe] = useState(sejour?.nomGroupe ?? '')
 
   // Catégories
   const [categories, setCategories] = useState<CategorieSelectionnee[]>([])
   const [minimums, setMinimums] = useState({ nuit: 40, journee: 40, prixJournee: 10 })
   // Valeur saisie par le responsable ; null = le minimum par défaut du type de séjour
   // Vaut pour le type de séjour (journée ou nuits) sur lequel il a été saisi
-  const [minSaisi, setMinSaisi] = useState<{ valeur: number; journee: boolean } | null>(null)
-  const [tarifForfaitCategorieId, setTarifForfaitCategorieId] = useState<string | null>(null)
+  const [minSaisi, setMinSaisi] = useState<{ valeur: number; journee: boolean } | null>(
+    sejour ? { valeur: sejour.minPersonnesTotal, journee: sejour.nbNuits === 0 } : null,
+  )
+  const [tarifForfaitCategorieId, setTarifForfaitCategorieId] = useState<string | null>(sejour?.tarifForfaitCategorieId ?? null)
 
   // Items adhésion déjà membres
   const [dejaMembreIds, setDejaMembreIds] = useState<Set<string>>(new Set())
 
-  // Suppléments présélectionnés
-  const [preselectedIds, setPreselectedIds] = useState<Set<string>>(new Set())
+  // Suppléments prévus : quantité par article
+  const [quantites, setQuantites] = useState<Record<string, number>>({})
   const [catalogueItems, setCatalogueItems] = useState<ConfigItem[]>([])
 
   // Paiement
-  const [modePaiement, setModePaiement] = useState<ModePaiement>('CHEQUE')
-  const [dateLimitePaiement, setDateLimitePaiement] = useState('')
-  const [options, setOptions] = useState('')
+  const [modePaiement, setModePaiement] = useState<ModePaiement>(sejour?.modePaiement ?? 'CHEQUE')
+  const [dateLimitePaiement, setDateLimitePaiement] = useState(sejour?.dateLimitePaiement ?? '')
+  const [particularites, setParticularites] = useState(sejour?.optionsPresaisies ?? '')
+  const [notes, setNotes] = useState(sejour?.notesInternes ?? '')
 
   // Submit
   const [saving, setSaving] = useState(false)
@@ -71,26 +84,45 @@ export function NouveauSejour() {
   }, [])
 
   useEffect(() => {
-    Promise.all([adminApi.getTarifs(), adminApi.getItems()])
-      .then(([tarifsData, itemsData]) => {
-        const actifs = tarifsData.filter((t) => t.actif)
-        setTarifs(actifs)
+    Promise.all([
+      adminApi.getTarifs(),
+      adminApi.getItems(),
+      sejour ? sejourApi.getLignes(sejour.id) : Promise.resolve<LigneSejour[]>([]),
+    ])
+      .then(([tarifsData, itemsData, lignes]) => {
+        // En modification : nom et prix figés à la réservation, même pour un tarif désactivé depuis
+        const figee = (id: string) => sejour?.categories.find((c) => c.tarifPersonneId === id)
+        const proposables = tarifsData
+          .filter((t) => t.actif || figee(t.id))
+          .map((t) => {
+            const cat = figee(t.id)
+            return cat ? { ...t, nom: cat.nom, prixNuit: cat.prixNuit } : t
+          })
+        setTarifs(proposables)
         setCategories(
-          actifs.map((t) => ({
+          proposables.map((t) => ({
             tarifId: t.id,
-            active: t.nom === NOM_TARIF_PRESENCE ? true : false,
-            nbPrevues: 0,
+            active: t.nom === NOM_TARIF_PRESENCE || figee(t.id) !== undefined,
+            nbPrevues: figee(t.id)?.nbPrevues ?? 0,
             isPresenceJournee: t.nom === NOM_TARIF_PRESENCE,
           })),
         )
-        setAdhesionItems(itemsData.filter((i) => i.actif && i.obligatoire))
+        const adhesions = itemsData.filter((i) => i.actif && i.obligatoire)
+        setAdhesionItems(adhesions)
         setCatalogueItems(itemsData.filter((i) => i.actif && !i.obligatoire))
+
+        const prevues = lignes.filter((l) => l.typeLigne === 'SUPPLEMENT' && l.configItemId)
+        setQuantites(Object.fromEntries(prevues.map((l) => [l.configItemId!, l.quantite])))
+        setDejaMembreIds(new Set(
+          adhesions.filter((i) => prevues.some((l) => l.configItemId === i.id && l.quantite === 0)).map((i) => i.id),
+        ))
+        setChargement(false)
       })
       .catch((err) => {
         console.error('Erreur chargement tarifs/items:', err)
         setLoadError('Impossible de charger les tarifs')
       })
-  }, [])
+  }, [sejour])
 
   // Autocomplete locataire
   useEffect(() => {
@@ -120,6 +152,8 @@ export function NouveauSejour() {
   const heureArrivee = arriveeSaisie ?? (aLaJournee ? '' : '15:00')
   const heureDepart = departSaisi ?? (aLaJournee ? '' : '10:00')
 
+  const prixJournee = (sejour?.nbNuits === 0 ? sejour.categories[0]?.prixNuit : undefined) ?? minimums.prixJournee
+
   // Avec nuits, « Présence journée » ne compte pas pour le forfait
   const totalEffectif = categories
     .filter((c) => c.active && c.isPresenceJournee === aLaJournee)
@@ -134,14 +168,14 @@ export function NouveauSejour() {
     const presences = montant(true)
     if (aLaJournee) {
       const tarif = tarifs.find((t) => categories.some((c) => c.isPresenceJournee && c.tarifId === t.id))
-      return tarif ? Math.max(totalEffectif, minPersonnes) * minimums.prixJournee : 0
+      return tarif ? Math.max(totalEffectif, minPersonnes) * prixJournee : 0
     }
     if (totalEffectif < minPersonnes && tarifForfaitCategorieId) {
       const tarifRef = tarifs.find((t) => t.id === tarifForfaitCategorieId)
       if (tarifRef) return minPersonnes * tarifRef.prixNuit * nbNuits + presences
     }
     return montant(false) * nbNuits + presences
-  }, [categories, tarifs, nbNuits, aLaJournee, totalEffectif, minPersonnes, tarifForfaitCategorieId, minimums.prixJournee])
+  }, [categories, tarifs, nbNuits, aLaJournee, totalEffectif, minPersonnes, tarifForfaitCategorieId, prixJournee])
 
   const handleSelectLocataire = (l: Locataire) => {
     setLocataireNom(l.nom)
@@ -186,18 +220,15 @@ export function NouveauSejour() {
     })
   }
 
-  const togglePreselected = (itemId: string) => {
-    setPreselectedIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(itemId)) next.delete(itemId)
-      else next.add(itemId)
-      return next
-    })
+  const definirQuantite = (itemId: string, quantite: number) => {
+    setQuantites((prev) => ({ ...prev, [itemId]: quantite }))
   }
 
   // Le chauffage en option n'existe que pour une journée
   const proposes = catalogueItems.filter((i) => aLaJournee || !estChauffage(i.designation))
-  const preselectionnes = proposes.filter((i) => preselectedIds.has(i.id)).map((i) => i.id)
+  const supplements = proposes
+    .filter((i) => (quantites[i.id] ?? 0) > 0)
+    .map((i) => ({ configItemId: i.id, quantite: quantites[i.id] }))
 
   const handleSubmit = async () => {
     setSaving(true)
@@ -210,38 +241,61 @@ export function NouveauSejour() {
           : c.active && (c.isPresenceJournee || c.nbPrevues > 0 || c.tarifId === tarifForfaitCategorieId)))
         .map((c) => ({ tarifId: c.tarifId, nbPrevues: c.nbPrevues }))
 
-      await sejourApi.create({
+      const saisie = {
         nomLocataire: locataireNom,
         emailLocataire: locataireEmail,
-        telephoneLocataire: locataireTel || undefined,
-        adresseLocataire: locataireAdresse || undefined,
         dateArrivee,
         dateDepart,
-        heureArriveePrevue: heureArrivee || undefined,
-        heureDepartPrevu: heureDepart || undefined,
         minPersonnesTotal: minPersonnes,
         tarifForfaitCategorieId: aLaJournee
           ? categories.find((c) => c.isPresenceJournee)?.tarifId
           : tarifForfaitCategorieId ?? undefined,
         modePaiement,
-        dateLimitePaiement: dateLimitePaiement || undefined,
-        optionsPresaisies: options || undefined,
         objetSejour,
-        nomGroupe: nomGroupe || undefined,
-        dejaMembreItemIds: dejaMembreIds.size > 0 ? Array.from(dejaMembreIds) : undefined,
-        preselectedItemIds: preselectionnes.length > 0 ? preselectionnes : undefined,
-        categories: catsActives,
-      })
-      setSaveSuccess(true)
+        supplements,
+      }
+      if (sejour) {
+        // Les champs vidés sont envoyés vides pour être effacés
+        const modifie = await sejourApi.update(sejour.id, {
+          ...saisie,
+          telephoneLocataire: locataireTel,
+          adresseLocataire: locataireAdresse,
+          heureArriveePrevue: heureArrivee,
+          heureDepartPrevu: heureDepart,
+          dateLimitePaiement,
+          optionsPresaisies: particularites,
+          notesInternes: notes,
+          nomGroupe,
+          dejaMembreItemIds: Array.from(dejaMembreIds),
+          categories: catsActives.map((c) => ({ tarifPersonneId: c.tarifId, nbPrevisionnel: c.nbPrevues })),
+        })
+        onEnregistre?.(modifie)
+      } else {
+        await sejourApi.create({
+          ...saisie,
+          telephoneLocataire: locataireTel || undefined,
+          adresseLocataire: locataireAdresse || undefined,
+          heureArriveePrevue: heureArrivee || undefined,
+          heureDepartPrevu: heureDepart || undefined,
+          dateLimitePaiement: dateLimitePaiement || undefined,
+          optionsPresaisies: particularites || undefined,
+          nomGroupe: nomGroupe || undefined,
+          dejaMembreItemIds: dejaMembreIds.size > 0 ? Array.from(dejaMembreIds) : undefined,
+          categories: catsActives,
+        })
+        setSaveSuccess(true)
+      }
     } catch (err) {
-      console.error('Erreur création séjour:', err)
-      setSaveError('Une erreur est survenue lors de la création du séjour.')
+      console.error('Erreur enregistrement séjour:', err)
+      setSaveError(messageRefus(err) ?? "Une erreur est survenue lors de l'enregistrement du séjour.")
     } finally {
       setSaving(false)
     }
   }
 
   if (loadError) return <ErrorBanner message={loadError} />
+  // Rien à enregistrer tant que la réservation à modifier n'est pas relue en entier
+  if (sejour && chargement) return <LoadingSpinner message="Chargement de la réservation..." />
 
   if (saveSuccess) {
     return (
@@ -424,7 +478,7 @@ export function NouveauSejour() {
                 const cat = categories[idx]
                 if (!cat || (aLaJournee && !cat.isPresenceJournee)) return null
                 const isPresence = cat.isPresenceJournee
-                const prix = aLaJournee ? minimums.prixJournee : tarif.prixNuit
+                const prix = aLaJournee ? prixJournee : tarif.prixNuit
                 const sousTot = cat.active && (nbNuits > 0 || aLaJournee)
                   ? cat.nbPrevues * prix * (isPresence ? 1 : nbNuits)
                   : null
@@ -544,12 +598,12 @@ export function NouveauSejour() {
         </div>
       )}
 
-      {/* Suppléments présélectionnés */}
+      {/* Suppléments prévus */}
       {proposes.length > 0 && (
         <div className={styles.dcard}>
-          <div className={styles.dcardTitle}>Suppléments présélectionnés</div>
+          <div className={styles.dcardTitle}>Suppléments prévus</div>
           <div className={styles.tealBox}>
-            ℹ️ Cochez les suppléments que le gardien retrouvera déjà ajoutés (quantité 1). Il pourra les modifier ou en ajouter d'autres.
+            ℹ️ Indiquez les suppléments et quantités que le gardien retrouvera déjà saisis. Il pourra les modifier ou en ajouter d'autres.
           </div>
           {Object.entries(
             proposes.reduce<Record<string, ConfigItem[]>>((acc, item) => {
@@ -564,22 +618,36 @@ export function NouveauSejour() {
                 {cat}
               </div>
               {items.map((item) => {
-                const checked = preselectedIds.has(item.id)
+                const quantite = quantites[item.id] ?? 0
+                const detail = (
+                  <>
+                    {item.designation}
+                    <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 8 }}>
+                      {formatEuros(item.prixUnitaire)} / {item.unite === 'SEJOUR' ? 'séjour' : 'unité'}
+                    </span>
+                  </>
+                )
                 return (
                   <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0' }}>
-                    <input
-                      id={`presel-${item.id}`}
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() => togglePreselected(item.id)}
-                      style={{ width: 16, height: 16, accentColor: 'var(--teal)' }}
-                    />
-                    <label htmlFor={`presel-${item.id}`} style={{ cursor: 'pointer', fontSize: 13 }}>
-                      {item.designation}
-                      <span style={{ color: 'var(--text-muted)', fontSize: 12, marginLeft: 8 }}>
-                        {formatEuros(item.prixUnitaire)} / {item.unite === 'SEJOUR' ? 'séjour' : 'unité'}
-                      </span>
-                    </label>
+                    {item.unite === 'SEJOUR' ? (
+                      <>
+                        <input
+                          id={`presel-${item.id}`}
+                          type="checkbox"
+                          checked={quantite > 0}
+                          onChange={() => definirQuantite(item.id, quantite > 0 ? 0 : 1)}
+                          style={{ width: 16, height: 16, accentColor: 'var(--teal)' }}
+                        />
+                        <label htmlFor={`presel-${item.id}`} style={{ cursor: 'pointer', fontSize: 13 }}>{detail}</label>
+                      </>
+                    ) : (
+                      <>
+                        <div style={{ width: 190, flexShrink: 0 }}>
+                          <NumberInput value={quantite} onChange={(n) => definirQuantite(item.id, n)} aria-label={item.designation} />
+                        </div>
+                        <span style={{ fontSize: 13 }}>{detail}</span>
+                      </>
+                    )}
                   </div>
                 )
               })}
@@ -623,23 +691,29 @@ export function NouveauSejour() {
         </div>
         <div style={{ marginTop: 14 }}>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="options">Options présaisies</label>
+            <label className={styles.dformLabel} htmlFor="particularites">Particularités</label>
             <textarea
-              id="options"
+              id="particularites"
               className={styles.dformInput}
               rows={2}
-              value={options}
-              onChange={(e) => setOptions(e.target.value)}
+              value={particularites}
+              onChange={(e) => setParticularites(e.target.value)}
               placeholder="Ex: Linge de maison inclus, animaux autorisés"
             />
           </div>
+          {sejour && (
+            <div className={styles.dformGroup}>
+              <label className={styles.dformLabel} htmlFor="notes">Notes internes</label>
+              <textarea id="notes" className={styles.dformInput} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+          )}
         </div>
         <div className={styles.formActions}>
           <button
             type="button"
             className="btn-secondary"
             style={{ width: 'auto', padding: '10px 20px' }}
-            onClick={() => {
+            onClick={onAnnuler ?? (() => {
               setLocataireNom('')
               setLocataireEmail('')
               setDateArrivee('')
@@ -650,7 +724,8 @@ export function NouveauSejour() {
               setObjetSejour('')
               setNomGroupe('')
               setDejaMembreIds(new Set())
-            }}
+              setQuantites({})
+            })}
           >
             Annuler
           </button>
@@ -661,7 +736,7 @@ export function NouveauSejour() {
             onClick={handleSubmit}
             disabled={saving || !locataireNom || !locataireEmail || !dateArrivee || !dateDepart || !objetSejour}
           >
-            {saving ? 'Enregistrement...' : 'Enregistrer le séjour'}
+            {saving ? 'Enregistrement...' : sejour ? 'Enregistrer les modifications' : 'Enregistrer le séjour'}
           </button>
         </div>
       </div>

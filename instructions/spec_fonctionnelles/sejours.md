@@ -56,9 +56,13 @@ Le resp. location crée le séjour avec :
 - Le forfait minimum de personnes (`minPersonnesTotal`, défaut = valeur de `config_site.min_personnes_defaut`)
 - La catégorie de référence pour le forfait (`tarifForfaitCategorieId`)
 - **Case "Groupe déjà membre pour l'année civile"** : si cochée, la quantité de la carte de membre (item obligatoire) est pré-initialisée à 0 pour ce séjour. Voir [Suppléments obligatoires](supplements_catalogue.md#suppléments-obligatoires).
-- Peut préselectionner les suppléments
+- Peut préselectionner les suppléments, avec leur quantité (un item à l'unité `SEJOUR` est seulement inclus ou non), comme le gardien
+- Peut noter des **particularités** (texte libre), imprimées sur le bon de réservation
 
-Le resp. location a également possibilité de modifier toutes ces données via l'édition d'un séjour
+Le resp. location a également possibilité de modifier toutes ces données via l'édition d'un séjour :
+- **Tant que la réservation n'est pas confirmée**, tout est modifiable (locataire, dates, catégories, effectifs, forfait, « déjà membre », suppléments, paiement, particularités), avec le même formulaire qu'à la création. Les catégories et suppléments conservés gardent le prix figé à la réservation.
+- **Après confirmation**, seules les informations générales (objet, groupe, dates, horaires, minimum, mode de paiement, particularités, notes) sont modifiables depuis la fiche ; les suppléments prévus sont refusés par l'API (`409`).
+- Pendant la modification, les parties « Réservation » (bons) et « Facture » sont masquées.
 Un bon de réservation est édité une fois le séjour saisi.
 
 ## Bon de réservation
@@ -79,6 +83,7 @@ Le bon de réservation contient a minima :
 - Le tarif appliqué
 - La taxe de séjour
 - Les options pré-saisies (énergies, carte membre)
+- Les particularités du séjour
 
 Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
