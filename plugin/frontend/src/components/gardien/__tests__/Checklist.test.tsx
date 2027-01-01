@@ -70,5 +70,23 @@ describe('Checklist', () => {
 
     await waitFor(() => expect(recus).toEqual([{ valeur: '1300' }, { valeur: '1200' }]))
     expect(screen.getByRole('alert')).toHaveTextContent('centaines de litres')
+    expect(champ).toHaveAccessibleDescription(/centaines de litres/)
+    expect(champ).toBeInvalid()
+  })
+
+  it('revient au dernier relevé enregistré si l’envoi échoue', async () => {
+    server.use(
+      http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
+        modifiable: true,
+        checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Cuve', type: 'LITRES', valeur: '1200' }] }],
+      })),
+      http.put(`${BASE}/sejours/1/checklists/items/5`, () => HttpResponse.json({}, { status: 500 })),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Non enregistré')
+    expect(screen.getByRole('spinbutton')).toHaveValue(1200)
   })
 })

@@ -10,10 +10,12 @@ interface SelecteurLitresProps {
   disabled: boolean
   onChange: (valeur: string) => void
   onValider: (valeur: string) => void
+  'aria-invalid'?: boolean
+  'aria-describedby'?: string
 }
 
 /** Relevé en litres : boutons − / + par 100 L, ou saisie directe. */
-export function SelecteurLitres({ id, libelle, valeur, disabled, onChange, onValider }: SelecteurLitresProps) {
+export function SelecteurLitres({ id, libelle, valeur, disabled, onChange, onValider, ...aria }: SelecteurLitresProps) {
   const litres = Number(valeur) || 0
 
   const ajuster = (pas: number) => {
@@ -28,7 +30,7 @@ export function SelecteurLitres({ id, libelle, valeur, disabled, onChange, onVal
         <span aria-hidden="true">−</span>
         <span className="sr-only">Retirer 100 litres : {libelle}</span>
       </button>
-      <input id={id} type="number" className={styles.input} min={0} step={PAS} value={valeur} disabled={disabled}
+      <input {...aria} id={id} type="number" className={styles.input} min={0} step={PAS} value={valeur} disabled={disabled}
         onChange={(e) => onChange(e.target.value)} onBlur={(e) => onValider(e.target.value)} />
       <button type="button" className={styles.btn} disabled={disabled} onClick={() => ajuster(PAS)}>
         <span aria-hidden="true">+</span>
