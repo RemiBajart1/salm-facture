@@ -20,40 +20,44 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 
 ### 1.2 Règles comptables : émission, paiement, correction
 
-> **Règles décidées, code pas encore conforme.** La proforma est supprimée du métier : elle n'existe plus dans ces règles. Les points marqués « à confirmer » attendent la réponse du mainteneur.
-
 **Deux statuts seulement : `EMISE` et `PAYEE`.** Une facture n'est jamais modifiée ni supprimée : numéro, lignes, montants, coordonnées et date d'émission sont figés. La saisie du séjour est verrouillée. `BROUILLON` et `INVALIDE` ne sont que des états techniques (écriture en cours, facture remplacée).
 
 **Numérotation** : unique, chronologique et continue, sans trou.
 
 #### Paiement (`EMISE` → `PAYEE`)
 - Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas.
-- *À confirmer* : le PDF d'origine est conservé en plus.
+- Le PDF d'origine est conservé en plus.
 
 #### Corriger une facture `EMISE`
 - Le gardien peut la corriger : une nouvelle facture, avec un nouveau numéro, porte la mention « Annule et remplace la facture FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
 - L'ancienne facture est conservée.
-- *À confirmer* : le resp. location et le trésorier le peuvent aussi ; l'ancienne reste valable tant que la nouvelle n'est pas établie.
+- Le resp. location et le trésorier le peuvent aussi.
+- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
 
 #### Corriger une facture `PAYEE`
-**Le trésorier seul.** La facture payée ne se remplace pas : on émet un document complémentaire.
+**Le trésorier seul**, y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative.
 
 | Nature de l'erreur | Documents | Argent |
 |---|---|---|
-| Trop-perçu (remise oubliée, quantité à la baisse) | avoir partiel du montant de la différence | remboursement, ou déduction d'une prochaine facture |
+| Trop-perçu (remise oubliée, quantité à la baisse) | avoir partiel du montant de la différence | remboursement (la déduction d'une prochaine facture n'est pas gérée) |
 | Sous-facturation (prestation oubliée, prix à la hausse) | facture complémentaire (ou avoir total + nouvelle facture) | le client règle le complément |
 | Erreur administrative (nom, adresse, SIRET, libellé, TVA) | avoir total + nouvelle facture corrigée | aucun mouvement : le paiement est rattaché à la nouvelle facture |
 
 #### Mentions d'un avoir
 - Titre « Avoir » au lieu de « Facture ».
-- Numéro chronologique, dans la séquence des factures ou une série dédiée continue (*à confirmer* : série `AV-AAAA-NNN`).
+- Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
 - « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
-- *À confirmer* : date et mode du remboursement notés par le trésorier.
+- Date, mode et référence du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
 
-#### TVA (*à confirmer*)
-Aucune mention de TVA ne figure aujourd'hui sur la facture. Proposition : franchise en base, mention modifiable par le trésorier, par défaut « TVA non applicable, art. 293 B du CGI ».
+#### TVA
+L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
+
+#### Limites connues
+- L'adresse du locataire est une mention obligatoire, mais son absence ne bloque pas l'émission (le gardien ne peut pas la saisir).
+- Acompte supérieur au montant final : la facture est `PAYEE` et le trop-perçu est affiché, sans avoir ni saisie du remboursement.
+- Une annulation sans frais d'un séjour facturé établit un avoir total : aucune facture ne disparaît.
 
 #### Sources
 Extraits de recherche seulement, les textes complets n'ont pas été lus : à faire confirmer par le trésorier ou un comptable.
@@ -84,6 +88,7 @@ stateDiagram-v2
     EMISE --> PAYEE : règlement (PDF régénéré)
     EMISE --> REMPLACEE : corriger, nouvelle facture « annule et remplace »
     PAYEE --> PAYEE : avoir ou facture complémentaire (trésorier)
+    EMISE --> EMISE : annulation sans frais, avoir total
 ```
 
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)

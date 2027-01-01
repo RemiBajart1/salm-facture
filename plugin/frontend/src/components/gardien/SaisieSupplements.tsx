@@ -40,7 +40,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(factureVerrouille(f.statut)))
+      .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -202,7 +202,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
           <span aria-hidden="true">🔒</span>
           <span>
             La facture est établie — les suppléments sont verrouillés.
-            Voir le récapitulatif : une proforma peut encore y être annulée.
+            Voir le récapitulatif pour la corriger.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

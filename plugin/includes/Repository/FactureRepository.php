@@ -18,17 +18,29 @@ class FactureRepository {
     }
 
     /**
-     * Retourne la facture active (non invalidée) d'un séjour, ou null.
+     * La facture en cours d'un séjour (hors avoirs, compléments et factures remplacées), ou null.
      */
     public function find_active_by_sejour( int $sejour_id ): ?array {
         global $wpdb;
         return $wpdb->get_row(
             $wpdb->prepare(
-                "SELECT * FROM {$this->table} WHERE sejour_id = %d AND statut != 'INVALIDE' ORDER BY id DESC LIMIT 1",
+                "SELECT * FROM {$this->table} WHERE sejour_id = %d AND type = 'FACTURE' AND statut != 'INVALIDE' ORDER BY id DESC LIMIT 1",
                 $sejour_id
             ),
             ARRAY_A
         ) ?: null;
+    }
+
+    /** Factures, compléments et avoirs qui comptent dans ce qui est dû, du plus ancien au plus récent. */
+    public function find_documents( int $sejour_id ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM {$this->table} WHERE sejour_id = %d AND statut IN ('EMISE', 'PAYEE') ORDER BY id ASC",
+                $sejour_id
+            ),
+            ARRAY_A
+        ) ?: [];
     }
 
     /**
@@ -38,15 +50,13 @@ class FactureRepository {
         return $this->find_active_by_sejour( $sejour_id );
     }
 
-    /** La première proforma depuis la dernière facture du séjour date-t-elle de plus de N heures ? */
-    public function proforma_plus_ancienne_que( int $sejour_id, int $heures ): bool {
+    /** La première facture du séjour, même remplacée depuis, date-t-elle de plus de N heures ? */
+    public function premiere_emission_plus_ancienne_que( int $sejour_id, int $heures ): bool {
         global $wpdb;
         // Comparé en base : created_at et NOW() sont dans le même fuseau.
         return (bool) $wpdb->get_var( $wpdb->prepare(
-            "SELECT MIN(created_at) < NOW() - INTERVAL %d HOUR FROM {$this->table}
-             WHERE sejour_id = %d AND LEFT(numero,3) = 'PF-'
-               AND id > (SELECT COALESCE(MAX(id), 0) FROM {$this->table} WHERE sejour_id = %d AND LEFT(numero,3) = 'FAC')",
-            $heures, $sejour_id, $sejour_id
+            "SELECT MIN(created_at) < NOW() - INTERVAL %d HOUR FROM {$this->table} WHERE sejour_id = %d",
+            $heures, $sejour_id
         ) );
     }
 
@@ -57,12 +67,6 @@ class FactureRepository {
             "SELECT id FROM {$wpdb->prefix}locagest_sejour WHERE id = %d FOR UPDATE",
             $sejour_id
         ) ) );
-    }
-
-    /** Toutes les factures d'un séjour, annulées comprises : sert à numéroter ses proformas. */
-    public function count_by_sejour( int $sejour_id ): int {
-        global $wpdb;
-        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table} WHERE sejour_id = %d", $sejour_id ) );
     }
 
     public function find_by_id( int $id ): ?array {
@@ -84,41 +88,32 @@ class FactureRepository {
         Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
-    /** Une proforma n'est pas un document légal : elle disparaît une fois la facture émise. */
-    public function supprimer_proforma( int $id ): void {
-        global $wpdb;
-        Transaction::verifier( $wpdb->query( $wpdb->prepare(
-            "DELETE FROM {$this->table} WHERE id = %d AND LEFT(numero, 3) = 'PF-'",
-            $id
-        ) ) );
-    }
-
     /**
-     * Prochain numéro de facture, au format FAC-YYYY-NNN. À appeler dans une transaction : la
+     * Prochain numéro de la série (FAC ou AV), au format FAC-YYYY-NNN. À appeler dans une transaction : la
      * ligne de séquence reste verrouillée jusqu'à sa validation, et un échec ne laisse pas de trou.
      */
-    public function next_numero_dans_transaction(): string {
+    public function next_numero_dans_transaction( string $serie = 'FAC' ): string {
         global $wpdb;
         $annee = (int) current_time( 'Y' );
 
         Transaction::verifier( $wpdb->query( $wpdb->prepare(
-            "INSERT INTO {$this->seq_table} (annee, dernier_numero) VALUES (%d, 0)
+            "INSERT INTO {$this->seq_table} (annee, serie, dernier_numero) VALUES (%d, %s, 0)
              ON DUPLICATE KEY UPDATE dernier_numero = dernier_numero",
-            $annee
+            $annee, $serie
         ) ) );
         $wpdb->query( $wpdb->prepare(
-            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d FOR UPDATE",
-            $annee
+            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d AND serie = %s FOR UPDATE",
+            $annee, $serie
         ) );
         Transaction::verifier( $wpdb->query( $wpdb->prepare(
-            "UPDATE {$this->seq_table} SET dernier_numero = dernier_numero + 1 WHERE annee = %d",
-            $annee
+            "UPDATE {$this->seq_table} SET dernier_numero = dernier_numero + 1 WHERE annee = %d AND serie = %s",
+            $annee, $serie
         ) ) );
         $num = (int) $wpdb->get_var( $wpdb->prepare(
-            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d",
-            $annee
+            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d AND serie = %s",
+            $annee, $serie
         ) );
 
-        return sprintf( 'FAC-%d-%03d', $annee, $num );
+        return sprintf( '%s-%d-%03d', $serie, $annee, $num );
     }
 }

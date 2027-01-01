@@ -29,21 +29,20 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
 
   useEffect(() => {
     if (!sejour) return
-    Promise.all([sejourApi.getFacture(sejour.id), sejourApi.getPaiements(sejour.id)])
-      .then(([facture, paiements]) => {
-        if (facture.statut !== 'PROFORMA') return
-        setSolde(Math.max(0, facture.montantTotal - paiements.reduce((s, p) => s + p.montant, 0)))
+    sejourApi.getFacture(sejour.id)
+      .then((facture) => {
+        if (!facture.correctionOuverte && facture.solde > 0.005) setSolde(facture.solde)
       })
-      .catch((err) => console.error('Erreur chargement proforma:', err))
+      .catch((err) => console.error('Erreur chargement facture:', err))
       .finally(() => setLoading(false))
   }, [sejour])
 
-  const photoManquante = mode === 'CHEQUE' && photoFiles.length === 0 && solde !== 0
+  const photoManquante = mode === 'CHEQUE' && photoFiles.length === 0
 
   const handleConfirmer = async () => {
     if (!sejour) return
     const confirme = window.confirm(
-      'Transformer la proforma en facture définitive réglée ?\n\nElle ne sera plus modifiable.',
+      'Confirmer le règlement ?\n\nLa facture sera marquée payée : seul le trésorier pourra la corriger.',
     )
     if (!confirme) return
     setSaving(true)
@@ -65,7 +64,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   }
 
   if (loading) return <LoadingSpinner message="Chargement de la facture..." />
-  if (solde === null) return <ErrorBanner message="Aucune facture proforma à encaisser pour ce séjour." />
+  if (solde === null) return <ErrorBanner message="Aucune facture à encaisser pour ce séjour." />
 
   return (
     <>

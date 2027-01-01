@@ -149,7 +149,7 @@ class SupplementService {
     private function check_facture_not_locked( int $sejour_id ): void {
         if ( ! $this->facture_repo ) return;
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
-        if ( $facture && StatutFacture::verrouille( $facture['statut'] ) ) {
+        if ( StatutFacture::verrouillee( $facture ) ) {
             throw new ImmuabiliteFactureException( $facture['numero'] );
         }
     }

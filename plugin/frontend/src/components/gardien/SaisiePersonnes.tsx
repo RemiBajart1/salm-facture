@@ -75,7 +75,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(factureVerrouille(f.statut)))
+      .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -117,7 +117,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
           <span aria-hidden="true">🔒</span>
           <span>
             La facture est établie — la saisie des personnes est verrouillée.
-            Voir le récapitulatif : une proforma peut encore y être annulée.
+            Voir le récapitulatif pour la corriger.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

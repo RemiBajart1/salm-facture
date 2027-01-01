@@ -737,7 +737,6 @@
   color: var(--forest);
 }
 
-.sejourListBadge[data-statut="PROFORMA"],
 .sejourListBadge[data-statut="FACTURE"],
 .sejourListBadge[data-statut="REGLE"] {
   background: var(--green-dim);

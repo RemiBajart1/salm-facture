@@ -8,7 +8,7 @@ use Locagest\Db\Migration216;
 use Locagest\Repository\FactureRepository;
 use Locagest\Repository\SejourRepository;
 
-/** Phases calculées d'après les dates, migration des anciens statuts et âge d'une proforma. */
+/** Phases calculées d'après les dates, migration des anciens statuts et âge d'une facture. */
 class StatutsSejourFactureTest extends LocagestIntegrationTestCase {
 
     private function sejour( string $debut, string $fin ): int {
@@ -44,7 +44,7 @@ class StatutsSejourFactureTest extends LocagestIntegrationTestCase {
         $this->assertSame( 'PLANIFIE', self::$wpdb->get_var( "SELECT statut FROM {$table} WHERE id = {$id}" ) );
     }
 
-    public function test_l_age_se_compte_depuis_la_premiere_proforma_de_la_facture_en_cours(): void {
+    public function test_l_age_se_compte_depuis_la_premiere_facture_du_sejour(): void {
         $repo   = new FactureRepository();
         $table  = self::$wpdb->prefix . 'locagest_facture';
         $sejour = $this->sejour( '2027-03-05', '2027-03-07' );
@@ -56,13 +56,10 @@ class StatutsSejourFactureTest extends LocagestIntegrationTestCase {
             ) );
         };
 
-        $creer( 'PF-2027-1-1', 1 );
-        $this->assertFalse( $repo->proforma_plus_ancienne_que( $sejour, 4 ) );
-        $creer( 'PF-2027-1-2', 5 );
-        $this->assertTrue( $repo->proforma_plus_ancienne_que( $sejour, 4 ) );
-        // Après une facture définitive, le décompte repart de zéro.
-        $creer( 'FAC-2027-901', 0 );
-        $creer( 'PF-2027-1-3', 0 );
-        $this->assertFalse( $repo->proforma_plus_ancienne_que( $sejour, 4 ) );
+        $creer( 'FAC-2027-901', 1 );
+        $this->assertFalse( $repo->premiere_emission_plus_ancienne_que( $sejour, 4 ) );
+        // Un remplacement récent ne remet pas le délai à zéro.
+        $creer( 'FAC-2027-902', 5 );
+        $this->assertTrue( $repo->premiere_emission_plus_ancienne_que( $sejour, 4 ) );
     }
 }

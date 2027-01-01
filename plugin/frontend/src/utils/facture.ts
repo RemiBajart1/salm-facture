@@ -1,6 +1,6 @@
-import type { Facture, StatutFacture } from '../types'
+import type { StatutFacture } from '../types'
 
-/** Une proforma envoyée, une facture émise ou payée bloquent la saisie du séjour. */
-export function factureVerrouille(statut?: StatutFacture | Facture['statut'] | null): boolean {
-  return statut === 'PROFORMA' || statut === 'EMISE' || statut === 'PAYEE'
+/** Une facture émise ou payée bloque la saisie du séjour, sauf pendant sa correction. */
+export function factureVerrouille(statut?: StatutFacture | null, enCorrection = false): boolean {
+  return !enCorrection && (statut === 'EMISE' || statut === 'PAYEE')
 }

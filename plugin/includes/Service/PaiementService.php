@@ -6,7 +6,6 @@ namespace Locagest\Service;
 
 use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
-use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -33,12 +32,6 @@ class PaiementService {
     public function enregistrer( int $sejour_id, array $data ): array {
         $this->sejour_service->find_or_fail( $sejour_id );
         $this->validate( $data );
-        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
-        // Le numéro couvre aussi le brouillon laissé par une proforma dont le PDF a échoué.
-        if ( $facture && ( ( $facture['statut'] ?? '' ) === 'PROFORMA' || str_starts_with( (string) ( $facture['numero'] ?? '' ), 'PF-' ) ) ) {
-            throw new ConflictException( 'Une proforma est en cours : réglez-la au lieu de saisir un paiement.' );
-        }
-
         $id = $this->paiement_repo->create( [
             'sejour_id'     => $sejour_id,
             'montant'       => (float) $data['montant'],
@@ -49,14 +42,6 @@ class PaiementService {
         ] );
 
         $paiement = [ 'id' => $id ] + $data + [ 'sejour_id' => $sejour_id ];
-
-        // Marquer la facture PAYEE si le total encaissé couvre le total facturé
-        if ( $facture ) {
-            $total_encaisse = $this->paiement_repo->total_encaisse( $sejour_id );
-            if ( $total_encaisse >= (float) $facture['montant_total'] ) {
-                $this->facture_repo->update( (int) $facture['id'], [ 'statut' => 'PAYEE' ] );
-            }
-        }
 
         return array_map( $this->sans_chemin( ... ), $this->paiement_repo->find_by_sejour( $sejour_id ) );
     }

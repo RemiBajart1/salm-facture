@@ -28,8 +28,7 @@ import type {
   SaisieTravail,
   StatutReponse,
   Travail,
-  TravailDetail,
-} from '../types'
+  TravailDetail, MotifCorrection } from '../types'
 
 function apiBase(): string {
   return window.locagestConfig?.apiBase ?? '/wp-json/locagest/v1'
@@ -131,7 +130,7 @@ function mapSejour(s: any): Sejour {
     nbEnfants:             s.nb_enfants != null ? Number(s.nb_enfants) : null,
     effectifs:             mapEffectifs(s.effectifs),
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
-    factureAnnulee:        s.facture_annulee ?? null,
+    factureEnCorrection:   s.facture_en_correction ?? null,
     factureActive:         s.facture_active ?? null,
     factureStatut:         s.facture_statut ?? null,
     bonNumero:             s.bon_numero ?? null,
@@ -175,7 +174,19 @@ function mapFacture(f: any): Facture {
     sejourId:            String(f.sejour_id ?? f.sejourId),
     numero:              f.numero ?? '',
     statut:              f.statut,
-    proformaAncienne:    !!f.proforma_ancienne,
+    solde:               Number(f.solde ?? 0),
+    correctionOuverte:   !!f.correction_ouverte,
+    correctionTardive:   !!f.correction_tardive,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    documents:           (f.documents ?? []).map((d: any) => ({
+      id:           String(d.id),
+      numero:       d.numero,
+      type:         d.type,
+      statut:       d.statut,
+      montantTotal: Number(d.montant_total),
+      dateEmission: d.date_emission,
+      pdfUrl:       d.pdf_url ?? null,
+    })),
     dateGeneration:      f.date_generation ?? f.dateGeneration,
     dateEcheance:        f.date_echeance ?? null,
     siretSnapshot:       f.siret_snapshot ?? null,
@@ -468,11 +479,11 @@ export const sejourApi = {
     return data.map(mapLigne)
   },
 
-  /** Établit la facture proforma, envoyée ou non au locataire. */
-  generateFacture: async (id: string, envoyerEmail = false) =>
-    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail })),
+  /** Établit la facture, ou le document qui la corrige. Le motif ne sert que pour une facture payée. */
+  generateFacture: async (id: string, envoyerEmail = false, motif?: MotifCorrection) =>
+    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail, motif })),
 
-  /** Règle la proforma : la facture devient définitive. La photo est exigée pour un chèque. */
+  /** Encaisse le solde : la facture devient payée. La photo est exigée pour un chèque. */
   reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: Blob[] }) => {
     const form = new FormData()
     form.append('mode', data.mode)
@@ -487,11 +498,15 @@ export const sejourApi = {
   renvoyerFacture: (id: string) =>
     request<void>('POST', `/sejours/${id}/facture/renvoyer`),
 
-  regenererFacture: async (id: string) =>
-    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture/regenerer`)),
+  /** Déverrouille la saisie ; la facture reste valable tant qu'aucun document ne la corrige. */
+  ouvrirCorrection: (id: string) =>
+    request<void>('POST', `/sejours/${id}/facture/correction`),
 
-  invaliderFacture: (id: string) =>
-    request<{ message: string; ancien_numero: string }>('POST', `/sejours/${id}/facture/invalider`),
+  abandonnerCorrection: (id: string) =>
+    request<void>('DELETE', `/sejours/${id}/facture/correction`),
+
+  rembourserAvoir: (id: string, avoirId: string, data: { mode: ModePaiement; reference?: string }) =>
+    request<void>('POST', `/sejours/${id}/facture/avoirs/${avoirId}/rembourser`, data),
 
   addPaiement: async (id: string, data: CreatePaiementRequest) =>
     mapPaiement(await request<unknown>('POST', `/sejours/${id}/paiements`, toWPCreatePaiement(data))),

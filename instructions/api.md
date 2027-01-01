@@ -17,10 +17,12 @@
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
 | `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou saisie libre |
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
-| `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture proforma. `{envoyer_email}` |
-| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Transforme la proforma en facture `PAYEE` |
-| `GET` | `/api/v1/sejours/{id}/facture` | tous | Lire la facture |
-| `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer la facture par email (réutilise le PDF S3 si disponible) |
+| `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture, ou le document qui la corrige. `{envoyer_email, motif?}` ; `motif` (`MONTANT` ou `ADMINISTRATIF`) pour une facture `PAYEE` (trésorier) |
+| `POST` `DELETE` | `/api/v1/sejours/{id}/facture/correction` | gardien, resp, trésorier (facture `PAYEE` : trésorier) | Ouvrir ou abandonner la correction |
+| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode, reference?}` |
+| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Encaisse le solde : la facture devient `PAYEE` |
+| `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
+| `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
@@ -68,7 +70,7 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Code | Situation |
 |---|---|
-| `409 CONFLICT` | Modification d'un séjour avec proforma, facture `EMISE` ou `PAYEE` ; règlement sans proforma ; paiement saisi pendant une proforma |
+| `409 CONFLICT` | Modification d'un séjour avec facture `EMISE` ou `PAYEE` sans correction ouverte ; règlement pendant une correction ou sans solde dû |
 
 ## Checklists
 
@@ -126,11 +128,11 @@ Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les 
 `GET /sejours/minimums` (resp. location, trésorier) : `{ min_personnes_defaut, min_personnes_journee, prix_journee_seule }`.
 `POST /sejours` accepte `date_fin = date_debut` avec la seule catégorie « Présence journée » ; `PUT` refuse de passer d'une journée à un séjour avec nuits, et l'inverse (`400`).
 
-## Réouverture d'un séjour
+## Correction d'un séjour facturé
 
-`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `PROFORMA`, `EMISE` ou `PAYEE`.
-La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : toute facture ; gardien : proforma seulement). `GET .../facture` renvoie `proforma_ancienne` (première proforma de plus de 4 h).
+`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE` sans correction ouverte.
+La correction s'ouvre par `POST /sejours/{id}/facture/correction`. Pendant celle d'une facture `PAYEE`, la saisie est refusée (`403`) à tout autre que le trésorier.
 `DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
 `GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
-`POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier) annule une réservation confirmée et établit sa facture (aucune si `SANS_FRAIS`).
-`GET /sejours*` expose `facture_annulee` (numéro) tant qu'un séjour est « En correction », et `facture_active` (numéro de la facture émise ou payée).
+`POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier ; facture déjà payée : trésorier) annule une réservation confirmée et établit sa facture. `SANS_FRAIS` : aucune facture, ou un avoir total s'il en existait une.
+`GET /sejours*` expose `facture_en_correction` (numéro) tant qu'un séjour est « En correction », et `facture_active` (numéro de la facture émise ou payée).

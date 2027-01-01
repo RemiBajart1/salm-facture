@@ -83,65 +83,6 @@ class PaiementServiceTest extends LocagestUnitTestCase {
         }
     }
 
-    // ── Transition PAYEE ─────────────────────────────────────────────────────────
-
-    public function test_facture_reste_emise_si_paiement_partiel(): void {
-        $this->sejour_exist();
-        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 1 );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->with( 1 )->andReturn(
-            [ 'id' => 10, 'montant_total' => 1648.0 ]
-        );
-        // Total encaissé insuffisant
-        $this->paiement_repo->shouldReceive( 'total_encaisse' )->with( 1 )->andReturn( 500.0 );
-        // Ne doit PAS appeler update sur la facture
-        $this->facture_repo->shouldNotReceive( 'update' );
-        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->service->enregistrer( 1, [ 'montant' => 500.0, 'mode' => 'VIREMENT', 'date_paiement' => '2025-07-15' ] );
-    }
-
-    public function test_facture_passe_en_payee_quand_total_couvert(): void {
-        $this->sejour_exist();
-        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 2 );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->with( 1 )->andReturn(
-            [ 'id' => 10, 'montant_total' => 1648.0 ]
-        );
-        $this->paiement_repo->shouldReceive( 'total_encaisse' )->with( 1 )->andReturn( 1648.0 );
-        $this->facture_repo->shouldReceive( 'update' )
-            ->with( 10, [ 'statut' => 'PAYEE' ] )
-            ->once();
-        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->service->enregistrer( 1, [ 'montant' => 1648.0, 'mode' => 'VIREMENT', 'date_paiement' => '2025-07-15' ] );
-    }
-
-    public function test_facture_passe_en_payee_si_trop_paye(): void {
-        $this->sejour_exist();
-        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 3 );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn(
-            [ 'id' => 10, 'montant_total' => 1000.0 ]
-        );
-        // Paiement supérieur au total
-        $this->paiement_repo->shouldReceive( 'total_encaisse' )->andReturn( 1050.0 );
-        $this->facture_repo->shouldReceive( 'update' )
-            ->with( 10, [ 'statut' => 'PAYEE' ] )
-            ->once();
-        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->service->enregistrer( 1, [ 'montant' => 1050.0, 'mode' => 'CHEQUE', 'date_paiement' => '2025-07-15' ] );
-    }
-
-    public function test_pas_de_mise_a_jour_facture_si_aucune_facture(): void {
-        $this->sejour_exist();
-        $this->paiement_repo->shouldReceive( 'create' )->andReturn( 4 );
-        // Aucune facture en base
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
-        $this->facture_repo->shouldNotReceive( 'update' );
-        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->service->enregistrer( 1, [ 'montant' => 200.0, 'mode' => 'ESPECES', 'date_paiement' => '2025-07-15' ] );
-    }
-
     // ── list_by_sejour ────────────────────────────────────────────────────────────
 
     public function test_list_leve_not_found_si_sejour_absent(): void {

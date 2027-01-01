@@ -111,6 +111,12 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Comment corriger une facture émise ? | Nouvelle facture « annule et remplace » ; avertissement après 4 h, sans blocage. |
 | Qui corrige une facture payée ? | Le trésorier seul, par avoir et/ou facture complémentaire. |
 | Que se passe-t-il au paiement ? | Le PDF est régénéré avec date, mode et référence ; numéro et contenu inchangés. |
+| Régime de TVA ? | Franchise ; mention modifiable par le trésorier. |
+| Une correction abandonnée ? | L'ancienne facture reste valable tant que rien ne la remplace. |
+| Casse découverte après le règlement ? | Le trésorier seul corrige la saisie ; l'application déduit avoir ou complément. |
+| Numérotation des avoirs ? | Série dédiée `AV-AAAA-NNN`. |
+| Remboursement d'un avoir ? | Date et mode notés par le trésorier. |
+| Compteur « Planifiés » ? | Les séjours à venir seulement. |
 
 ## Sécurité (revue de décembre 2026)
 

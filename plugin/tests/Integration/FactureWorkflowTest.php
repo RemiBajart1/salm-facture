@@ -64,16 +64,16 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         ] );
         $this->assertSame( 15.0, (float) $ligne['prix_total'] );
 
-        // 4. Générer la proforma, puis la régler (sans envoi email en test)
-        $proforma = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
+        // 4. Établir la facture, puis la régler (sans envoi email en test)
+        $emise = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
 
-        $this->assertSame( 'PROFORMA', $proforma['statut'] );
-        $this->assertStringStartsWith( 'PF-', $proforma['numero'] );
+        $this->assertSame( 'EMISE', $emise['statut'] );
+        $this->assertStringStartsWith( 'FAC-', $emise['numero'] );
 
         $facture = $facture_service->regler( (int) $sejour['id'], [ 'mode' => 'ESPECES' ], envoyer_email: false );
 
         $this->assertSame( 'PAYEE', $facture['statut'] );
-        $this->assertStringStartsWith( 'FAC-', $facture['numero'] );
+        $this->assertSame( $emise['numero'], $facture['numero'] );
 
         // Calcul attendu : forfait 40×18×2=1440 + énergie 160 + taxe 22×2×1.00=44 + suppl 15 = 1659€
         $this->assertSame( 1440.0, (float) $facture['montant_hebergement'] );
@@ -87,9 +87,9 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
     }
 
-    // ── proforma ─────────────────────────────────────────────────────────────────
+    // ── corrections ──────────────────────────────────────────────────────────────
 
-    public function test_proforma_annulee_puis_refaite_sans_trou_de_numerotation(): void {
+    public function test_une_facture_payee_se_corrige_par_un_avoir_puis_un_remboursement(): void {
         $plugin          = $this->make_plugin();
         $sejour_service  = $plugin->sejour_service();
         $facture_service = $plugin->facture_service();
@@ -97,34 +97,38 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $sejour = $sejour_service->creer( [
             'date_debut'                 => '2025-08-01',
             'date_fin'                   => '2025-08-03',
-            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
+            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 50 ] ],
             'tarif_forfait_categorie_id' => 1,
         ] );
         $id = (int) $sejour['id'];
-        $sejour_service->update_personnes( $id, $this->saisie( $sejour, 40, 35 ) );
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour, 50, 40 ) );
 
+        // Facture émise corrigée : annulée et remplacée.
         $premiere = $facture_service->generer( $id, envoyer_email: false );
-        $facture_service->invalider( $id, true );
-        // Annulation d'une proforma : le séjour n'est pas « En correction ».
-        $this->assertNull( $sejour_service->get_detail( $id )['facture_annulee'] );
-
+        $facture_service->ouvrir_correction( $id, false );
+        $this->assertSame( $premiere['numero'], $sejour_service->get_detail( $id )['facture_en_correction'] );
         $seconde = $facture_service->generer( $id, envoyer_email: false );
-        $this->assertNotSame( $premiere['numero'], $seconde['numero'] );
-        $this->assertSame( 'PROFORMA', $sejour_service->get_detail( $id )['facture_statut'] );
+        $this->assertSame( (int) $premiere['id'], (int) $seconde['facture_origine_id'] );
+        $this->assertNull( $sejour_service->get_detail( $id )['facture_en_correction'] );
 
-        $facture = $facture_service->regler( $id, [ 'mode' => 'VIREMENT' ], envoyer_email: false );
-        $this->assertStringEndsWith( '-001', $facture['numero'] );
+        // Payée, puis 5 personnes de moins : avoir partiel dans sa propre série.
+        $facture_service->regler( $id, [ 'mode' => 'VIREMENT' ], envoyer_email: false );
+        $facture_service->ouvrir_correction( $id, true );
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour_service->get_detail( $id ), 45, 35 ) );
+        $avoir = $facture_service->generer( $id, envoyer_email: false, tresorier: true, motif: 'MONTANT' );
+        $this->assertStringStartsWith( 'AV-', $avoir['numero'] );
+        $this->assertStringEndsWith( '-001', $avoir['numero'] );
+        $this->assertLessThan( 0, (float) $avoir['montant_total'] );
+
+        $facture_service->rembourser( $id, (int) $avoir['id'], [ 'mode' => 'VIREMENT' ] );
 
         $relue = $facture_service->get_by_sejour( $id );
-        $this->assertSame( 'PAYEE', $relue['statut'] );
-        // La proforma réglée est supprimée ; celle annulée auparavant reste tracée.
-        $numeros = self::$wpdb->get_col( 'SELECT numero FROM ' . self::$wpdb->prefix . 'locagest_facture ORDER BY id' );
-        $this->assertSame( [ $premiere['numero'], $facture['numero'] ], $numeros );
+        $this->assertSame( $seconde['numero'], $relue['numero'] );
+        $this->assertSame( 0.0, $relue['solde'] );
+        $this->assertSame( [ 'PAYEE', 'PAYEE' ], array_column( $relue['documents'], 'statut' ) );
+        // Une facture payée ne change ni de montant ni de lignes.
         $this->assertSame( (float) $seconde['montant_total'], (float) $relue['montant_total'] );
-        $this->assertCount( 1, $relue['paiements'] );
-
-        $this->expectException( ImmuabiliteFactureException::class );
-        $facture_service->generer( $id, envoyer_email: false );
+        $this->assertNotEmpty( $relue['lignes'] );
     }
 
     public function test_une_annulation_en_echec_ne_change_rien(): void {
@@ -141,10 +145,10 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $id = (int) $sejour['id'];
         $sejour_service->update_personnes( $id, $this->saisie( $sejour, 40, 35 ) );
         $sejour_service->confirmer( $id );
-        $proforma = $facture_service->generer( $id, envoyer_email: false );
+        $emise = $facture_service->generer( $id, envoyer_email: false );
         $statut   = $sejour_service->get_detail( $id )['statut'];
 
-        // La dernière écriture échoue : la proforma est alors déjà écartée et le séjour marqué annulé.
+        // La dernière écriture échoue : la facture est alors déjà remplacée et le séjour marqué annulé.
         $panne = fn( $sql ) => str_starts_with( $sql, 'UPDATE' ) && str_contains( $sql, '`pdf_path`' ) ? 'PANNE' : $sql;
         add_filter( 'query', $panne );
         $affichage = self::$wpdb->suppress_errors( true );
@@ -160,11 +164,11 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
 
         $this->assertSame( $statut, $sejour_service->get_detail( $id )['statut'] );
         $factures = self::$wpdb->get_results( 'SELECT numero, statut FROM ' . self::$wpdb->prefix . 'locagest_facture', ARRAY_A );
-        $this->assertSame( [ [ 'numero' => $proforma['numero'], 'statut' => 'PROFORMA' ] ], $factures );
+        $this->assertSame( [ [ 'numero' => $emise['numero'], 'statut' => 'EMISE' ] ], $factures );
 
         // Reprise : la numérotation n'a pas de trou.
         $facture = $facture_service->annuler( $id, 'ACOMPTE', false, false );
-        $this->assertStringEndsWith( '-001', $facture['numero'] );
+        $this->assertStringEndsWith( '-002', $facture['numero'] );
     }
 
     // ── numérotation séquentielle ─────────────────────────────────────────────────

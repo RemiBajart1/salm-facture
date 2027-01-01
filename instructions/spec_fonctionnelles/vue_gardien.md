@@ -13,7 +13,7 @@ Le bouton « Bon de réservation » ouvre un écran en consultation seule : donn
 
 Une facture établie est consultable depuis la liste.
 
-Statut affiché (gardien et resp. location) : « Facturé » ou « Réglé » selon la facture, sinon le statut du séjour ; le statut enregistré n'est pas modifié.
+Statut affiché (gardien et resp. location) : « Facturé » ou « Réglé » selon la facture, « En correction » pendant une correction, sinon la phase du séjour ; le statut enregistré n'est pas modifié.
 
 La liste doit comporter : 
 - nom du groupe

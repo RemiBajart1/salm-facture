@@ -32,7 +32,8 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
     private function service( array $sejour = [], array $paiements = [] ): FactureService {
         $facture_repo = Mockery::mock( FactureRepository::class );
         $facture_repo->shouldReceive( 'verrouiller_sejour' );
-        $facture_repo->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->creee ?: null );
+        $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
+        $facture_repo->shouldReceive( 'find_documents' )->andReturnUsing( fn() => $this->creee ? [ $this->creee ] : [] );
         $facture_repo->shouldReceive( 'next_numero_dans_transaction' )->andReturn( 'FAC-2026-001' );
         $facture_repo->shouldReceive( 'create' )->andReturnUsing( function ( $data ) {
             $this->creee = $data + [ 'id' => 9 ];
@@ -91,12 +92,10 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
     }
 
     public function test_sans_frais_ne_cree_aucune_facture(): void {
-        $this->creee = [ 'id' => 9, 'statut' => 'BROUILLON' ];
-
         $resultat = $this->service()->annuler( 1, 'SANS_FRAIS', false, false );
 
         $this->assertArrayNotHasKey( 'numero', $resultat );
-        $this->assertSame( 'INVALIDE', $this->statut_final );
+        $this->assertSame( [], $this->creee );
     }
 
     public function test_refuse_une_reservation_jamais_confirmee(): void {

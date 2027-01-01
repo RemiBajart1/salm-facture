@@ -101,7 +101,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
             <button
               type="button"
               className={cardClass}
-              onClick={() => onSelectSejour(sejour.id, factureVerrouille(sejour.factureStatut))}
+              onClick={() => onSelectSejour(sejour.id, factureVerrouille(sejour.factureStatut, !!sejour.factureEnCorrection))}
               disabled={nonConfirme}
             >
               <div className={styles.sejourListHeader}>

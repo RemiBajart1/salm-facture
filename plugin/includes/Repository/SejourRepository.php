@@ -31,21 +31,15 @@ class SejourRepository {
                        l.telephone AS locataire_telephone_snapshot,
                        l.adresse   AS locataire_adresse_snapshot,
                        (SELECT f.numero FROM {$this->table_facture} f
-                         WHERE f.sejour_id = s.id AND f.statut = 'INVALIDE'
-                           -- Une proforma annulée ne met pas le séjour « En correction »
-                           AND LEFT(f.numero, 3) <> 'PF-'
-                           AND NOT EXISTS (SELECT 1 FROM {$this->table_facture} a
-                                            WHERE a.sejour_id = s.id AND a.statut IN ('EMISE', 'PAYEE'))
-                           -- Annulé sans frais : plus de ligne à facturer, donc rien à corriger
-                           AND (s.statut <> 'ANNULE' OR EXISTS (SELECT 1 FROM {$this->table_ligne} g
-                                 WHERE g.sejour_id = s.id AND g.type_ligne IN ('HEBERGEMENT', 'ENERGIE')))
-                         ORDER BY f.id DESC LIMIT 1) AS facture_annulee,
+                         WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE') AND f.correction_ouverte_le IS NOT NULL
+                         ORDER BY f.id DESC LIMIT 1) AS facture_en_correction,
                        (SELECT e.numero FROM {$this->table_facture} e
-                         WHERE e.sejour_id = s.id AND e.statut IN ('EMISE', 'PAYEE')
+                         WHERE e.sejour_id = s.id AND e.type = 'FACTURE' AND e.statut IN ('EMISE', 'PAYEE')
                          ORDER BY e.id DESC LIMIT 1) AS facture_active,
+                       -- Un complément impayé suffit à garder le séjour « Facturé »
                        (SELECT a.statut FROM {$this->table_facture} a
-                         WHERE a.sejour_id = s.id AND a.statut <> 'INVALIDE'
-                         ORDER BY a.id DESC LIMIT 1) AS facture_statut,
+                         WHERE a.sejour_id = s.id AND a.type <> 'AVOIR' AND a.statut IN ('EMISE', 'PAYEE')
+                         ORDER BY a.statut = 'EMISE' DESC, a.id DESC LIMIT 1) AS facture_statut,
                        (SELECT b.numero FROM {$this->table_bon} b
                          WHERE b.sejour_id = s.id ORDER BY b.id DESC LIMIT 1) AS bon_numero
                 FROM {$this->table} s
@@ -169,9 +163,8 @@ class SejourRepository {
         return $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT s.id, s.statut, s.date_debut,
-                        (SELECT f.montant_total FROM {$this->table_facture} f
-                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')
-                          ORDER BY f.id DESC LIMIT 1) AS montant_facture
+                        (SELECT SUM(f.montant_total) FROM {$this->table_facture} f
+                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')) AS montant_facture
                  FROM {$this->table} s WHERE s.date_debut >= %s",
                 $depuis
             ),

@@ -3,6 +3,8 @@ import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { sejourApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
+import { factureVerrouille } from '../../utils/facture'
+import { useAuth } from '../../contexts/AuthContext'
 import type { Facture, Sejour } from '../../types'
 
 type Facturation = 'SANS_FRAIS' | 'ACOMPTE' | 'BASE'
@@ -36,18 +38,20 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
   const [error, setError]               = useState<string | null>(null)
 
   const annule = sejour.statut === 'ANNULE'
-  const figee = facture?.statut === 'EMISE' || facture?.statut === 'PAYEE'
+  const estTresorier = useAuth().user?.role === 'tresorier'
+  const figee = factureVerrouille(facture?.statut, facture?.correctionOuverte)
   if (sejour.statut === 'NON_CONFIRME' || sejour.annuleNonConfirme) return null
   // Un séjour déjà facturé se réouvre avant de pouvoir être annulé.
   if (figee && !annule) return null
+  if (facture?.statut === 'PAYEE' && !estTresorier) return null
 
   const reouvrir = async () => {
-    if (!window.confirm(`La facture d'annulation ${facture!.numero} sera annulée : une nouvelle devra être établie. Continuer ?`)) return
+    if (!window.confirm(`Corriger la facture d'annulation ${facture!.numero} ? Elle reste valable jusqu'à l'établissement de la suivante.`)) return
     try {
-      await sejourApi.invaliderFacture(sejour.id)
+      await sejourApi.ouvrirCorrection(sejour.id)
       onChange()
     } catch {
-      setError("La facture n'a pas pu être annulée.")
+      setError("La correction n'a pas pu être ouverte.")
     }
   }
 
@@ -70,7 +74,7 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
       {error && <ErrorBanner message={error} />}
       {figee ? (
         <button type="button" className={styles.tblEdit} onClick={reouvrir}>
-          <span aria-hidden="true">🔓</span> Modification – réouvrir la facture d'annulation
+          <span aria-hidden="true">🔓</span> Corriger la facture d'annulation
         </button>
       ) : !ouvert ? (
         <button type="button" className={styles.tblEdit} autoFocus={referme} onClick={() => { setFacturation(annule ? 'ACOMPTE' : facturationParDefaut(sejour.dateArrivee)); setOuvert(true) }}>
