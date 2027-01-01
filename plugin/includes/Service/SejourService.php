@@ -261,7 +261,7 @@ class SejourService {
     private function creer_lignes_prevues( int $sejour_id, bool $journee, array $data, array $prix_figes = [] ): void {
         if ( ! $this->item_repo || ! $this->ligne_repo ) return;
 
-        foreach ( (array) ( $data['deja_membre_item_ids'] ?? [] ) as $item_id ) {
+        foreach ( array_unique( array_map( 'intval', (array) ( $data['deja_membre_item_ids'] ?? [] ) ) ) as $item_id ) {
             $item = $this->item_repo->find_by_id( (int) $item_id );
             if ( $item && $item['actif'] && $item['obligatoire'] ) {
                 $this->creer_ligne_prevue( $sejour_id, $item, 0, $prix_figes, " – Déjà membre pour l'année civile" );

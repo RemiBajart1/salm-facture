@@ -91,6 +91,21 @@ class SejourServiceSupplementsTest extends LocagestUnitTestCase {
         $this->assertSame( [ 6.0, 80.0 ], array_column( $this->creees, 'prix_total' ) );
     }
 
+    /** Aucun appel à l'API ne doit produire deux lignes pour un même article. */
+    public function test_un_article_cite_dans_les_deux_listes_ne_donne_qu_une_ligne(): void {
+        $this->sejour( 'NON_CONFIRME' );
+        $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
+
+        $this->service->update_sejour( 1, [
+            'supplements'          => [ [ 'config_item_id' => 7, 'quantite' => 2 ], [ 'config_item_id' => '5', 'quantite' => 1 ], [ 'config_item_id' => 5, 'quantite' => 3 ] ],
+            'deja_membre_item_ids' => [ 7, '7', 5 ],
+        ] );
+
+        $this->assertSame( [ 7, 5 ], array_column( $this->creees, 'config_item_id' ) );
+        $this->assertSame( [ 0, 3 ], array_column( $this->creees, 'quantite' ) );
+    }
+
     public function test_la_modification_remplace_les_supplements_sans_changer_le_prix_retenu(): void {
         $this->sejour( 'NON_CONFIRME' );
         $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
