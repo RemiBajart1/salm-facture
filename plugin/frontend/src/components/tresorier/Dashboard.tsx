@@ -5,6 +5,8 @@ import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { sejourApi } from '../../services/api'
 import type { Sejour } from '../../types'
+import { statutAffiche } from '../../utils/statut'
+import { phaseSejour, type Phase } from '../../utils/dates'
 import { formatEuros } from '../../utils/calcul'
 
 /** TR4 — Tableau de bord trésorier */
@@ -27,9 +29,10 @@ export function Dashboard() {
   if (loading) return <LoadingSpinner message="Chargement du tableau de bord..." />
   if (error) return <ErrorBanner message={error} />
 
-  const sejoursTermines = sejours.filter((s) => s.statut === 'TERMINE')
-  const enCours = sejours.filter((s) => s.statut === 'EN_COURS')
-  const planifies = sejours.filter((s) => s.statut === 'PLANIFIE')
+  const dansLaPhase = (phase: Phase) => sejours.filter((s) => s.statut === 'PLANIFIE' && phaseSejour(s) === phase)
+  const sejoursTermines = dansLaPhase('PASSE')
+  const enCours = dansLaPhase('EN_COURS')
+  const planifies = dansLaPhase('A_VENIR')
 
   // Estimations
   const nbPersonnesFact = sejours.reduce(
@@ -103,22 +106,15 @@ export function Dashboard() {
                   <td>
                     <span
                       className={styles.actifBadge}
-                      style={{
-                        background:
-                          sejour.statut === 'TERMINE'
-                            ? 'var(--green-dim)'
-                            : sejour.statut === 'EN_COURS'
-                              ? 'var(--warm-dim)'
-                              : 'var(--teal-dim)',
-                        color:
-                          sejour.statut === 'TERMINE'
-                            ? 'var(--forest)'
-                            : sejour.statut === 'EN_COURS'
-                              ? 'var(--warm)'
-                              : 'var(--teal)',
-                      }}
+                      style={
+                        phaseSejour(sejour) === 'PASSE'
+                          ? { background: 'var(--green-dim)', color: 'var(--forest)' }
+                          : phaseSejour(sejour) === 'EN_COURS'
+                            ? { background: 'var(--warm-dim)', color: 'var(--warm)' }
+                            : { background: 'var(--teal-dim)', color: 'var(--teal)' }
+                      }
                     >
-                      {sejour.statut === 'NON_CONFIRME' ? 'Non confirmé' : sejour.statut}
+                      {statutAffiche(sejour).libelle}
                     </span>
                   </td>
                 </tr>

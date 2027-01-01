@@ -92,7 +92,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   return (
     <div className={styles.scrollArea}>
       {!data.modifiable && (
-        <div className={styles.infoBox}>Lecture seule : la checklist se remplit pendant le séjour.</div>
+        <div className={styles.infoBox}>Lecture seule : ce séjour est annulé ou non confirmé.</div>
       )}
       {error && <ErrorBanner message={error} />}
       {data.checklists.length === 0 && (

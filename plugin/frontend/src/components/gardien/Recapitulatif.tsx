@@ -3,9 +3,11 @@ import { useState, useEffect } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
+import { PhotosCheque } from '../common/PhotosCheque'
 import { sejourApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
-import type { LigneSejour, Facture } from '../../types'
+import { factureVerrouille } from '../../utils/facture'
+import type { LigneSejour, Facture, Paiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 
@@ -19,8 +21,10 @@ interface RecapitulatifProps {
 export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: RecapitulatifProps) {
   const { sejour } = useSejourByIdOrCurrent(sejourId)
   const [lignes, setLignes] = useState<LigneSejour[]>([])
-  const [encaisse, setEncaisse] = useState(0)
-  const [factureStatut, setFactureStatut] = useState<Facture['statut'] | null>(null)
+  const [paiements, setPaiements] = useState<Paiement[]>([])
+  const encaisse = paiements.reduce((s, p) => s + p.montant, 0)
+  const [facture, setFacture] = useState<Facture | null>(null)
+  const [annoncerEnvoi, setAnnoncerEnvoi] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -34,9 +38,9 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       sejourApi.getPaiements(sejour.id),
     ])
       .then(([lignesData, factureData, paiements]) => {
-        setEncaisse(paiements.reduce((s, p) => s + p.montant, 0))
+        setPaiements(paiements)
         setLignes(lignesData)
-        setFactureStatut(factureData?.statut ?? null)
+        setFacture(factureData)
       })
       .catch((err) => {
         console.error('Erreur chargement facture:', err)
@@ -57,32 +61,20 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
   const total = lignes.reduce((s, l) => s + l.montant, 0)
 
-  const handleEnvoyer = async () => {
+  const etablir = async (envoyerEmail: boolean) => {
     if (!sejour) return
     setSending(true)
     setSendError(null)
     try {
-      const facture = await sejourApi.generateFacture(sejour.id)
-      onFactureGenerated?.(facture)
-      onNavigate('succes')
+      const proforma = await sejourApi.generateFacture(sejour.id, envoyerEmail)
+      onFactureGenerated?.(proforma)
+      // Relecture : elle apporte le lien vers le PDF.
+      const relue = await sejourApi.getFacture(sejour.id).catch(() => proforma)
+      setFacture({ ...relue, emailEnvoye: proforma.emailEnvoye })
+      setAnnoncerEnvoi(envoyerEmail)
     } catch (err) {
-      console.error('Erreur génération facture:', err)
-      setSendError(messageRefus(err) ?? 'Une erreur est survenue lors de l\'envoi de la facture.')
-    } finally {
-      setSending(false)
-    }
-  }
-
-  const handleSauvegarder = async () => {
-    if (!sejour) return
-    setSending(true)
-    setSendError(null)
-    try {
-      await sejourApi.generateFacture(sejour.id)
-      onNavigate('accueil')
-    } catch (err) {
-      console.error('Erreur sauvegarde facture:', err)
-      setSendError('Une erreur est survenue.')
+      console.error('Erreur génération proforma:', err)
+      setSendError(messageRefus(err) ?? "La facture proforma n'a pas pu être établie.")
     } finally {
       setSending(false)
     }
@@ -90,8 +82,11 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
   const handleInvalider = async () => {
     if (!sejour) return
+    const ancienne = facture?.proformaAncienne
+      ? 'Attention : la proforma a été établie il y a plus de 4 heures, le locataire a pu la régler ou la transmettre.\n\n'
+      : ''
     const confirmed = window.confirm(
-      'Êtes-vous sûr de vouloir annuler cette facture ?\n\nLa saisie sera débloquée et une nouvelle facture (nouveau numéro) devra être générée.',
+      `${ancienne}Annuler la facture proforma ?\n\nLa saisie sera débloquée et une nouvelle proforma devra être établie.`,
     )
     if (!confirmed) return
     setSending(true)
@@ -101,7 +96,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       onNavigate('personnes')
     } catch (err) {
       console.error('Erreur invalidation facture:', err)
-      setSendError("Une erreur est survenue lors de l'annulation de la facture.")
+      setSendError("Une erreur est survenue lors de l'annulation de la proforma.")
     } finally {
       setSending(false)
     }
@@ -164,43 +159,69 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
           )}
         </div>
 
-        {sejour?.emailLocataire && (
+        {sejour && paiements.filter((p) => p.nbPhotos).map((p) => (
+          <PhotosCheque key={p.id} sejourId={sejour.id} paiementId={p.id} />
+        ))}
+
+        {!facture && sejour?.emailLocataire && (
           <div className={styles.infoBox}>
             <span aria-hidden="true">📬</span>
-            <span>
-              Facture envoyée à <strong>{sejour.emailLocataire}</strong> après validation.
-            </span>
+            <span>La facture proforma sera envoyée à <strong>{sejour.emailLocataire}</strong>.</span>
           </div>
+        )}
+        {annoncerEnvoi && facture && (
+          <output className={facture.emailEnvoye ? styles.infoBox : styles.warnBox}>
+            <span aria-hidden="true">📬</span>
+            <span>
+              {facture.emailEnvoye
+                ? `Proforma envoyée à ${sejour?.emailLocataire}.`
+                : "La proforma est établie, mais l'e-mail n'a pas pu être envoyé."}
+            </span>
+          </output>
+        )}
+        {facture?.pdfUrl && factureVerrouille(facture.statut) && (
+          <a className={styles.libreBtn} href={facture.pdfUrl} target="_blank" rel="noreferrer">
+            ⬇️ Ouvrir {facture.statut === 'PROFORMA' ? 'la proforma' : 'la facture'} {facture.numero}
+          </a>
         )}
       </div>
 
       <div className={styles.bottomBar}>
-        {factureStatut === 'EMISE' || factureStatut === 'PAYEE' ? (
+        {facture?.statut === 'PROFORMA' ? (
           <>
             <div className={styles.infoBox} style={{ margin: 0 }}>
-              <span aria-hidden="true">🔒</span>
+              <span aria-hidden="true">🕓</span>
               <span>
-                Facture <strong>{factureStatut === 'PAYEE' ? 'payée' : 'déjà envoyée'}</strong> — aucune modification possible.
+                Proforma <strong>{facture.numero}</strong> en attente de règlement. Pour un virement,
+                le trésorier confirmera la réception.
               </span>
             </div>
-            {factureStatut === 'EMISE' && (
-              <button
-                className="btn-secondary"
-                style={{ color: 'var(--red)', borderColor: 'var(--red)' }}
-                onClick={handleInvalider}
-                disabled={sending}
-              >
-                {sending ? 'Annulation...' : 'Annuler la facture pour corriger'}
-              </button>
-            )}
+            <button className="btn-primary" onClick={() => onNavigate('encaissement')} disabled={sending}>
+              Encaisser (chèque ou espèces)
+            </button>
+            <button
+              className="btn-secondary"
+              style={{ color: 'var(--red)', borderColor: 'var(--red)' }}
+              onClick={handleInvalider}
+              disabled={sending}
+            >
+              {sending ? 'Annulation...' : 'Annuler la proforma pour modifier'}
+            </button>
           </>
+        ) : factureVerrouille(facture?.statut) ? (
+          <div className={styles.infoBox} style={{ margin: 0 }}>
+            <span aria-hidden="true">🔒</span>
+            <span>
+              Facture <strong>{facture?.statut === 'PAYEE' ? 'réglée' : 'émise'}</strong> — aucune modification possible.
+            </span>
+          </div>
         ) : (
           <>
-            <button className="btn-primary" onClick={handleEnvoyer} disabled={sending}>
-              {sending ? 'Envoi en cours...' : 'Valider et envoyer la facture'}
+            <button className="btn-primary" onClick={() => etablir(true)} disabled={sending}>
+              {sending ? 'Envoi en cours...' : 'Envoyer la facture proforma'}
             </button>
-            <button className="btn-secondary" onClick={handleSauvegarder} disabled={sending}>
-              Enregistrer sans envoyer
+            <button className="btn-secondary" onClick={() => etablir(false)} disabled={sending}>
+              Établir sans envoyer
             </button>
           </>
         )}

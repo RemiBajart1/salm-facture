@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Domain\Enums\StatutFacture;
 use Locagest\Utils\Crypto;
+use Locagest\Utils\Transaction;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Repository\FactureRepository;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Repository\PaiementRepository;
@@ -27,18 +30,33 @@ class FactureService {
         private readonly FileService           $file_service,
         private readonly EmailService          $email_service,
         private readonly SejourService         $sejour_service,
+        private readonly Transaction           $transaction,
     ) {}
 
     /**
-     * Génère (ou regénère si BROUILLON) la facture d'un séjour.
-     * Lance 409 si la facture est EMISE ou PAYEE.
+     * Génère la facture proforma d'un séjour : elle ne devient définitive qu'à son règlement.
+     * Lance 409 si une proforma ou une facture est déjà établie.
      */
     public function generer( int $sejour_id, bool $envoyer_email = true ): array {
         Crypto::exiger_cle();
         $sejour     = $this->sejour_service->get_detail( $sejour_id );
         $config     = $this->config_repo->get_all();
 
-        $existing = $this->facture_modifiable( $sejour_id );
+        [ $facture, $pdf_content ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $config ) {
+                return $this->etablir_proforma( $sejour, $config, $ecrits );
+            }
+        );
+        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+    }
+
+    private function etablir_proforma( array $sejour, array $config, array &$ecrits ): array {
+        $sejour_id = (int) $sejour['id'];
+        $existing  = $this->facture_modifiable( $sejour_id );
+        if ( $existing && $existing['statut'] === 'PROFORMA' ) {
+            throw new ImmuabiliteFactureException( $existing['numero'] );
+        }
         if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
             throw new InvalidInputException( "Séjour annulé : seule la facture d'annulation peut être établie." );
         }
@@ -77,7 +95,107 @@ class FactureService {
             'montant_taxe'         => $ligne_taxe['prix_total'] ?? 0.0,
             'montant_taxe_enfants' => $ligne_taxe_enfants['prix_total'] ?? 0.0,
             'montant_supplements'  => $montant_suppl,
-        ], $envoyer_email );
+        ], $ecrits, proforma: true );
+    }
+
+    /**
+     * Transforme la proforma en facture définitive réglée, aux montants identiques.
+     * Le solde est enregistré comme paiement ; la photo est exigée pour un chèque.
+     *
+     * @param array $data   { mode: CHEQUE|ESPECES|VIREMENT, reference?: string }
+     * @param array $photos [ ['content' => string, 'mime' => string] ]
+     */
+    public function regler( int $sejour_id, array $data, array $photos = [], bool $envoyer_email = true ): array {
+        Crypto::exiger_cle();
+        $mode = (string) ( $data['mode'] ?? '' );
+        if ( ! in_array( $mode, [ 'CHEQUE', 'ESPECES', 'VIREMENT' ], true ) ) {
+            throw new InvalidInputException( 'Mode de paiement attendu : CHEQUE, ESPECES ou VIREMENT.' );
+        }
+        $sejour = $this->sejour_service->get_detail( $sejour_id );
+
+        [ $facture, $pdf_content, $pdf_proforma ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $mode, $data, $photos ) {
+                return $this->convertir( $sejour, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
+            }
+        );
+        // Après validation seulement : un fichier supprimé ne se restaure pas.
+        if ( $pdf_proforma ) $this->file_service->supprimer( $pdf_proforma );
+
+        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+    }
+
+    /**
+     * Écritures d'une facture en tout ou rien. Le verrou sur le séjour met à la file les demandes
+     * simultanées ; un échec supprime aussi les fichiers déjà écrits.
+     */
+    private function tout_ou_rien( int $sejour_id, callable $ecritures ): mixed {
+        $ecrits = [];
+        try {
+            return $this->transaction->executer( function () use ( $sejour_id, $ecritures, &$ecrits ) {
+                $this->facture_repo->verrouiller_sejour( $sejour_id );
+                return $ecritures( $ecrits );
+            } );
+        } catch ( \Throwable $e ) {
+            array_map( $this->file_service->supprimer( ... ), $ecrits );
+            throw $e;
+        }
+    }
+
+    private function convertir( array $sejour, string $mode, string $reference, array $photos, array &$ecrits ): array {
+        $sejour_id = (int) $sejour['id'];
+        // Le numéro d'abord : il verrouille la séquence, deux validations simultanées se suivent.
+        $numero   = $this->facture_repo->next_numero_dans_transaction();
+        $proforma = $this->facture_repo->find_active_by_sejour( $sejour_id );
+        if ( ! $proforma || $proforma['statut'] !== 'PROFORMA' ) {
+            throw new ConflictException( 'Aucune proforma à régler pour ce séjour.' );
+        }
+        $this->encaisser_solde( $sejour_id, (float) $proforma['montant_total'], $mode, $reference, $photos, $ecrits );
+
+        $config = $this->config_repo->get_all();
+        $facture = array_diff_key( $proforma, array_flip( [ 'id', 'created_at', 'updated_at', 'pdf_path' ] ) );
+        $facture = [
+            'numero'        => $numero,
+            'statut'        => 'PAYEE',
+            'date_emission' => current_time( 'Y-m-d' ),
+            'date_echeance' => $this->echeance( $config ),
+        ] + $facture;
+        $facture['id'] = $this->facture_repo->create( $facture );
+        Transaction::verifier( $facture['id'] ?: false );
+
+        $pdf_content         = $this->pdf( $facture, $sejour );
+        $facture['pdf_path'] = $this->file_service->save_pdf( $pdf_content, $numero );
+        $ecrits[]            = $facture['pdf_path'];
+        $this->facture_repo->update( (int) $facture['id'], [ 'pdf_path' => $facture['pdf_path'] ] );
+        $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
+
+        return [ $facture, $pdf_content, (string) ( $proforma['pdf_path'] ?? '' ) ];
+    }
+
+    private function encaisser_solde( int $sejour_id, float $total, string $mode, string $reference, array $photos, array &$ecrits ): void {
+        $solde = round( $total - array_sum( array_column( $this->paiement_repo->find_by_sejour( $sejour_id ), 'montant' ) ), 2 );
+        // Déjà couverte par des paiements repris d'une ancienne facture : rien à encaisser.
+        if ( $solde <= 0 ) return;
+        if ( $mode === 'CHEQUE' && ! $photos ) {
+            throw new InvalidInputException( 'La photo du chèque est obligatoire.' );
+        }
+
+        $id = $this->paiement_repo->create( [
+            'sejour_id'     => $sejour_id,
+            'montant'       => $solde,
+            'mode'          => $mode,
+            'reference'     => $reference,
+            'date_paiement' => current_time( 'Y-m-d' ),
+            'notes'         => '',
+        ] );
+        Transaction::verifier( $id ?: false );
+
+        if ( $mode !== 'CHEQUE' ) return;
+        $chemins = [];
+        foreach ( $photos as $i => $photo ) {
+            $chemins[] = $ecrits[] = $this->file_service->save_cheque( $id, $photo['content'], $photo['mime'], $i );
+        }
+        $this->paiement_repo->update( $id, [ 'photo_cheque_path' => json_encode( $chemins ) ] );
     }
 
     /**
@@ -95,18 +213,40 @@ class FactureService {
         if ( SejourService::jamais_confirme( $sejour ) ) {
             throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
         }
-        $existing = $this->facture_modifiable( $sejour_id );
-        $config   = $this->config_repo->get_all();
+        $config = $this->config_repo->get_all();
+
+        [ $resultat, $pdf_content, $pdf_proforma ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie ) {
+                return $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $ecrits );
+            }
+        );
+        if ( $pdf_proforma ) $this->file_service->supprimer( $pdf_proforma );
+
+        return $pdf_content === null ? $resultat : $this->envoyer( $resultat, $pdf_content, $envoyer_email );
+    }
+
+    /** @return array [ facture ou message, PDF à envoyer ou null, PDF de proforma à supprimer ou null ] */
+    private function etablir_annulation( array $sejour, array $config, string $facturation, bool $avec_energie, array &$ecrits ): array {
+        $sejour_id = (int) $sejour['id'];
+        $existing  = $this->facture_modifiable( $sejour_id );
 
         if ( $facturation === 'SANS_FRAIS' ) {
             // Aucune facture : un brouillon resté d'un essai précédent n'a plus lieu d'être.
             if ( $existing ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
             $this->enregistrer_lignes( $sejour_id, [] );
             $this->sejour_service->marquer_annule( $sejour_id );
-            return [ 'message' => 'Réservation annulée sans frais.' ];
+            return [ [ 'message' => 'Réservation annulée sans frais.' ], null, null ];
         }
         if ( $facturation === 'BASE' && FactureCalculService::est_a_la_journee( $sejour ) ) {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
+        }
+        // La facture d'annulation ne reprend pas le numéro d'une proforma : celle-ci est annulée.
+        $proforma = null;
+        if ( $existing && $existing['statut'] === 'PROFORMA' ) {
+            $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+            $proforma = $existing;
+            $existing = null;
         }
         $sejour['min_personnes_total'] = FactureCalculService::min_personnes( $sejour, $config );
         if ( FactureCalculService::est_a_la_journee( $sejour ) ) {
@@ -133,13 +273,16 @@ class FactureService {
         $this->enregistrer_lignes( $sejour_id, $lignes );
         $this->sejour_service->marquer_annule( $sejour_id );
 
-        return $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
+        [ $facture, $pdf_content ] = $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
             'montant_hebergement'  => $montant,
             'montant_energie'      => $energie,
             'montant_taxe'         => 0.0,
             'montant_taxe_enfants' => 0.0,
             'montant_supplements'  => 0.0,
-        ], $envoyer_email );
+        ], $ecrits );
+
+        if ( $proforma ) $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
+        return [ $facture, $pdf_content, $proforma['pdf_path'] ?? null ];
     }
 
     /**
@@ -195,7 +338,7 @@ class FactureService {
     }
 
     /** Crée la facture et son PDF, en déduisant les paiements déjà encaissés sur le séjour. */
-    private function emettre( array $sejour, array $config, ?array $existing, array $montants, bool $envoyer_email ): array {
+    private function emettre( array $sejour, array $config, ?array $existing, array $montants, array &$ecrits, bool $proforma = false ): array {
         $sejour_id     = (int) $sejour['id'];
         $montant_total = array_sum( $montants );
 
@@ -203,8 +346,7 @@ class FactureService {
         $locataire = $sejour['locataire_id'] ? $this->locataire_repo->find_by_id( (int) $sejour['locataire_id'] ) : [];
 
         $date_emission = current_time( 'Y-m-d' );
-        $delai_jours   = (int) ( $config['delai_reglement_jours'] ?? 7 );
-        $date_echeance = date( 'Y-m-d', strtotime( $date_emission . " +{$delai_jours} days" ) );
+        $date_echeance = $this->echeance( $config );
 
         $facture_data = [
             'sejour_id'                    => $sejour_id,
@@ -222,36 +364,63 @@ class FactureService {
             'date_emission'                => $date_emission,
         ] + $montants;
 
-        // Créer ou mettre à jour la facture
-        if ( $existing ) {
+        // Créer la facture, ou reprendre un brouillon de même nature (proforma ou facture)
+        $reprise = $existing && str_starts_with( (string) $existing['numero'], 'PF-' ) === $proforma;
+        $facture_data['numero'] = $reprise ? $existing['numero'] : ( $proforma
+            ? sprintf( 'PF-%d-%d-%d', (int) current_time( 'Y' ), $sejour_id, $this->facture_repo->count_by_sejour( $sejour_id ) + 1 )
+            : $this->facture_repo->next_numero_dans_transaction() );
+        // Un brouillon de l'autre nature est écarté, pas écrasé : son numéro reste tracé.
+        if ( $existing && ! $reprise ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
+        if ( $reprise ) {
             $this->facture_repo->update( (int) $existing['id'], $facture_data );
-            $facture_data['id']     = $existing['id'];
-            $facture_data['numero'] = $existing['numero'];
         } else {
-            $facture_data['numero'] = $this->facture_repo->next_numero();
-            $id = $this->facture_repo->create( $facture_data );
-            $facture_data['id'] = $id;
+            Transaction::verifier( $this->facture_repo->create( $facture_data ) ?: false );
         }
 
-        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
-        $lignes  = $this->lignes_facturees( $sejour, $sejour_id );
-
-        // Générer le PDF
-        $paiements   = $this->paiement_repo->find_by_sejour( $sejour_id );
-        $pdf_content = $this->pdf_service->generer( $facture, $sejour, $locataire ?? [], $lignes, $paiements );
+        $facture     = $this->facture_repo->find_by_sejour( $sejour_id );
+        $pdf_content = $this->pdf( [ 'statut' => $proforma ? 'PROFORMA' : 'BROUILLON' ] + $facture, $sejour );
         $pdf_path    = $this->file_service->save_pdf( $pdf_content, $facture['numero'] );
-        // PDF OK → EMISE, ou PAYEE si les paiements déjà encaissés la couvrent
-        $encaisse = array_sum( array_column( $paiements, 'montant' ) );
-        $statut   = $paiements && round( $encaisse, 2 ) >= round( $montant_total, 2 ) ? 'PAYEE' : 'EMISE';
+        // Un brouillon repris avait déjà son fichier : ne pas le supprimer en cas d'échec.
+        if ( ! $reprise ) $ecrits[] = $pdf_path;
+        // Une facture est PAYEE si les paiements déjà encaissés la couvrent ; une proforma attend son règlement.
+        $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
+        $encaisse  = array_sum( array_column( $paiements, 'montant' ) );
+        $statut    = match ( true ) {
+            $proforma => 'PROFORMA',
+            $paiements && round( $encaisse, 2 ) >= round( $montant_total, 2 ) => 'PAYEE',
+            default   => 'EMISE',
+        };
         $this->facture_repo->update( (int) $facture['id'], [ 'pdf_path' => $pdf_path, 'statut' => $statut ] );
         $facture['pdf_path'] = $pdf_path;
         $facture['statut']   = $statut;
 
-        // Envoyer par email si demandé et si email présent
-        if ( $envoyer_email && ! empty( $facture['locataire_email_snapshot'] ) ) {
-            $this->email_service->envoyer_facture( $facture, $pdf_content, $facture['numero'] );
-        }
+        return [ $facture, $pdf_content ];
+    }
 
+    private function echeance( array $config ): string {
+        $delai = (int) ( $config['delai_reglement_jours'] ?? 7 );
+        return date( 'Y-m-d', strtotime( current_time( 'Y-m-d' ) . " +{$delai} days" ) );
+    }
+
+    /** PDF d'une facture à partir du séjour, de ses lignes et des paiements encaissés. */
+    private function pdf( array $facture, array $sejour ): string {
+        $sejour_id = (int) $sejour['id'];
+        $locataire = $sejour['locataire_id'] ? $this->locataire_repo->find_by_id( (int) $sejour['locataire_id'] ) : [];
+
+        return $this->pdf_service->generer(
+            $facture,
+            $sejour,
+            $locataire ?? [],
+            $this->lignes_facturees( $sejour, $sejour_id ),
+            $this->paiement_repo->find_by_sejour( $sejour_id )
+        );
+    }
+
+    /** Envoie la facture si demandé ; `email_envoye` dit si l'envoi a abouti. */
+    private function envoyer( array $facture, string $pdf_content, bool $envoyer_email ): array {
+        $facture['email_envoye'] = $envoyer_email
+            && ! empty( $facture['locataire_email_snapshot'] )
+            && $this->email_service->envoyer_facture( $facture, $pdf_content, $facture['numero'] );
         return $facture;
     }
 
@@ -260,7 +429,7 @@ class FactureService {
      */
     public function lignes( int $sejour_id ): array {
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
-        if ( $facture && in_array( $facture['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
+        if ( $facture && StatutFacture::verrouille( $facture['statut'] ) ) {
             return $this->lignes_facturees( $this->sejour_service->get_detail( $sejour_id ), $sejour_id );
         }
         $sejour = $this->sejour_service->get_detail( $sejour_id );
@@ -381,16 +550,19 @@ class FactureService {
     }
 
     /**
-     * Invalide la facture active d'un séjour (EMISE ou PAYEE → INVALIDE).
+     * Invalide la facture active d'un séjour (PROFORMA, EMISE ou PAYEE → INVALIDE).
      * Une nouvelle facture pourra être générée ensuite avec un nouveau numéro.
      */
-    public function invalider( int $sejour_id ): array {
+    public function invalider( int $sejour_id, bool $proforma_seule = false ): array {
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
         if ( ! $facture ) {
             throw new NotFoundException( "Aucune facture active pour le séjour #$sejour_id." );
         }
         if ( $facture['statut'] === 'BROUILLON' ) {
             throw new InvalidInputException( "Impossible d'invalider un brouillon — supprimez-le ou regénérez la facture." );
+        }
+        if ( $proforma_seule && $facture['statut'] !== 'PROFORMA' ) {
+            throw new ImmuabiliteFactureException( $facture['numero'] );
         }
         $this->facture_repo->update( (int) $facture['id'], [ 'statut' => 'INVALIDE' ] );
         return [ 'message' => 'Facture invalidée.', 'ancien_numero' => $facture['numero'] ];
@@ -400,7 +572,13 @@ class FactureService {
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );
         if ( ! $facture ) throw new NotFoundException( "Aucune facture pour le séjour #$sejour_id." );
         $facture['lignes']    = $this->lignes_facturees( $this->sejour_service->get_detail( $sejour_id ), $sejour_id );
-        $facture['paiements'] = $this->paiement_repo->find_by_sejour( $sejour_id );
+        $facture['proforma_ancienne'] = $facture['statut'] === 'PROFORMA'
+            && $this->facture_repo->proforma_plus_ancienne_que( $sejour_id, 4 );
+        // Le chemin interne des photos ne sort pas de l'API.
+        $facture['paiements'] = array_map(
+            fn( $paiement ) => array_diff_key( $paiement, [ 'photo_cheque_path' => null ] ),
+            $this->paiement_repo->find_by_sejour( $sejour_id )
+        );
         if ( $facture['pdf_path'] ) {
             $facture['pdf_url'] = $this->file_service->url_temporaire( $facture['pdf_path'] );
         }

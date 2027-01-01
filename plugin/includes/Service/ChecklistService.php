@@ -6,6 +6,7 @@ namespace Locagest\Service;
 
 use Locagest\Repository\ChecklistRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 use Locagest\Utils\Ordre;
@@ -30,15 +31,19 @@ class ChecklistService {
      * Checklists d'un séjour avec les valeurs saisies. Pas de snapshot : les libellés sont
      * ceux du moment. Une liste créée après la fin du séjour ne lui est pas associée.
      */
-    public function pour_sejour( int $sejour_id ): array {
+    public function pour_sejour( int $sejour_id, bool $voit_annules = false ): array {
         $sejour  = $this->sejour_service->find_or_fail( $sejour_id );
+        // Un gardien n'a pas accès aux séjours annulés.
+        if ( ! $voit_annules && ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+            throw new ForbiddenException( 'Ce séjour est annulé.' );
+        }
         $saisies = $this->repo->find_saisies( $sejour_id );
         $items   = array_map(
             fn( $item ) => $item + [ 'valeur' => $saisies[ (int) $item['id'] ] ?? '' ],
             $this->repo->find_items()
         );
         return [
-            'modifiable' => $this->est_en_cours( $sejour ),
+            'modifiable' => $this->est_ouverte( $sejour ),
             'checklists' => $this->assembler( $this->repo->find_listes( $sejour['date_fin'] ), $items ),
         ];
     }
@@ -46,8 +51,8 @@ class ChecklistService {
     /** Enregistre la saisie d'un item ; une valeur vide efface la saisie. */
     public function saisir( int $sejour_id, int $item_id, string $valeur, int $user_id ): void {
         $sejour = $this->sejour_service->find_or_fail( $sejour_id );
-        if ( ! $this->est_en_cours( $sejour ) ) {
-            throw new ConflictException( 'La checklist ne peut être remplie que pendant le séjour.' );
+        if ( ! $this->est_ouverte( $sejour ) ) {
+            throw new ConflictException( 'Ce séjour est annulé ou non confirmé.' );
         }
         $item  = $this->find_item_or_fail( $item_id );
         $liste = $this->find_liste_or_fail( (int) $item['checklist_id'] );
@@ -144,9 +149,9 @@ class ChecklistService {
         );
     }
 
-    private function est_en_cours( array $sejour ): bool {
-        $today = current_time( 'Y-m-d' );
-        return ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ) && $sejour['date_debut'] <= $today && $sejour['date_fin'] >= $today;
+    /** Quelles que soient les dates : hors séjour, l'écran avertit mais ne bloque pas. */
+    private function est_ouverte( array $sejour ): bool {
+        return ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true );
     }
 
     private function confirmer_suppression( int $nb_saisies, bool $force ): void {

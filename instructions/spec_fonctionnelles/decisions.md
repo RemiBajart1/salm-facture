@@ -95,6 +95,22 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
 | Peut-on annuler sans frais ? | Oui ; choix par défaut si le séjour est dans plus de 2 mois. |
 
+## Consultation gardien ([vue_gardien.md](vue_gardien.md))
+
+| Question | Réponse |
+|---|---|
+| Quel statut afficher pour un séjour facturé ? | Un libellé dérivé de la facture ; le statut en base ne change pas. |
+
+## Facture proforma ([facturation.md](facturation.md#12-bis-facture-proforma))
+
+| Question | Réponse |
+|---|---|
+| Quand une proforma payée par virement devient-elle une facture ? | Quand le trésorier confirme la réception. |
+| Chèque ou espèces : que produit la transformation ? | Une facture réglée ; photo du chèque obligatoire. |
+| Que peut annuler le gardien ? | La proforma seule. |
+| Jusqu'à quand le gardien voit-il les photos de chèque ? | Jusqu'à 7 jours après le départ. |
+| Que devient la proforma une fois la facture émise ? | Elle est supprimée. |
+
 ## Sécurité (revue de décembre 2026)
 
 | Question | Réponse |
@@ -125,6 +141,14 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Quand relever la cuve ? | À l'ouverture et à la fermeture de la maison. |
 | Comment la saisir ? | Entier en litres, de 0 à 40 000 (bornes non contournables). Boutons − / + par 100 L comme simple aide à la saisie. |
+
+## Statuts du séjour et de la facture
+
+| Question | Réponse |
+|---|---|
+| Que doit-on enregistrer comme statut du séjour ? | La réservation seulement : `NON_CONFIRME`, `PLANIFIE` (confirmée), `ANNULE`. « À venir / En cours / Terminé » se calculent d'après les dates. |
+| Peut-on saisir hors des dates du séjour ? | Oui, après un avertissement « vous modifiez un séjour futur/passé » à confirmer. Pas de bouton « marquer en cours ». |
+| Jusqu'à quand le gardien peut-il annuler une proforma ? | Tant qu'elle n'est pas réglée. Passé 4 h depuis la première proforma, avertissement sans blocage. |
 
 ## Écarts connus entre code et specs
 

@@ -226,8 +226,8 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->service_avec_facture( 'PAYEE' )->update_sejour( 1, [ 'notes' => 'x' ] );
     }
 
-    public function test_un_sejour_termine_est_modifiable_apres_invalidation(): void {
-        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'TERMINE' ] );
+    public function test_un_sejour_passe_est_modifiable_apres_invalidation(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
         $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
         $this->sejour_repo->shouldReceive( 'update' )->once()->with( 1, [ 'notes' => 'corrigé' ] );
 
@@ -285,7 +285,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
 
     private function sejour_a_saisir(): void {
         $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [
-            'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2,
+            'id' => 1, 'statut' => 'PLANIFIE', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2,
         ] )->byDefault();
         $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [
             [ 'id' => 10, 'tarif_personne_id' => 1, 'nom_snapshot' => 'Extérieur' ],
@@ -351,7 +351,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
             'categories' => [ [ 'id' => 10, 'nb' => 30 ], [ 'id' => 12, 'nb' => 17 ] ],
         ] ] ] );
         $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [
-            'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03', 'nb_nuits' => 1,
+            'id' => 1, 'statut' => 'PLANIFIE', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-03', 'nb_nuits' => 1,
             'effectifs_jours' => $detail,
         ] );
         $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn(
@@ -393,7 +393,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
     /** Dates raccourcies : la nuit disparue est retirée de la saisie et des totaux. */
     public function test_changer_les_dates_retire_les_nuits_disparues(): void {
         $detail = json_encode( [ 'journees' => [], 'nuits' => [ $this->nuit( '2027-01-02', 35, 35 ), $this->nuit( '2027-01-03', 47, 47 ) ] ] );
-        $avant  = [ 'id' => 1, 'statut' => 'EN_COURS', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2 ];
+        $avant  = [ 'id' => 1, 'statut' => 'PLANIFIE', 'date_debut' => '2027-01-02', 'date_fin' => '2027-01-04', 'nb_nuits' => 2 ];
         $this->sejour_a_saisir();
         $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn(
             $avant,
@@ -410,13 +410,22 @@ class SejourServiceTest extends LocagestUnitTestCase {
     // ── update_horaires ───────────────────────────────────────────────────────────
 
     public function test_update_horaires_met_a_jour_les_champs_fournis(): void {
-        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'EN_COURS' ] );
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
         $this->sejour_repo->shouldReceive( 'update' )
-            ->withArgs( fn( $id, $d ) => $id === 1 && $d === [ 'heure_arrivee_reelle' => '16:00', 'statut' => 'EN_COURS' ] )
+            ->withArgs( fn( $id, $d ) => $id === 1 && $d === [ 'heure_arrivee_reelle' => '16:00', 'statut' => 'PLANIFIE' ] )
             ->once();
         $this->categorie_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
 
-        $this->service->update_horaires( 1, [ 'heure_arrivee_reelle' => '16:00', 'statut' => 'EN_COURS' ] );
+        $this->service->update_horaires( 1, [ 'heure_arrivee_reelle' => '16:00', 'statut' => 'PLANIFIE' ] );
+    }
+
+    /** « En cours » et « Terminé » se déduisent des dates : ils ne s'enregistrent plus. */
+    public function test_update_horaires_refuse_un_statut_calcule(): void {
+        $this->sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $this->sejour_repo->shouldNotReceive( 'update' );
+
+        $this->expectException( \Locagest\Utils\Exceptions\InvalidInputException::class );
+        $this->service->update_horaires( 1, [ 'statut' => 'EN_COURS' ] );
     }
 
     public function test_update_horaires_ne_modifie_rien_si_aucun_champ(): void {
@@ -469,7 +478,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
     public function test_enrich_list_attache_les_categories_par_sejour(): void {
         $items = [
             [ 'id' => 1, 'statut' => 'PLANIFIE' ],
-            [ 'id' => 2, 'statut' => 'EN_COURS' ],
+            [ 'id' => 2, 'statut' => 'PLANIFIE' ],
         ];
         $cats_by_sejour = [
             1 => [ [ 'id' => 10, 'nom_snapshot' => 'Extérieur' ] ],

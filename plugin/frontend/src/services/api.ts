@@ -17,6 +17,7 @@ import type {
   EffectifCategorie,
   AddSupplementRequest,
   CreatePaiementRequest,
+  ModePaiement,
   PromouvoirLigneRequest,
   Checklist,
   Reservation,
@@ -60,17 +61,24 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 }
 
 /** Envoi multipart : le navigateur fixe lui-même le Content-Type. */
+async function envoyer<T>(path: string, form: FormData): Promise<T> {
+  const token = authToken()
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status, await response.text().catch(() => response.statusText))
+  }
+  if (response.status === 204) return undefined as T
+  return response.json() as Promise<T>
+}
+
 async function envoyerPhotos(path: string, images: Blob[]): Promise<void> {
   const form = new FormData()
   images.forEach((image, i) => form.append('photo[]', image, image instanceof File ? image.name : `photo-${i + 1}.jpg`))
-  const headers: Record<string, string> = {}
-  const token = authToken()
-  if (token) headers['Authorization'] = `Bearer ${token}`
-  const response = await fetch(`${apiBase()}${path}`, { method: 'POST', headers, body: form })
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => response.statusText)
-    throw new ApiError(response.status, errorText)
-  }
+  await envoyer(path, form)
 }
 
 export class ApiError extends Error {
@@ -125,6 +133,7 @@ function mapSejour(s: any): Sejour {
     minPersonnesTotal:     Number(s.min_personnes_total ?? 40),
     factureAnnulee:        s.facture_annulee ?? null,
     factureActive:         s.facture_active ?? null,
+    factureStatut:         s.facture_statut ?? null,
     bonNumero:             s.bon_numero ?? null,
     annuleNonConfirme:     Boolean(Number(s.annule_non_confirme ?? 0)),
     tarifForfaitCategorieId: s.tarif_forfait_categorie_id != null ? String(s.tarif_forfait_categorie_id) : null,
@@ -166,6 +175,7 @@ function mapFacture(f: any): Facture {
     sejourId:            String(f.sejour_id ?? f.sejourId),
     numero:              f.numero ?? '',
     statut:              f.statut,
+    proformaAncienne:    !!f.proforma_ancienne,
     dateGeneration:      f.date_generation ?? f.dateGeneration,
     dateEcheance:        f.date_echeance ?? null,
     siretSnapshot:       f.siret_snapshot ?? null,
@@ -189,7 +199,7 @@ function mapPaiement(p: any): Paiement {
     dateEncaissement: p.date_paiement ?? p.dateEncaissement ?? '',
     numeroCheque:    p.reference ?? p.numeroCheque ?? null,
     banqueEmettrice: p.banque_emettrice ?? p.banqueEmettrice ?? null,
-    chequePhotoUrl:  p.cheque_photo_url ?? null,
+    nbPhotos:        Number(p.nb_photos ?? 0),
     enregistrePar:   p.enregistre_par ?? undefined,
     createdAt:       p.created_at,
   }
@@ -458,8 +468,18 @@ export const sejourApi = {
     return data.map(mapLigne)
   },
 
-  generateFacture: async (id: string) =>
-    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: false })),
+  /** Établit la facture proforma, envoyée ou non au locataire. */
+  generateFacture: async (id: string, envoyerEmail = false) =>
+    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail })),
+
+  /** Règle la proforma : la facture devient définitive. La photo est exigée pour un chèque. */
+  reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: Blob[] }) => {
+    const form = new FormData()
+    form.append('mode', data.mode)
+    if (data.reference) form.append('reference', data.reference)
+    data.photos?.forEach((file) => form.append('photo[]', file))
+    return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
+  },
 
   getFacture: async (id: string) =>
     mapFacture(await request<unknown>('GET', `/sejours/${id}/facture`)),
@@ -475,6 +495,10 @@ export const sejourApi = {
 
   addPaiement: async (id: string, data: CreatePaiementRequest) =>
     mapPaiement(await request<unknown>('POST', `/sejours/${id}/paiements`, toWPCreatePaiement(data))),
+
+  /** Liens temporaires vers les photos de chèque d'un paiement. */
+  getPhotosCheque: async (id: string, paiementId: string) =>
+    (await request<{ photos: string[] }>('GET', `/sejours/${id}/paiements/${paiementId}/photo`)).photos,
 
   getPaiements: async (id: string) => {
     const data = await request<unknown[]>('GET', `/sejours/${id}/paiements`)

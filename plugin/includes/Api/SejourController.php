@@ -127,6 +127,12 @@ class SejourController {
             'permission_callback' => $tresorier,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture/regler', [
+            'methods'             => 'POST',
+            'callback'            => [ $this, 'regler_facture' ],
+            'permission_callback' => $gardien_resp,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture', [
             [
                 'methods'             => 'POST',
@@ -144,7 +150,8 @@ class SejourController {
             [
                 'methods'             => 'POST',
                 'callback'            => [ $this, 'add_paiement' ],
-                'permission_callback' => $gardien_resp,
+                // Le gardien encaisse par le règlement de la proforma, qui exige la photo du chèque.
+                'permission_callback' => $resp,
             ],
             [
                 'methods'             => 'GET',
@@ -154,9 +161,16 @@ class SejourController {
         ] );
 
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/paiements/(?P<pid>\d+)/photo', [
-            'methods'             => 'POST',
-            'callback'            => [ $this, 'upload_photo_cheque' ],
-            'permission_callback' => $gardien_resp,
+            [
+                'methods'             => 'GET',
+                'callback'            => [ $this, 'get_photos_cheque' ],
+                'permission_callback' => $gardien_resp,
+            ],
+            [
+                'methods'             => 'POST',
+                'callback'            => [ $this, 'upload_photo_cheque' ],
+                'permission_callback' => $gardien_resp,
+            ],
         ] );
     }
 
@@ -165,7 +179,7 @@ class SejourController {
             $sejour = $this->sejour_repo->find_current();
             if ( ! $sejour ) {
                 // Retourner le prochain séjour planifié
-                $result = $this->sejour_repo->find_paginated( 'PLANIFIE', 0, 1 );
+                $result = $this->sejour_repo->find_paginated( 'PLANIFIE', 0, 1, false, 'ASC' );
                 $sejour = $result['items'][0] ?? null;
             }
             return $sejour ? $this->visible( $request, $this->sejour_service->get_detail( (int) $sejour['id'] ) ) : null;
@@ -187,7 +201,7 @@ class SejourController {
             $restreint  = $this->est_restreint( $request );
             $recherche  = $restreint ? null : ( trim( (string) $request->get_param( 'q' ) ) ?: null );
             $date       = $restreint ? null : ( (string) $request->get_param( 'date' ) ?: null );
-            $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order, $recherche, $date );
+            $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order, $recherche, $date, $restreint );
             $result = $this->sejour_service->enrich_list_with_categories( $result );
             $result['items'] = array_map( fn( $sejour ) => $this->visible( $request, $sejour ), $result['items'] );
             return $result;
@@ -202,6 +216,8 @@ class SejourController {
     }
 
     public function get( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_annule( $request ) ) return $refus;
+
         return ExceptionHandler::handle( fn() =>
             $this->visible( $request, $this->sejour_service->get_detail( (int) $request->get_param( 'id' ) ) )
         );
@@ -217,7 +233,7 @@ class SejourController {
     }
 
     public function patch_horaires( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $data = (array) $request->get_json_params();
@@ -228,7 +244,7 @@ class SejourController {
     }
 
     public function patch_personnes( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
             $this->sejour_service->update_personnes( (int) $request->get_param( 'id' ), (array) $request->get_json_params() )
@@ -236,7 +252,7 @@ class SejourController {
     }
 
     public function add_supplement( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $ligne = $this->supplement_service->ajouter( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
@@ -245,7 +261,7 @@ class SejourController {
     }
 
     public function delete_supplement( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $id    = (int) $request->get_param( 'id' );
@@ -272,7 +288,7 @@ class SejourController {
     }
 
     public function get_lignes( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
             $this->facture_service->lignes( (int) $request->get_param( 'id' ) )
@@ -280,7 +296,7 @@ class SejourController {
     }
 
     public function generer_facture( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $params        = (array) $request->get_json_params();
@@ -290,8 +306,28 @@ class SejourController {
         } );
     }
 
+    public function regler_facture( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        $mode = (string) $request->get_param( 'mode' );
+        if ( $mode === 'VIREMENT' && ! $this->est_tresorier( $request ) ) {
+            return $this->refus( 'Seul le trésorier confirme la réception d\'un virement.' );
+        }
+
+        return ExceptionHandler::handle( function () use ( $request, $mode ) {
+            $id      = (int) $request->get_param( 'id' );
+            $facture = $this->facture_service->regler(
+                $id,
+                [ 'mode' => $mode, 'reference' => (string) $request->get_param( 'reference' ) ],
+                $this->lire_photos( $request )
+            );
+            AuditLog::log( $request, 'facture.regler', [ 'sejour_id' => $id, 'numero' => $facture['numero'], 'mode' => $mode ] );
+            return $facture;
+        } );
+    }
+
     public function get_facture( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
             $this->facture_service->get_by_sejour( (int) $request->get_param( 'id' ) )
@@ -299,19 +335,12 @@ class SejourController {
     }
 
     public function invalider_facture( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $sejour_id  = (int) $request->get_param( 'id' );
-            // Resp. location et trésorier peuvent réouvrir n'importe quel séjour.
-            if ( $this->est_restreint( $request ) ) {
-                $sejour = $this->sejour_service->find_or_fail( $sejour_id );
-                if ( $sejour['statut'] !== 'EN_COURS' ) {
-                    throw new InvalidInputException( "Le gardien ne peut invalider une facture que sur un séjour en cours." );
-                }
-            }
-
-            $result = $this->facture_service->invalider( $sejour_id );
+            // Resp. location et trésorier réouvrent aussi une facture ; le gardien, sa seule proforma.
+            $result = $this->facture_service->invalider( $sejour_id, $this->est_restreint( $request ) );
             AuditLog::log( $request, 'facture.invalider', [ 'sejour_id' => $sejour_id, 'numero' => $result['ancien_numero'] ] );
             return $result;
         } );
@@ -332,7 +361,11 @@ class SejourController {
     }
 
     public function add_paiement( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        if ( $request->get_param( 'mode' ) === 'VIREMENT' && ! $this->est_tresorier( $request ) ) {
+            return $this->refus( 'Seul le trésorier confirme la réception d\'un virement.' );
+        }
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $paiements = $this->paiement_service->enregistrer( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
@@ -341,15 +374,23 @@ class SejourController {
     }
 
     public function get_paiements( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
-            $this->paiement_service->list_by_sejour( (int) $request->get_param( 'id' ) )
+            $this->paiement_service->list_pour_consultation( (int) $request->get_param( 'id' ), $this->est_restreint( $request ) )
         );
     }
 
+    public function get_photos_cheque( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( fn() => [ 'photos' => $this->paiement_service->urls_photos(
+            (int) $request->get_param( 'id' ), (int) $request->get_param( 'pid' ), $this->est_restreint( $request )
+        ) ] );
+    }
+
     public function upload_photo_cheque( \WP_REST_Request $request ): \WP_REST_Response {
-        if ( $refus = $this->refus_non_confirme( $request ) ) return $refus;
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $pid        = (int) $request->get_param( 'pid' );
@@ -357,29 +398,54 @@ class SejourController {
             if ( ! in_array( $pid, array_map( 'intval', array_column( $paiements, 'id' ) ), true ) ) {
                 throw new NotFoundException( "Paiement #$pid introuvable pour ce séjour." );
             }
-            $files_data = Upload::images( $request->get_file_params()['photo'] ?? null );
+            $this->paiement_service->exiger_non_reglee( (int) $request->get_param( 'id' ) );
+            $files_data = $this->lire_photos( $request );
+            if ( ! $files_data ) {
+                throw new InvalidInputException( 'Aucun fichier reçu.' );
+            }
 
             $this->paiement_service->attacher_photos( $pid, $files_data );
             return new \WP_REST_Response( [ 'message' => 'Photos enregistrées.' ], 200 );
         } );
     }
 
+    /** Photos envoyées dans le champ `photo`, contrôlées ; tableau vide s'il n'y en a pas. */
+    private function lire_photos( \WP_REST_Request $request ): array {
+        $raw = $request->get_file_params()['photo'] ?? null;
+        return $raw ? Upload::images( $raw ) : [];
+    }
+
+    private function est_tresorier( \WP_REST_Request $request ): bool {
+        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
+    }
+
     /** Ni resp. location ni trésorier : accès limité tant que la réservation n'est pas confirmée. */
     private function est_restreint( \WP_REST_Request $request ): bool {
-        $roles = (array) $request->get_param( '_jwt_user_roles' );
-        return ! array_intersect( $roles, [ 'locagest_resp_location', 'locagest_tresorier' ] );
+        return ! Auth::est_gestionnaire( $request );
     }
 
     private function visible( \WP_REST_Request $request, array $sejour ): array {
         return $this->est_restreint( $request ) ? $this->sejour_service->masquer_non_confirme( $sejour ) : $sejour;
     }
 
-    private function refus_non_confirme( \WP_REST_Request $request ): ?\WP_REST_Response {
+    /** Un gardien n'a accès ni aux séjours annulés ni au détail d'une réservation non confirmée. */
+    private function refus_masque( \WP_REST_Request $request ): ?\WP_REST_Response {
         if ( ! $this->est_restreint( $request ) ) return null;
 
-        $sejour = $this->sejour_repo->find_by_id( (int) $request->get_param( 'id' ) );
-        if ( ! SejourService::jamais_confirme( $sejour ?? [] ) ) return null;
+        $sejour = $this->sejour_repo->find_by_id( (int) $request->get_param( 'id' ) ) ?? [];
+        if ( SejourService::jamais_confirme( $sejour ) ) return $this->refus( "La réservation n'est pas encore confirmée." );
 
-        return new \WP_REST_Response( [ 'code' => 'locagest_error', 'message' => "La réservation n'est pas encore confirmée." ], 403 );
+        return $this->refus_annule( $request, $sejour );
+    }
+
+    private function refus_annule( \WP_REST_Request $request, ?array $sejour = null ): ?\WP_REST_Response {
+        if ( ! $this->est_restreint( $request ) ) return null;
+
+        $sejour ??= $this->sejour_repo->find_by_id( (int) $request->get_param( 'id' ) ) ?? [];
+        return ( $sejour['statut'] ?? '' ) === 'ANNULE' ? $this->refus( 'Ce séjour est annulé.' ) : null;
+    }
+
+    private function refus( string $message ): \WP_REST_Response {
+        return new \WP_REST_Response( [ 'code' => 'locagest_error', 'message' => $message ], 403 );
     }
 }

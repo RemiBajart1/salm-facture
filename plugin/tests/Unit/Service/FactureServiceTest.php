@@ -47,6 +47,10 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->email_service  = Mockery::mock( EmailService::class );
         $this->sejour_service = Mockery::mock( SejourService::class );
 
+        $transaction = Mockery::mock( \Locagest\Utils\Transaction::class );
+        $transaction->shouldReceive( 'executer' )->andReturnUsing( fn( $ecritures ) => $ecritures() );
+        $this->facture_repo->shouldReceive( 'verrouiller_sejour' );
+
         $this->service = new FactureService(
             $this->facture_repo,
             $this->ligne_repo,
@@ -57,7 +61,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
             $this->pdf_service,
             $this->file_service,
             $this->email_service,
-            $this->sejour_service,
+            $this->sejour_service, $transaction,
         );
     }
 
@@ -124,7 +128,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
 
-        $brouillon = [ 'id' => 10, 'numero' => 'FAC-2025-003', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => '' ];
+        $brouillon = [ 'id' => 10, 'numero' => 'PF-2025-1-1', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => '' ];
         $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( $brouillon );
 
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => '', 'adresse' => '' ] );
@@ -139,6 +143,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->ligne_repo->shouldReceive( 'create' )->times( 3 )->andReturn( 1 );
         $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
 
+        $this->facture_repo->shouldReceive( 'count_by_sejour' )->andReturn( 0 );
         $this->facture_repo->shouldReceive( 'update' )->twice();
 
         $emise = array_merge( $brouillon, [ 'statut' => 'EMISE', 'pdf_path' => 'locagest/factures/FAC-2025-003.pdf' ] );
@@ -148,7 +153,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/FAC-2025-003.pdf' );
 
         $result = $this->service->generer( 1, envoyer_email: false );
-        $this->assertSame( 'EMISE', $result['statut'] );
+        $this->assertSame( 'PROFORMA', $result['statut'] );
     }
 
     public function test_generer_remplace_une_categorie_forfait_orpheline(): void {
@@ -202,7 +207,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->service->annuler( 1, 'BASE', false, false );
     }
 
-    // ── Statut BROUILLON avant PDF, EMISE après ───────────────────────────────────
+    // ── Statut BROUILLON avant PDF, PROFORMA après ───────────────────────────────────
 
     public function test_generer_sauvegarde_brouillon_avant_pdf(): void {
         $this->stub_wp_functions();
@@ -226,23 +231,25 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->ligne_repo->shouldReceive( 'create' )->andReturn( 1 );
         $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
 
-        $this->facture_repo->shouldReceive( 'next_numero' )->andReturn( 'FAC-2025-004' );
+        // Une proforma ne consomme aucun numéro de facture.
+        $this->facture_repo->shouldNotReceive( 'next_numero_dans_transaction' );
+        $this->facture_repo->shouldReceive( 'count_by_sejour' )->andReturn( 1 );
 
         // La création doit sauvegarder le statut BROUILLON
         $this->facture_repo->shouldReceive( 'create' )
-            ->withArgs( fn( $d ) => $d['statut'] === 'BROUILLON' )
+            ->withArgs( fn( $d ) => $d['statut'] === 'BROUILLON' && $d['numero'] === 'PF-2025-1-2' )
             ->once()
             ->andReturn( 11 );
 
         $this->pdf_service->shouldReceive( 'generer' )->andReturn( '%PDF-test' );
         $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/FAC-2025-004.pdf' );
 
-        // La mise à jour finale doit passer à EMISE
+        // La mise à jour finale doit passer à PROFORMA
         $this->facture_repo->shouldReceive( 'update' )
-            ->withArgs( fn( $id, $d ) => isset( $d['statut'] ) && $d['statut'] === 'EMISE' )
+            ->withArgs( fn( $id, $d ) => isset( $d['statut'] ) && $d['statut'] === 'PROFORMA' )
             ->once();
 
-        $this->email_service->shouldReceive( 'envoyer_facture' )->once();
+        $this->email_service->shouldReceive( 'envoyer_facture' )->once()->andReturn( true );
 
         $this->service->generer( 1, envoyer_email: true );
     }

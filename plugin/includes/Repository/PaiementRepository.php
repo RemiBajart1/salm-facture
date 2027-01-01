@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class PaiementRepository {
 
     private string $table;
@@ -29,7 +31,7 @@ class PaiementRepository {
 
     public function update( int $id, array $data ): void {
         global $wpdb;
-        $wpdb->update( $this->table, $data, [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
     /** Total encaissé pour un séjour. */

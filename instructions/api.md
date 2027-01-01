@@ -6,10 +6,10 @@
 
 | Méthode | Route | Rôles | Description |
 |---|---|---|---|
-| `GET` | `/api/v1/sejours/current` | tous | Séjour EN_COURS — accueil gardien |
+| `GET` | `/api/v1/sejours/current` | tous | Séjour dont les dates incluent le jour, sinon le prochain — accueil gardien |
 | `GET` | `/api/v1/sejours/statistiques` | resp, trésorier | Totaux annuels (nombre de séjours, planifiés, CA facturé et prévisionnel) |
 | `GET` | `/api/v1/sejours/chevauchements?date_debut&date_fin&exclure` | resp, trésorier | Séjours non annulés occupant ces dates (rotation le même jour tolérée) |
-| `GET` | `/api/v1/sejours?statut=PLANIFIE&page=0&size=20` | resp, trésorier | Liste paginée par statut → `PagedResponse<SejourResponse>`. `q` (n° de bon ou de facture, nom, email, objet) et `date` (`YYYY-MM-DD`) filtrent, resp et trésorier seulement |
+| `GET` | `/api/v1/sejours?statut=PLANIFIE&page=0&size=20` | resp, trésorier | Liste paginée par statut → `PagedResponse<SejourResponse>`. `PLANIFIE` (à venir), `EN_COURS` et `TERMINE` filtrent les séjours confirmés par leurs dates. `q` (n° de bon ou de facture, nom, email, objet) et `date` (`YYYY-MM-DD`) filtrent, resp et trésorier seulement |
 | `POST` | `/api/v1/sejours` | resp, trésorier | Créer un séjour avec catégories |
 | `GET` | `/api/v1/sejours/{id}` | tous | Détail complet + catégories |
 | `PUT` | `/api/v1/sejours/{id}` | resp, trésorier | Modifier un séjour. `supplements` (`[{config_item_id, quantite}]`) et `deja_membre_item_ids` remplacent ceux saisis à la réservation : `NON_CONFIRME` uniquement (`409` sinon). `POST` accepte les mêmes champs |
@@ -17,11 +17,13 @@
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
 | `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou saisie libre |
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
-| `POST` | `/api/v1/sejours/{id}/facture` | tous | Générer (+ envoyer) la facture |
+| `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture proforma. `{envoyer_email}` |
+| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Transforme la proforma en facture `PAYEE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Lire la facture |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer la facture par email (réutilise le PDF S3 si disponible) |
-| `POST` | `/api/v1/sejours/{id}/paiements` | gardien, resp | Enregistrer un paiement |
-| `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements |
+| `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
+| `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
+| `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
 
 ### Locataires (`/api/v1/locataires`)
 
@@ -66,14 +68,14 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Code | Situation |
 |---|---|
-| `409 CONFLICT` | Tentative de recalcul d'une facture `EMISE` ou `PAYEE` |
+| `409 CONFLICT` | Modification d'un séjour avec proforma, facture `EMISE` ou `PAYEE` ; règlement sans proforma ; paiement saisi pendant une proforma |
 
 ## Checklists
 
 | Méthode | Route | Rôle | Description |
 |---|---|---|---|
 | GET | `/sejours/{id}/checklists` | gardien | Listes du séjour avec valeurs saisies ; `modifiable` indique si le séjour est en cours |
-| PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` hors séjour en cours |
+| PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` si le séjour est annulé ou non confirmé ; les dates ne bloquent pas |
 | GET / POST | `/admin/checklists` | administrateur | Lister / créer une liste `{nom}` |
 | PUT / DELETE | `/admin/checklists/{id}` | administrateur | Renommer / supprimer (`409` si saisies, sauf `?force=1`) |
 | POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE`, `TEXTE` ou `LITRES` (saisie : entier de 0 à 40 000) |
@@ -126,8 +128,8 @@ Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les 
 
 ## Réouverture d'un séjour
 
-`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.
-La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : tout séjour ; gardien : séjour en cours).
+`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `PROFORMA`, `EMISE` ou `PAYEE`.
+La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : toute facture ; gardien : proforma seulement). `GET .../facture` renvoie `proforma_ancienne` (première proforma de plus de 4 h).
 `DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
 `GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
 `POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier) annule une réservation confirmée et établit sa facture (aucune si `SANS_FRAIS`).

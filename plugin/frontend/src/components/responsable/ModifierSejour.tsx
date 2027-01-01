@@ -1,7 +1,9 @@
+import { phaseSejour } from '../../utils/dates'
 import { useState } from 'react'
 import styles from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { sejourApi } from '../../services/api'
+import { factureVerrouille } from '../../utils/facture'
 import type { Facture, Sejour } from '../../types'
 
 interface Props {
@@ -14,15 +16,15 @@ interface Props {
 /** Un séjour passé ou facturé se modifie par une réouverture explicite. */
 export function ModifierSejour({ sejour, facture, onModifier }: Props) {
   const [error, setError] = useState<string | null>(null)
-  const figee = facture?.statut === 'EMISE' || facture?.statut === 'PAYEE'
-  const reouverture = figee || sejour.statut === 'TERMINE' || sejour.dateDepart < new Date().toISOString().slice(0, 10)
+  const figee = factureVerrouille(facture?.statut)
+  const reouverture = figee || phaseSejour(sejour) === 'PASSE'
 
   const modifier = async () => {
     setError(null)
     if (!reouverture) return onModifier(false)
 
     const message = figee
-      ? `Réouvrir ce séjour ? La facture ${facture.numero} sera annulée : une nouvelle facture, avec un nouveau numéro, devra être générée.`
+      ? `Réouvrir ce séjour ? La facture ${facture!.numero} sera annulée : une nouvelle facture, avec un nouveau numéro, devra être générée.`
       : 'Réouvrir ce séjour passé pour le modifier ?'
     if (!window.confirm(message)) return
 

@@ -5,8 +5,6 @@
 export type StatutSejour =
   | 'NON_CONFIRME'
   | 'PLANIFIE'
-  | 'EN_COURS'
-  | 'TERMINE'
   | 'ANNULE'
 
 export type TypeLigne =
@@ -25,10 +23,12 @@ export type StatutFacture =
   | 'EMISE'
   | 'PAYEE'
   | 'INVALIDE'
+  | 'PROFORMA'
 
 export type ModePaiement =
   | 'CHEQUE'
   | 'VIREMENT'
+  | 'ESPECES'
 
 /* ── Entités ── */
 
@@ -72,6 +72,8 @@ export interface Sejour {
   /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
   factureAnnulee?: string | null
   factureActive?: string | null
+  /** Statut de la facture en cours, absent tant qu'aucune n'est établie */
+  factureStatut?: StatutFacture | null
   /** Numéro du dernier bon de réservation, seul valide */
   bonNumero?: string | null
   annuleNonConfirme?: boolean
@@ -114,6 +116,8 @@ export interface Facture {
   montantTotal: number
   emailEnvoye: boolean
   pdfUrl?: string | null
+  /** Proforma établie depuis plus de 4 h : prévenir avant de l'annuler. */
+  proformaAncienne?: boolean
 }
 
 export interface Paiement {
@@ -123,7 +127,8 @@ export interface Paiement {
   dateEncaissement: string
   numeroCheque?: string | null
   banqueEmettrice?: string | null
-  chequePhotoUrl?: string | null
+  /** Nombre de photos de chèque consultables par l'utilisateur */
+  nbPhotos?: number
   enregistrePar?: string
   createdAt?: string
 }

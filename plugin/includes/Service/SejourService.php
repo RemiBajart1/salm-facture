@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Domain\Enums\StatutFacture;
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\FactureRepository;
 use Locagest\Repository\LocataireRepository;
@@ -356,7 +357,7 @@ class SejourService {
         if ( isset( $data['heure_arrivee_reelle'] ) ) $update['heure_arrivee_reelle'] = $data['heure_arrivee_reelle'] ?: null;
         if ( isset( $data['heure_depart_reel'] ) )    $update['heure_depart_reel']    = $data['heure_depart_reel'] ?: null;
         if ( isset( $data['statut'] ) ) {
-            if ( ! in_array( $data['statut'], [ 'NON_CONFIRME', 'PLANIFIE', 'EN_COURS', 'TERMINE', 'ANNULE' ], true ) ) {
+            if ( ! in_array( $data['statut'], [ 'NON_CONFIRME', 'PLANIFIE', 'ANNULE' ], true ) ) {
                 throw new InvalidInputException( 'Statut invalide.' );
             }
             // Annulée sans avoir été confirmée : elle ne revient pas par un changement de statut.
@@ -554,7 +555,7 @@ class SejourService {
     public function check_facture_not_locked( int $sejour_id ): void {
         if ( ! $this->facture_repo ) return;
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
-        if ( $facture && in_array( $facture['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
+        if ( $facture && StatutFacture::verrouille( $facture['statut'] ) ) {
             throw new ImmuabiliteFactureException( $facture['numero'] );
         }
     }

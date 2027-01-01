@@ -28,6 +28,7 @@ class PdfService {
         $siret      = esc( $facture['siret_snapshot'] ?? '' );
         $telephone  = esc( $facture['telephone_snapshot'] ?? '' );
         $numero     = esc( $facture['numero'] );
+        $titre      = ( $facture['statut'] ?? '' ) === 'PROFORMA' ? 'Facture proforma' : 'Facture';
         $date_em    = $facture['date_emission'] ? date( 'd/m/Y', strtotime( $facture['date_emission'] ) ) : date( 'd/m/Y' );
         $date_ech   = ! empty( $facture['date_echeance'] ) ? date( 'd/m/Y', strtotime( $facture['date_echeance'] ) ) : '';
 
@@ -114,7 +115,7 @@ class PdfService {
     </div>
     <div class="header-right">
       <div class="facture-meta">
-        <div class="numero">Facture $numero</div>
+        <div class="numero">$titre $numero</div>
         <div style="font-size:9pt;">Émise le $date_em</div>
         {$this->render_echeance_line( $date_ech )}
       </div>

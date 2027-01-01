@@ -71,10 +71,10 @@ class LigneSejourRepository {
     /** Supprime toutes les lignes calculées d'un séjour (HEBERGEMENT, ENERGIE, TAXE). */
     public function delete_calculated_lines( int $sejour_id ): void {
         global $wpdb;
-        $wpdb->query( $wpdb->prepare(
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
             "DELETE FROM {$this->table} WHERE sejour_id = %d AND type_ligne IN ('HEBERGEMENT','ENERGIE','TAXE')",
             $sejour_id
-        ) );
+        ) ) );
     }
 
     /** Retourne la première ligne d'un séjour correspondant à un config_item donné. */

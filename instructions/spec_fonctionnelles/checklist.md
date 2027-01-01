@@ -23,7 +23,7 @@ L'administrateur peut :
 
 ## Saisie par le gardien
 
-Le gardien coche/remplit les items pour le séjour en cours.
+Le gardien coche/remplit les items de tout séjour confirmé et non annulé. Hors des dates du séjour, une confirmation lui est demandée ([sejours.md](sejours.md#saisie-hors-des-dates)).
 
 ## Données par défaut
 Ces items sont à préconfigurer lors de la création de la feature (mock + db initiale) :

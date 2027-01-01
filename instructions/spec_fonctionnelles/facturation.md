@@ -24,6 +24,64 @@ Elle peut éventuellement être regénérée : dans ce cas son contenu doit êtr
 Une facture `EMISE` ou `PAYEE` ne peut pas être recalculée → `409 CONFLICT`.
 Seule une facture `BROUILLON` peut être regénérée.
 
+### 1.2 bis Facture proforma
+
+| Étape | Qui | Effet |
+|---|---|---|
+| Établir la proforma | gardien, resp. location, trésorier | statut `PROFORMA`, numéro `PF-AAAA-<séjour>-<n>`, envoyée au locataire (ou établie sans envoi) ; la saisie est verrouillée |
+| Annuler la proforma | idem, à tout moment avant le règlement | elle passe `INVALIDE`, la saisie est débloquée ; le séjour n'est pas « En correction ». Passé 4 h depuis la première proforma, le gardien est averti mais pas bloqué |
+| Régler en chèque ou espèces | gardien, resp. location, trésorier | facture définitive `FAC-AAAA-NNN`, `PAYEE`, envoyée au locataire ; photo obligatoire pour un chèque |
+| Régler par virement | **trésorier seul** | idem, à la réception du virement |
+
+- La facture définitive reprend les montants et les snapshots de la proforma ; seuls changent le numéro, la date d'émission, l'échéance et les paiements.
+- Le solde (total moins paiements déjà encaissés) est enregistré au règlement ; aucun paiement ne se saisit à part tant qu'une proforma est en cours.
+- Une proforma ne consomme aucun numéro de facture.
+- Génération, règlement et annulation de réservation sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
+- Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ (`403` ensuite).
+- Une fois la facture émise, la proforma dont elle est issue est **supprimée** (ligne et PDF). Les proformas annulées auparavant restent en `INVALIDE`.
+- Les factures d'annulation restent établies directement (`EMISE`), sans proforma ; le trésorier les marque réglées à réception du virement.
+
+### 1.2 ter Statuts et actions
+
+**Séjour** : seul le statut de la réservation est enregistré. « À venir », « En cours » et « Terminé » se déduisent des dates.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NON_CONFIRME : création (resp. location)
+    NON_CONFIRME --> PLANIFIE : confirmer
+    NON_CONFIRME --> ANNULE : annuler la demande
+    PLANIFIE --> ANNULE : annuler avec facturation
+```
+
+**Facture** (une seule active par séjour) :
+
+```mermaid
+stateDiagram-v2
+    state "aucune facture" as AUCUNE
+    [*] --> AUCUNE
+    AUCUNE --> PROFORMA : établir (saisie complète)
+    PROFORMA --> INVALIDE : annuler la proforma
+    PROFORMA --> PAYEE : régler (chèque, espèces ; virement par le trésorier)
+    AUCUNE --> EMISE : annulation de réservation (acompte ou forfait)
+    EMISE --> PAYEE : paiements couvrant le total
+    EMISE --> INVALIDE : réouvrir (resp. location, trésorier)
+    PAYEE --> INVALIDE : réouvrir (resp. location, trésorier)
+    INVALIDE --> AUCUNE : la saisie est de nouveau possible
+```
+
+| Action | Facture concernée | Qui | Saisie du séjour |
+|---|---|---|---|
+| Établir la proforma | aucune | gardien, resp. location, trésorier | se verrouille |
+| Annuler la proforma | `PROFORMA` | gardien, resp. location, trésorier | se déverrouille |
+| Régler (chèque, espèces) | `PROFORMA` | gardien, resp. location, trésorier | reste verrouillée |
+| Régler par virement | `PROFORMA` | trésorier | reste verrouillée |
+| Enregistrer un paiement | `EMISE` | resp. location, trésorier | reste verrouillée |
+| Réouvrir | `EMISE`, `PAYEE` | resp. location, trésorier | se déverrouille |
+| Renvoyer par e-mail | active | resp. location, trésorier | — |
+| Regénérer le PDF | active | trésorier | — |
+
+Une facture d'annulation entièrement couverte par les paiements déjà encaissés naît `PAYEE`. `BROUILLON` n'est qu'un état technique, pendant l'écriture du PDF.
+
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
 HEBERGEMENT`. Les catégories de tarifs s'appliquent normalement ; le forfait est un **plancher par nuit**.
 - Le `min_personnes_total` est configurable par séjour (défaut : 40). Ex : 30 pour un groupe membres.

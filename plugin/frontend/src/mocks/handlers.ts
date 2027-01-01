@@ -481,7 +481,16 @@ export const handlers = [
   }),
 
   /* Générer facture */
-  http.post(`${BASE}/sejours/:id/facture`, () => HttpResponse.json(mockFacture, { status: 202 })),
+  http.post(`${BASE}/sejours/:id/facture`, () => {
+    mockFacture.statut = 'PROFORMA'
+    return HttpResponse.json(mockFacture, { status: 201 })
+  }),
+
+  /* Régler la proforma */
+  http.post(`${BASE}/sejours/:id/facture/regler`, () => {
+    mockFacture.statut = 'PAYEE'
+    return HttpResponse.json(mockFacture)
+  }),
 
   /* Lire facture */
   http.get(`${BASE}/sejours/:id/facture`, () => HttpResponse.json(mockFacture)),

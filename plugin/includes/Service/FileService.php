@@ -69,13 +69,6 @@ class FileService {
         return 'locagest/photos/' . $filename;
     }
 
-    public function supprimer( string $relative_path ): void {
-        $chemin = $this->get_upload_base() . $relative_path;
-        if ( is_file( $chemin ) ) {
-            unlink( $chemin );
-        }
-    }
-
     /** Vérifie le token d'un téléchargement temporaire. */
     public function verify_download_token( string $relative_path, string $token, int $expires ): bool {
         if ( time() > $expires ) return false;
@@ -87,6 +80,13 @@ class FileService {
     public function lire( string $relative_path ): string {
         $chemin = $this->get_upload_base() . $relative_path;
         return is_file( $chemin ) ? Crypto::dechiffrer( (string) file_get_contents( $chemin ) ) : '';
+    }
+
+    public function supprimer( string $relative_path ): void {
+        $chemin = $this->get_upload_base() . $relative_path;
+        if ( is_file( $chemin ) && ! unlink( $chemin ) ) {
+            error_log( '[LocaGest][WARN] Fichier non supprimé : ' . basename( $chemin ) );
+        }
     }
 
     public function get_upload_base(): string {
