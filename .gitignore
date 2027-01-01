@@ -46,3 +46,7 @@ plugin/frontend/build/
 *.iml
 /.mcp.json
 /.playwright-mcp/
+
+# Python (scripts du pipeline)
+__pycache__/
+*.pyc

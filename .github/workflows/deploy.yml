@@ -8,6 +8,26 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Version et release notes
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.calcul.outputs.version }}
+      version_test: ${{ steps.calcul.outputs.version_test }}
+      notes: ${{ steps.calcul.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: calcul
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/version.py
+
   ci:
     name: CI
     if: github.ref == 'refs/heads/main'
@@ -59,7 +79,9 @@ jobs:
 
   deploy-test:
     name: Déploiement en test
-    needs: build
+    needs: [version, build]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: staging
@@ -70,6 +92,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/deploy-sftp
         with:
+          version: ${{ needs.version.outputs.version_test }}
           host: ${{ vars.SFTP_HOST }}
           port: ${{ vars.SFTP_PORT }}
           user: ${{ vars.SFTP_USER }}
@@ -77,10 +100,19 @@ jobs:
           known-hosts: ${{ vars.SFTP_KNOWN_HOSTS }}
           password: ${{ secrets.SFTP_PASSWORD }}
           private-key: ${{ secrets.SFTP_PRIVATE_KEY }}
+      - name: Publier la pré-version
+        if: needs.version.outputs.version_test != needs.version.outputs.version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ needs.version.outputs.notes }}
+          VERSION: ${{ needs.version.outputs.version_test }}
+        run: bash .github/scripts/publier.sh "v$VERSION" --prerelease
 
   deploy-prod:
     name: Déploiement en production
-    needs: deploy-test
+    needs: [version, deploy-test]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: prod
@@ -89,8 +121,15 @@ jobs:
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Vérifier que ce déploiement n'est pas dépassé
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash .github/scripts/verifier-production.sh "$VERSION"
       - uses: ./.github/actions/deploy-sftp
         with:
+          version: ${{ needs.version.outputs.version }}
           host: ${{ vars.SFTP_HOST }}
           port: ${{ vars.SFTP_PORT }}
           user: ${{ vars.SFTP_USER }}
@@ -98,3 +137,9 @@ jobs:
           known-hosts: ${{ vars.SFTP_KNOWN_HOSTS }}
           password: ${{ secrets.SFTP_PASSWORD }}
           private-key: ${{ secrets.SFTP_PRIVATE_KEY }}
+      - name: Publier la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ needs.version.outputs.notes }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: bash .github/scripts/publier.sh "v$VERSION"

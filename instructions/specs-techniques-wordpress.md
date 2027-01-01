@@ -314,6 +314,22 @@ Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y 
 
 Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer des erreurs. Déployer en production en dehors des séjours (en semaine).
 
+### Version et release notes
+
+Calculées au démarrage de chaque déploiement à partir des PR fusionnées dans `main` depuis la dernière mise en production ; affichées dans le résumé du lancement, avant la validation de la production.
+
+| Contenu depuis la dernière production | Version suivante |
+|---|---|
+| Aucune version en production | `1.0.0` |
+| Titre avec `!` (`feat(api)!: …`) ou `BREAKING CHANGE:` dans la description | majeure |
+| Au moins une PR `feat` | mineure |
+| Autres changements | correctif |
+| Aucun commit | inchangée |
+
+Après le test : pré-version GitHub `vX.Y.Z-rc.N`. Après la production : release `vX.Y.Z`. La version est inscrite dans `locagest.php` du paquet déployé (visible dans les extensions WordPress) ; la valeur présente dans le dépôt n'est pas modifiée, le pipeline ne committe rien.
+
+La production refuse un déploiement dépassé (une version plus récente est déjà en production). Les titres de PR doivent donc suivre `type(scope): description`.
+
 ### Réglages GitHub (par environnement)
 
 | Nom | Type | Contenu |
