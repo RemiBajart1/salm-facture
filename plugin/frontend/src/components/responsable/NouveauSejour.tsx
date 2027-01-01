@@ -205,11 +205,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
     })
   }
 
-  const handleEffectifChange = (idx: number, value: string) => {
-    const n = parseInt(value, 10)
-    setCategories((prev) =>
-      prev.map((c, i) => (i === idx ? { ...c, nbPrevues: isNaN(n) ? 0 : n } : c)),
-    )
+  const handleEffectifChange = (idx: number, nbPrevues: number) => {
+    setCategories((prev) => prev.map((c, i) => (i === idx ? { ...c, nbPrevues } : c)))
   }
 
   const toggleDejaM = (itemId: string) => {
@@ -508,15 +505,12 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                     </td>
                     <td><span className={styles.priceCell}>{formatEuros(prix)}</span></td>
                     <td>
-                      <input
-                        className={styles.dformInput}
-                        type="number"
-                        min={0}
+                      <NumberInput
                         value={cat.nbPrevues}
-                        onChange={(e) => handleEffectifChange(idx, e.target.value)}
+                        onChange={(n) => handleEffectifChange(idx, n)}
                         disabled={!cat.active}
-                        style={{ width: 100, padding: '7px 10px' }}
-                        aria-label={`Effectif ${tarif.nom}`}
+                        inputLabel={`Effectif ${tarif.nom}`}
+                        suffixeBoutons={`effectif ${tarif.nom}`}
                       />
                     </td>
                     <td style={{ fontWeight: 600, color: 'var(--forest)' }}>
@@ -546,14 +540,14 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
 
         <div className={styles.summaryRow}>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="min-personnes">Minimum total facturé</label>
-            <input
-              id="min-personnes"
-              className={styles.dformInput}
-              type="number"
+            <div className={styles.dformLabel}>Minimum total facturé</div>
+            <NumberInput
+              value={minCorrige ?? minPersonnes}
               min={1}
-              value={(minCorrige ?? minPersonnes) || ''}
-              onChange={(e) => setMinSaisi({ valeur: parseInt(e.target.value, 10) || 0, journee: aLaJournee })}
+              onChange={(n) => setMinSaisi({ valeur: n, journee: aLaJournee })}
+              onVide={() => setMinSaisi(null)}
+              inputLabel="Minimum total facturé"
+              suffixeBoutons="le minimum facturé"
             />
           </div>
           <div className={styles.summaryChip}>
@@ -645,9 +639,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                       </>
                     ) : (
                       <>
-                        <div style={{ width: 190, flexShrink: 0 }}>
-                          <NumberInput value={quantite} onChange={(n) => definirQuantite(item.id, n)} aria-label={item.designation} />
-                        </div>
+                        <NumberInput value={quantite} onChange={(n) => definirQuantite(item.id, n)} aria-label={item.designation} />
                         <span style={{ fontSize: 13 }}>{detail}</span>
                       </>
                     )}

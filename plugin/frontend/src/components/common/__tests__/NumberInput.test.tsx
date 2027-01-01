@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { NumberInput } from '../NumberInput'
 
@@ -65,5 +65,17 @@ describe('NumberInput', () => {
   it('affiche aria-label sur le groupe', () => {
     render(<NumberInput value={5} onChange={() => {}} aria-label="Nombre d'adultes" />)
     expect(screen.getByRole('group', { name: "Nombre d'adultes" })).toBeInTheDocument()
+  })
+
+  it('signale un champ quitté vide au lieu de revenir au minimum', () => {
+    const onChange = vi.fn()
+    const onVide = vi.fn()
+    render(<NumberInput value={30} min={1} onChange={onChange} onVide={onVide} />)
+    const champ = screen.getByRole('spinbutton')
+    fireEvent.change(champ, { target: { value: '' } })
+    fireEvent.blur(champ)
+    expect(onVide).toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(champ).toHaveValue(30)
   })
 })

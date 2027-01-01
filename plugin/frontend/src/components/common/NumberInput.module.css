@@ -1,6 +1,8 @@
 .container {
   display: flex;
   align-items: center;
+  width: 168px;
+  flex-shrink: 0;
   background: var(--cream);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
@@ -8,8 +10,9 @@
 }
 
 .btn {
-  width: 54px;
-  height: 54px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
   background: none;
   border: none;
   color: var(--forest);
@@ -33,18 +36,29 @@
   opacity: 0.5;
 }
 
-.input {
+/* Double classe : le thème WordPress stylise input[type=number] et encadrait le chiffre */
+.container .input {
   flex: 1;
+  outline: none;
+  width: 100%;
   min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin: 0;
   text-align: center;
   font-family: 'Playfair Display', serif;
-  font-size: 26px;
+  font-size: 24px;
   font-weight: 700;
   color: var(--text);
   background: transparent;
   border: none;
-  outline: none;
+  border-radius: 0;
+  box-shadow: none;
   padding: 0;
+}
+
+.container .input:disabled {
+  color: var(--text-muted);
 }
 
 .input::-webkit-outer-spin-button,
@@ -53,6 +67,12 @@
   margin: 0;
 }
 
-.input[type=number] {
+.container .input[type=number] {
   -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Repère clavier, le champ n'ayant pas de cadre propre */
+.container:focus-within {
+  border-color: var(--forest);
 }

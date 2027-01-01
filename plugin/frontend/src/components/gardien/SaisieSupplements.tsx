@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { NumberInput } from '../common/NumberInput'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -101,13 +102,6 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
 
   // Lignes sans bouton de quantité : saisies libres et articles désactivés depuis
   const horsCatalogue = saisies.filter((l) => l.typeLigne === 'LIBRE' || !items.some((i) => i.id === l.configItemId))
-
-  const handleQuantite = (itemId: string, delta: number) => {
-    setQuantites((prev) => ({
-      ...prev,
-      [itemId]: Math.max(0, (prev[itemId] ?? 0) + delta),
-    }))
-  }
 
   const toggleDejaM = (itemId: string) => {
     setDejaMembreIds((prev) => {
@@ -305,28 +299,12 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
                       {checked ? '✓ Inclus' : 'Ajouter'}
                     </button>
                   ) : (
-                    <div className={styles.supplControls}>
-                      <button
-                        type="button"
-                        className={styles.supplBtn}
-                        onClick={() => handleQuantite(item.id, -1)}
-                        disabled={qty === 0}
-                        aria-label={`Diminuer ${item.designation}`}
-                      >
-                        −
-                      </button>
-                      <div className={`${styles.supplCount} ${qty === 0 ? styles.supplCountZero : ''}`}>
-                        {qty}
-                      </div>
-                      <button
-                        type="button"
-                        className={styles.supplBtn}
-                        onClick={() => handleQuantite(item.id, 1)}
-                        aria-label={`Augmenter ${item.designation}`}
-                      >
-                        +
-                      </button>
-                    </div>
+                    <NumberInput
+                      value={qty}
+                      onChange={(n) => setQuantites((prev) => ({ ...prev, [item.id]: n }))}
+                      aria-label={item.designation}
+                      suffixeBoutons={item.designation}
+                    />
                   )}
                 </div>
               )
