@@ -13,6 +13,7 @@ import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
+import { NouveauSejour } from './NouveauSejour'
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -98,6 +99,7 @@ export function SejoursFactures() {
     setEditMinPersonnes(detail.minPersonnesTotal ?? 40)
     setEditModePaiement(detail.modePaiement ?? 'CHEQUE')
     setEditOptions(detail.optionsPresaisies ?? '')
+    setCorrection(false)
     setEditing(true)
   }
 
@@ -118,16 +120,20 @@ export function SejoursFactures() {
         modePaiement: (editModePaiement || undefined) as 'CHEQUE' | 'VIREMENT' | undefined,
         optionsPresaisies: editOptions,
       })
-      setDetail(updated)
-      setSejours((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)))
-      setEditing(false)
-      setActionMsg('Séjour mis à jour.')
+      terminerEdition(updated)
     } catch (err) {
       console.error('Erreur mise à jour séjour:', err)
       setActionError(messageRefus(err) ?? 'Une erreur est survenue.')
     } finally {
       setEditSaving(false)
     }
+  }
+
+  const terminerEdition = (updated: Sejour) => {
+    setDetail(updated)
+    setSejours((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)))
+    setEditing(false)
+    setActionMsg('Séjour mis à jour.')
   }
 
   const handleRegenerePdf = async () => {
@@ -339,7 +345,12 @@ export function SejoursFactures() {
 
             {detailLoading && <LoadingSpinner message="Chargement du détail..." />}
 
-            {!detailLoading && (
+            {/* Avant confirmation, tout est modifiable avec le formulaire de création */}
+            {editing && detail.statut === 'NON_CONFIRME' && (
+              <NouveauSejour sejour={detail} onEnregistre={terminerEdition} onAnnuler={() => setEditing(false)} />
+            )}
+
+            {!detailLoading && !(editing && detail.statut === 'NON_CONFIRME') && (
               <>
                 {/* Infos générales */}
                 <div className={modal.section}>
@@ -388,7 +399,7 @@ export function SejoursFactures() {
                         </div>
                       </div>
                       <div className={styles.dformGroup}>
-                        <label className={styles.dformLabel}>Options présaisies</label>
+                        <label className={styles.dformLabel}>Particularités</label>
                         <textarea className={styles.dformInput} rows={2} value={editOptions} onChange={(e) => setEditOptions(e.target.value)} placeholder="Ex: Linge de maison inclus" />
                       </div>
                       <div className={styles.dformGroup}>
@@ -477,6 +488,12 @@ export function SejoursFactures() {
                           <span>{detail.modePaiement === 'CHEQUE' ? 'Chèque' : 'Virement'}</span>
                         </>
                       )}
+                      {detail.optionsPresaisies && (
+                        <>
+                          <span style={{ color: 'var(--text-muted)' }}>Particularités</span>
+                          <span style={{ whiteSpace: 'pre-wrap' }}>{detail.optionsPresaisies}</span>
+                        </>
+                      )}
                       {detail.notesInternes && (
                         <>
                           <span style={{ color: 'var(--text-muted)' }}>Notes</span>
@@ -506,7 +523,7 @@ export function SejoursFactures() {
                   ))}
                 </div>
 
-                {!isTresorier && (
+                {!isTresorier && !editing && (
                   <BonReservationSection
                     sejour={detail}
                     onConfirme={() => {
@@ -518,74 +535,76 @@ export function SejoursFactures() {
                 )}
 
                 {/* Facture */}
-                <div className={modal.section}>
-                  <div className={modal.sectionTitle}>Facture</div>
-                  {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
-                    <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
-                      Corriger effectifs et suppléments
-                    </button>
-                  )}
-                  {detailFacture === null && (
-                    <div className={modal.emptyNote}>
-                      {detail.factureAnnulee
-                        ? `En correction : la facture ${detail.factureAnnulee} est annulée`
-                        : 'Pas de facture en cours'}{' '}
-                      {detail.statut !== 'NON_CONFIRME' && detail.statut !== 'ANNULE' && !editing
-                        && detail.dateArrivee <= new Date().toISOString().slice(0, 10) && (
-                        <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
-                          Corriger effectifs et suppléments
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {detailFacture && detailFacture !== 'none' && (
-                    <div className={modal.factureCard}>
-                      <div className={modal.factureRow}>
-                        <span>N°</span><strong>{detailFacture.numero}</strong>
-                      </div>
-                      <div className={modal.factureRow}>
-                        <span>Statut</span>
-                        <span className={modal.factureBadge} data-statut={detailFacture.statut}>
-                          {detailFacture.statut}
-                        </span>
-                      </div>
-                      <div className={modal.factureRow}>
-                        <span>Total</span><strong>{formatEuros(detailFacture.montantTotal)}</strong>
-                      </div>
-                      {detailFacture.dateEcheance && (
-                        <div className={modal.factureRow}>
-                          <span>Échéance</span>
-                          <span>{formatDateCourt(detailFacture.dateEcheance)}</span>
-                        </div>
-                      )}
-                      {detailFacture.pdfUrl && (
-                        <div className={modal.factureRow}>
-                          <span>PDF</span>
-                          <a href={detailFacture.pdfUrl} target="_blank" rel="noreferrer" className={modal.pdfLink}>
-                            Télécharger
-                          </a>
-                        </div>
-                      )}
-                      <div className={modal.factureRow}>
-                        <span>Email envoyé</span>
-                        <span>{detailFacture.emailEnvoye ? '✅ Oui' : '❌ Non'}</span>
-                      </div>
-                      {isTresorier && (
-                        <div className={modal.factureRow}>
-                          <span>Template</span>
-                          <button
-                            type="button"
-                            className={styles.tblEdit}
-                            onClick={handleRegenerePdf}
-                            style={{ fontSize: 12 }}
-                          >
-                            🔄 Régénérer le PDF
+                {!editing && (
+                  <div className={modal.section}>
+                    <div className={modal.sectionTitle}>Facture</div>
+                    {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
+                      <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
+                        Corriger effectifs et suppléments
+                      </button>
+                    )}
+                    {detailFacture === null && (
+                      <div className={modal.emptyNote}>
+                        {detail.factureAnnulee
+                          ? `En correction : la facture ${detail.factureAnnulee} est annulée`
+                          : 'Pas de facture en cours'}{' '}
+                        {detail.statut !== 'NON_CONFIRME' && detail.statut !== 'ANNULE' && !editing
+                          && detail.dateArrivee <= new Date().toISOString().slice(0, 10) && (
+                          <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
+                            Corriger effectifs et suppléments
                           </button>
+                        )}
+                      </div>
+                    )}
+                    {detailFacture && detailFacture !== 'none' && (
+                      <div className={modal.factureCard}>
+                        <div className={modal.factureRow}>
+                          <span>N°</span><strong>{detailFacture.numero}</strong>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </div>
+                        <div className={modal.factureRow}>
+                          <span>Statut</span>
+                          <span className={modal.factureBadge} data-statut={detailFacture.statut}>
+                            {detailFacture.statut}
+                          </span>
+                        </div>
+                        <div className={modal.factureRow}>
+                          <span>Total</span><strong>{formatEuros(detailFacture.montantTotal)}</strong>
+                        </div>
+                        {detailFacture.dateEcheance && (
+                          <div className={modal.factureRow}>
+                            <span>Échéance</span>
+                            <span>{formatDateCourt(detailFacture.dateEcheance)}</span>
+                          </div>
+                        )}
+                        {detailFacture.pdfUrl && (
+                          <div className={modal.factureRow}>
+                            <span>PDF</span>
+                            <a href={detailFacture.pdfUrl} target="_blank" rel="noreferrer" className={modal.pdfLink}>
+                              Télécharger
+                            </a>
+                          </div>
+                        )}
+                        <div className={modal.factureRow}>
+                          <span>Email envoyé</span>
+                          <span>{detailFacture.emailEnvoye ? '✅ Oui' : '❌ Non'}</span>
+                        </div>
+                        {isTresorier && (
+                          <div className={modal.factureRow}>
+                            <span>Template</span>
+                            <button
+                              type="button"
+                              className={styles.tblEdit}
+                              onClick={handleRegenerePdf}
+                              style={{ fontSize: 12 }}
+                            >
+                              🔄 Régénérer le PDF
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {!detailLoading && !editing && (
                   <div className={modal.section}>
@@ -598,7 +617,7 @@ export function SejoursFactures() {
                   </div>
                 )}
 
-                {correction && (
+                {correction && !editing && (
                   <div className={modal.section}>
                     <CorrigerSaisie sejourId={detail.id} onClose={() => openDetail(detail)} />
                   </div>

@@ -71,8 +71,8 @@ class BonPdfService {
             $lignes .= "<tr><td>{$this->texte( $ligne['libelle'] )}</td><td class=\"right\">{$this->euros( $ligne['prix_total'] )}</td></tr>";
         }
 
-        $options_choisies = ( $sejour['options_presaisies'] ?? '' ) !== ''
-            ? '<div class="titre">Options choisies</div><p>' . $this->texte( (string) $sejour['options_presaisies'] ) . '</p>'
+        $particularites = ( $sejour['options_presaisies'] ?? '' ) !== ''
+            ? '<div class="titre">Particularités</div><p>' . $this->texte( (string) $sejour['options_presaisies'] ) . '</p>'
             : '';
 
         $virement   = $iban !== '' ? "<p>IBAN pour le virement : $iban</p>" : '';
@@ -113,7 +113,7 @@ class BonPdfService {
 
   <div class="titre">Tarifs appliqués</div>
   <table>$tarifs</table>
-  $options_choisies
+  $particularites
 
   <div class="titre">Estimation</div>
   <table>

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class SejourCategorieRepository {
 
     private string $table;
@@ -54,18 +56,18 @@ class SejourCategorieRepository {
 
     public function create( array $data ): int {
         global $wpdb;
-        $wpdb->insert( $this->table, $data );
+        Transaction::verifier( $wpdb->insert( $this->table, $data ) );
         return (int) $wpdb->insert_id;
     }
 
     /** Met à jour nb_reelles pour une catégorie. */
     public function update_nb_reelles( int $id, int $nb_reelles ): void {
         global $wpdb;
-        $wpdb->update( $this->table, [ 'nb_reelles' => $nb_reelles ], [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->update( $this->table, [ 'nb_reelles' => $nb_reelles ], [ 'id' => $id ] ) );
     }
 
     public function delete_by_sejour( int $sejour_id ): void {
         global $wpdb;
-        $wpdb->delete( $this->table, [ 'sejour_id' => $sejour_id ] );
+        Transaction::verifier( $wpdb->delete( $this->table, [ 'sejour_id' => $sejour_id ] ) );
     }
 }

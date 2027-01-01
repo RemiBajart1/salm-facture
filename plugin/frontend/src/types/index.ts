@@ -153,6 +153,12 @@ export interface ConfigSiteEntry {
 
 /* ── DTOs Requêtes ── */
 
+/** Supplément saisi à la réservation */
+export interface SupplementPrevu {
+  configItemId: string
+  quantite: number
+}
+
 export interface CreateSejourRequest {
   nomLocataire: string
   emailLocataire: string
@@ -170,7 +176,7 @@ export interface CreateSejourRequest {
   objetSejour: string
   nomGroupe?: string
   dejaMembreItemIds?: string[]
-  preselectedItemIds?: string[]
+  supplements?: SupplementPrevu[]
   tarifForfaitCategorieId?: string
   categories: {
     tarifId: string  // UUID
@@ -194,6 +200,9 @@ export interface UpdateSejourRequest {
   modePaiement?: ModePaiement
   dateLimitePaiement?: string
   optionsPresaisies?: string
+  tarifForfaitCategorieId?: string
+  dejaMembreItemIds?: string[]
+  supplements?: SupplementPrevu[]
   categories?: {
     tarifPersonneId: string
     nbPrevisionnel: number

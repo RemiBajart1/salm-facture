@@ -11,6 +11,7 @@ import type {
   PagedResponse,
   CreateSejourRequest,
   UpdateSejourRequest,
+  SupplementPrevu,
   PatchPersonnesRequest,
   EffectifCategorie,
   AddSupplementRequest,
@@ -220,6 +221,9 @@ function mapPagedResponse<W, T>(data: any, mapper: (item: W) => T): PagedRespons
 
 // ── Mappers TS → WP (requêtes) ────────────────────────────────────────────────
 
+const toWPSupplements = (supplements: SupplementPrevu[]) =>
+  supplements.map((s) => ({ config_item_id: Number(s.configItemId), quantite: s.quantite }))
+
 function toWPCreateSejour(data: CreateSejourRequest): Record<string, unknown> {
   return {
     locataire: {
@@ -240,7 +244,7 @@ function toWPCreateSejour(data: CreateSejourRequest): Record<string, unknown> {
     objet_sejour:            data.objetSejour,
     nom_groupe:              data.nomGroupe ?? '',
     deja_membre_item_ids:    data.dejaMembreItemIds?.map(Number) ?? [],
-    preselected_item_ids:    data.preselectedItemIds?.map(Number) ?? [],
+    supplements:             toWPSupplements(data.supplements ?? []),
     tarif_forfait_categorie_id: data.tarifForfaitCategorieId ? Number(data.tarifForfaitCategorieId) : null,
     categories:              data.categories.map((c) => ({
       tarif_personne_id: Number(c.tarifId),
@@ -270,6 +274,9 @@ function toWPUpdateSejour(data: UpdateSejourRequest): Record<string, unknown> {
   if (data.modePaiement !== undefined)       out.mode_paiement        = data.modePaiement
   if (data.dateLimitePaiement !== undefined) out.date_limite_paiement = data.dateLimitePaiement
   if (data.optionsPresaisies !== undefined)  out.options_presaisies   = data.optionsPresaisies
+  if (data.tarifForfaitCategorieId !== undefined) out.tarif_forfait_categorie_id = Number(data.tarifForfaitCategorieId)
+  if (data.dejaMembreItemIds !== undefined)       out.deja_membre_item_ids       = data.dejaMembreItemIds.map(Number)
+  if (data.supplements !== undefined)             out.supplements                = toWPSupplements(data.supplements)
   if (data.categories) {
     out.categories = data.categories.map((c) => ({
       tarif_personne_id: Number(c.tarifPersonneId),

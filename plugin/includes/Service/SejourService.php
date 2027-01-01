@@ -12,6 +12,7 @@ use Locagest\Repository\SejourRepository;
 use Locagest\Repository\SejourCategorieRepository;
 use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -28,6 +29,7 @@ class SejourService {
         private readonly ?ConfigItemRepository     $item_repo = null,
         private readonly ?LigneSejourRepository    $ligne_repo = null,
         private readonly ?FactureRepository        $facture_repo = null,
+        private readonly ?Transaction              $transaction = null,
     ) {}
 
     /**
@@ -43,6 +45,8 @@ class SejourService {
      *   heure_arrivee_prevue?: 'HH:MM',
      *   heure_depart_prevu?: 'HH:MM',
      *   notes?: string,
+     *   supplements?: [{config_item_id: int, quantite: int}],
+     *   deja_membre_item_ids?: int[],
      * }
      */
     public function creer( array $data ): array {
@@ -105,45 +109,7 @@ class SejourService {
             ] );
         }
 
-        // Pré-créer les lignes pour les items obligatoires marqués "déjà membre"
-        if ( ! empty( $data['deja_membre_item_ids'] ) && $this->item_repo && $this->ligne_repo ) {
-            foreach ( (array) $data['deja_membre_item_ids'] as $item_id ) {
-                $item = $this->item_repo->find_by_id( (int) $item_id );
-                if ( $item && $item['actif'] && $item['obligatoire'] ) {
-                    $this->ligne_repo->create( [
-                        'sejour_id'      => $sejour_id,
-                        'type_ligne'     => 'SUPPLEMENT',
-                        'libelle'        => $item['libelle'] . " – Déjà membre pour l'année civile",
-                        'quantite'       => 0,
-                        'prix_unitaire'  => $item['prix_unitaire'],
-                        'prix_total'     => 0,
-                        'config_item_id' => (int) $item_id,
-                        'statut'         => 'CONFIRME',
-                    ] );
-                }
-            }
-        }
-
-        // Pré-créer les lignes pour les suppléments présélectionnés (quantité=1)
-        if ( ! empty( $data['preselected_item_ids'] ) && $this->item_repo && $this->ligne_repo ) {
-            foreach ( (array) $data['preselected_item_ids'] as $item_id ) {
-                $item = $this->item_repo->find_by_id( (int) $item_id );
-                if ( $item && $item['actif'] && ! $item['obligatoire']
-                    && ( $nb_nuits === 0 || ! FactureCalculService::est_chauffage( $item ) ) ) {
-                    $prix = (float) $item['prix_unitaire'];
-                    $this->ligne_repo->create( [
-                        'sejour_id'      => $sejour_id,
-                        'type_ligne'     => 'SUPPLEMENT',
-                        'libelle'        => $item['libelle'],
-                        'quantite'       => 1,
-                        'prix_unitaire'  => $prix,
-                        'prix_total'     => $prix,
-                        'config_item_id' => (int) $item_id,
-                        'statut'         => 'CONFIRME',
-                    ] );
-                }
-            }
-        }
+        $this->creer_lignes_prevues( $sejour_id, $nb_nuits === 0, $data );
 
         return $this->get_detail( $sejour_id );
     }
@@ -152,15 +118,30 @@ class SejourService {
      * Met à jour les informations d'un séjour (resp. location et trésorier), y compris passé.
      * Une facture émise ou payée doit d'abord être invalidée (réouverture explicite).
      *
-     * @param array $data Champs modifiables : locataire, dates, horaires, categories, notes, objet_sejour, nom_groupe, min_personnes_total
+     * Les suppléments prévus ne se modifient que tant que la réservation n'est pas confirmée.
+     *
+     * @param array $data Champs modifiables : locataire, dates, horaires, categories, notes, objet_sejour, nom_groupe, min_personnes_total,
+     *                    supplements et deja_membre_item_ids (remplacent ceux de la réservation)
      */
     public function update_sejour( int $sejour_id, array $data ): array {
+        // Fiche, catégories et suppléments sont modifiés ensemble, ou pas du tout.
+        $modification = fn() => $this->appliquer_modification( $sejour_id, $data );
+
+        return $this->transaction ? $this->transaction->executer( $modification ) : $modification();
+    }
+
+    private function appliquer_modification( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
 
         if ( $sejour['statut'] === 'ANNULE' ) {
             throw new InvalidInputException( 'Un séjour annulé ne peut plus être modifié.' );
         }
         $this->check_facture_not_locked( $sejour_id );
+
+        $remplacer_supplements = array_key_exists( 'supplements', $data ) || array_key_exists( 'deja_membre_item_ids', $data );
+        if ( $remplacer_supplements && $sejour['statut'] !== 'NON_CONFIRME' ) {
+            throw new ConflictException( 'Les suppléments prévus ne se modifient qu\'avant la confirmation de la réservation.' );
+        }
 
         // Valider avant toute écriture : la référence forfait doit rester une catégorie du séjour
         if ( ! empty( $data['categories'] ) || array_key_exists( 'tarif_forfait_categorie_id', $data ) ) {
@@ -230,6 +211,8 @@ class SejourService {
         // Catégories : si fournies, remplacer les existantes
         if ( ! empty( $data['categories'] ) ) {
             $this->categorie_repo->delete_by_sejour( $sejour_id );
+            // Une catégorie conservée garde le nom et le prix figés à la réservation.
+            $figees = array_column( $anciennes, null, 'tarif_personne_id' );
             foreach ( $data['categories'] as $i => $cat_data ) {
                 $tarif = $this->tarif_repo->find_by_id( (int) $cat_data['tarif_personne_id'] );
                 if ( ! $tarif ) {
@@ -238,8 +221,9 @@ class SejourService {
                 $this->categorie_repo->create( [
                     'sejour_id'          => $sejour_id,
                     'tarif_personne_id'  => $tarif['id'],
-                    'nom_snapshot'       => $tarif['nom'],
-                    'prix_nuit_snapshot' => $this->prix_snapshot( $tarif, FactureCalculService::est_a_la_journee( $sejour ) ),
+                    'nom_snapshot'       => $figees[ $tarif['id'] ]['nom_snapshot'] ?? $tarif['nom'],
+                    'prix_nuit_snapshot' => $figees[ $tarif['id'] ]['prix_nuit_snapshot']
+                        ?? $this->prix_snapshot( $tarif, FactureCalculService::est_a_la_journee( $sejour ) ),
                     'nb_previsionnel'    => $cat_data['nb_previsionnel'] ?? 0,
                     'nb_reelles'         => 0,
                     'ordre'              => $i,
@@ -251,7 +235,71 @@ class SejourService {
             $this->reporter_effectifs( $sejour_id, $anciennes );
         }
 
+        if ( $remplacer_supplements ) {
+            $this->remplacer_lignes_prevues( $sejour_id, FactureCalculService::est_a_la_journee( $sejour ), $data );
+        }
+
         return $this->get_detail( $sejour_id );
+    }
+
+    /**
+     * Remplace les suppléments prévus (`supplements`) et les « déjà membre » (`deja_membre_item_ids`),
+     * chacun seulement si sa clé est fournie. Les articles désactivés depuis sont conservés.
+     */
+    private function remplacer_lignes_prevues( int $sejour_id, bool $journee, array $data ): void {
+        if ( ! $this->item_repo || ! $this->ligne_repo ) return;
+
+        $prix_figes = [];
+        foreach ( $this->ligne_repo->find_by_sejour( $sejour_id ) as $ligne ) {
+            if ( $ligne['type_ligne'] !== 'SUPPLEMENT' || empty( $ligne['config_item_id'] ) ) continue;
+            $item_id = (int) $ligne['config_item_id'];
+            $item    = $this->item_repo->find_by_id( $item_id );
+            if ( ! $item || ! $item['actif'] ) continue;
+            if ( ! array_key_exists( $item['obligatoire'] ? 'deja_membre_item_ids' : 'supplements', $data ) ) continue;
+            $prix_figes[ $item_id ] = (float) $ligne['prix_unitaire'];
+            $this->ligne_repo->delete( (int) $ligne['id'] );
+        }
+        $this->creer_lignes_prevues( $sejour_id, $journee, $data, $prix_figes );
+    }
+
+    /**
+     * Lignes saisies à la réservation : suppléments prévus et « déjà membre » (quantité 0).
+     *
+     * @param array<int, float> $prix_figes Prix déjà retenus pour ce séjour, par article.
+     */
+    private function creer_lignes_prevues( int $sejour_id, bool $journee, array $data, array $prix_figes = [] ): void {
+        if ( ! $this->item_repo || ! $this->ligne_repo ) return;
+
+        foreach ( array_unique( array_map( 'intval', (array) ( $data['deja_membre_item_ids'] ?? [] ) ) ) as $item_id ) {
+            $item = $this->item_repo->find_by_id( (int) $item_id );
+            if ( $item && $item['actif'] && $item['obligatoire'] ) {
+                $this->creer_ligne_prevue( $sejour_id, $item, 0, $prix_figes, " – Déjà membre pour l'année civile" );
+            }
+        }
+
+        // Un article cité deux fois ne donne qu'une ligne : la dernière quantité l'emporte.
+        foreach ( array_column( (array) ( $data['supplements'] ?? [] ), null, 'config_item_id' ) as $supplement ) {
+            $item     = $this->item_repo->find_by_id( (int) ( $supplement['config_item_id'] ?? 0 ) );
+            $quantite = (int) ( $supplement['quantite'] ?? 0 );
+            if ( ! $item || ! $item['actif'] || $item['obligatoire'] || $quantite < 1 ) continue;
+            if ( ! $journee && FactureCalculService::est_chauffage( $item ) ) continue;
+
+            $this->creer_ligne_prevue( $sejour_id, $item, $item['unite'] === 'SEJOUR' ? 1 : $quantite, $prix_figes );
+        }
+    }
+
+    private function creer_ligne_prevue( int $sejour_id, array $item, int $quantite, array $prix_figes, string $suffixe = '' ): void {
+        $prix = $prix_figes[ (int) $item['id'] ] ?? (float) $item['prix_unitaire'];
+        $this->ligne_repo->create( [
+            'sejour_id'      => $sejour_id,
+            'type_ligne'     => 'SUPPLEMENT',
+            'libelle'        => $item['libelle'] . $suffixe,
+            'quantite'       => $quantite,
+            'prix_unitaire'  => $prix,
+            'prix_total'     => round( $quantite * $prix, 2 ),
+            'config_item_id' => (int) $item['id'],
+            'statut'         => 'CONFIRME',
+        ] );
     }
 
     /** Valide la réservation : le séjour devient visible des gardiens. */
