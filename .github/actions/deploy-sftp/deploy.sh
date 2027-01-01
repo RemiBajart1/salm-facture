@@ -5,7 +5,8 @@ set -euo pipefail
 source_dir="$1"
 
 for nom in SFTP_HOST SFTP_USER SFTP_REMOTE_DIR SFTP_KNOWN_HOSTS; do
-  [ -n "${!nom:-}" ] || { echo "::error::Variable $nom absente de l'environnement GitHub."; exit 1; }
+  [ -n "${!nom:-}" ] && [ "${!nom}" != A_RENSEIGNER ] \
+    || { echo "::error::Variable $nom à renseigner dans l'environnement GitHub."; exit 1; }
 done
 [ -n "${SFTP_PRIVATE_KEY:-}${LFTP_PASSWORD:-}" ] \
   || { echo "::error::Définir le secret SFTP_PASSWORD ou SFTP_PRIVATE_KEY."; exit 1; }

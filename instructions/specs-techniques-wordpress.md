@@ -325,7 +325,7 @@ Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer d
 | `SFTP_KNOWN_HOSTS` | variable | Sortie de `ssh-keyscan -p <port> <serveur>`, à vérifier auprès de l'hébergeur |
 | `SFTP_PASSWORD` ou `SFTP_PRIVATE_KEY` | secret | L'un des deux |
 
-Protection des environnements : limiter `staging` et `prod` à la branche `main` ; ajouter un relecteur obligatoire sur `prod` pour valider le test avant la mise en production.
+Les environnements sont limités à la branche `main` ; `prod` attend la validation d'un relecteur, à donner après essai sur le test. Les valeurs `A_RENSEIGNER` sont à remplacer. Avec une clé privée, ajouter le secret `SFTP_PRIVATE_KEY` (il est alors utilisé à la place du mot de passe).
 
 ### Préparation d'un serveur (une seule fois)
 
