@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import styles from './Desktop.module.css'
+import styles from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { sejourApi } from '../../services/api'
 import type { Facture, Sejour } from '../../types'
@@ -36,7 +36,7 @@ export function ModifierSejour({ sejour, facture, onModifier }: Props) {
 
   return (
     <>
-      <button type="button" className={styles.tblEdit} onClick={modifier}>
+      <button type="button" className={styles.headerBtn} onClick={modifier}>
         {reouverture ? '🔓 Modification – réouvrir le séjour' : '✎ Modifier'}
       </button>
       {error && <ErrorBanner message={error} />}

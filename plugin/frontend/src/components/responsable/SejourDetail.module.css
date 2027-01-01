@@ -82,6 +82,18 @@
   flex-shrink: 0;
 }
 
+/* Bouton posé sur le bandeau vert : fond clair obligatoire pour rester lisible */
+.headerBtn {
+  background: white;
+  border: 1px solid white;
+  border-radius: var(--radius-sm);
+  color: var(--forest);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 14px;
+  cursor: pointer;
+}
+
 /* ── Sections ── */
 .section {
   padding: 16px 20px;
