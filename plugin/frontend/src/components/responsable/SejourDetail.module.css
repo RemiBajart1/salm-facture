@@ -82,7 +82,7 @@
   flex-shrink: 0;
 }
 
-/* Bouton posé sur le bandeau vert : texte clair obligatoire */
+/* Bouton posé sur le bandeau vert : fond clair obligatoire pour rester lisible */
 .headerBtn {
   background: white;
   border: 1px solid white;
