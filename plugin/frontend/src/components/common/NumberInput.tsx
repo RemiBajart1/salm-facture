@@ -8,6 +8,12 @@ interface NumberInputProps {
   max?: number
   disabled?: boolean
   'aria-label'?: string
+  /** Libellé du champ de saisie, quand le groupe n'en porte pas */
+  inputLabel?: string
+  /** Complète « Diminuer » / « Augmenter » pour distinguer les boutons */
+  suffixeBoutons?: string
+  /** Champ quitté vide : à défaut, la valeur revient au minimum */
+  onVide?: () => void
 }
 
 export function NumberInput({
@@ -17,6 +23,9 @@ export function NumberInput({
   max = 999,
   disabled = false,
   'aria-label': ariaLabel,
+  inputLabel,
+  suffixeBoutons,
+  onVide,
 }: NumberInputProps) {
   const [inputValue, setInputValue] = useState(String(value))
 
@@ -26,6 +35,8 @@ export function NumberInput({
     setValeurAffichee(value)
     setInputValue(String(value))
   }
+
+  const suffixe = suffixeBoutons ? ` ${suffixeBoutons}` : ''
 
   const handleDecrement = () => {
     if (value > min) onChange(value - 1)
@@ -46,7 +57,10 @@ export function NumberInput({
 
   const handleBlur = () => {
     const parsed = parseInt(inputValue, 10)
-    if (isNaN(parsed) || parsed < min) {
+    if (isNaN(parsed) && onVide) {
+      setInputValue(String(value))
+      onVide()
+    } else if (isNaN(parsed) || parsed < min) {
       setInputValue(String(min))
       onChange(min)
     } else if (parsed > max) {
@@ -62,7 +76,7 @@ export function NumberInput({
         className={styles.btn}
         onClick={handleDecrement}
         disabled={disabled || value <= min}
-        aria-label="Diminuer"
+        aria-label={`Diminuer${suffixe}`}
       >
         −
       </button>
@@ -75,13 +89,14 @@ export function NumberInput({
         min={min}
         max={max}
         disabled={disabled}
+        aria-label={inputLabel}
       />
       <button
         type="button"
         className={styles.btn}
         onClick={handleIncrement}
         disabled={disabled || value >= max}
-        aria-label="Augmenter"
+        aria-label={`Augmenter${suffixe}`}
       >
         +
       </button>
