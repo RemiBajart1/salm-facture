@@ -113,6 +113,14 @@ class FactureProformaTest extends LocagestUnitTestCase {
         $this->service->regler( 1, [ 'mode' => 'CHEQUE' ], [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ] );
     }
 
+    public function test_la_lecture_de_la_facture_ne_donne_pas_le_chemin_des_photos(): void {
+        $this->facture_en_cours( 'PAYEE' );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [ [ 'id' => '3', 'photo_cheque_path' => '["x"]' ] ] );
+        $this->file_service->shouldReceive( 'url_temporaire' )->andReturn( '/pdf' );
+
+        $this->assertSame( [ [ 'id' => '3' ] ], $this->service->get_by_sejour( 1 )['paiements'] );
+    }
+
     public function test_sans_proforma_rien_n_est_regle(): void {
         $this->facture_en_cours( 'PAYEE' );
         $this->paiement_repo->shouldNotReceive( 'create' );

@@ -536,7 +536,11 @@ class FactureService {
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );
         if ( ! $facture ) throw new NotFoundException( "Aucune facture pour le séjour #$sejour_id." );
         $facture['lignes']    = $this->lignes_facturees( $this->sejour_service->get_detail( $sejour_id ), $sejour_id );
-        $facture['paiements'] = $this->paiement_repo->find_by_sejour( $sejour_id );
+        // Le chemin interne des photos ne sort pas de l'API.
+        $facture['paiements'] = array_map(
+            fn( $paiement ) => array_diff_key( $paiement, [ 'photo_cheque_path' => null ] ),
+            $this->paiement_repo->find_by_sejour( $sejour_id )
+        );
         if ( $facture['pdf_path'] ) {
             $facture['pdf_url'] = $this->file_service->url_temporaire( $facture['pdf_path'] );
         }
