@@ -28,6 +28,7 @@ interface Props {
 /** Annulation d'une réservation confirmée : sans frais, à l'acompte ou à la base forfaitaire. */
 export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props) {
   const [ouvert, setOuvert]             = useState(false)
+  const [referme, setReferme]           = useState(false)
   const [facturation, setFacturation]   = useState<Facturation>('ACOMPTE')
   const [avecEnergie, setAvecEnergie]   = useState(false)
   const [envoyerEmail, setEnvoyerEmail] = useState(false)
@@ -69,29 +70,29 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
       {error && <ErrorBanner message={error} />}
       {figee ? (
         <button type="button" className={styles.tblEdit} onClick={reouvrir}>
-          🔓 Modification – réouvrir la facture d'annulation
+          <span aria-hidden="true">🔓</span> Modification – réouvrir la facture d'annulation
         </button>
       ) : !ouvert ? (
-        <button type="button" className={styles.tblEdit} onClick={() => { setFacturation(annule ? 'ACOMPTE' : facturationParDefaut(sejour.dateArrivee)); setOuvert(true) }}>
+        <button type="button" className={styles.tblEdit} autoFocus={referme} onClick={() => { setFacturation(annule ? 'ACOMPTE' : facturationParDefaut(sejour.dateArrivee)); setOuvert(true) }}>
           {annule ? "Établir la facture d'annulation" : 'Annuler la réservation'}
         </button>
       ) : (
         <fieldset>
           <legend>Facturation de l'annulation (sans suppléments ni taxe de séjour)</legend>
           <label>
-            <input type="radio" name="facturation" checked={facturation === 'SANS_FRAIS'} onChange={() => setFacturation('SANS_FRAIS')} />
+            <input type="radio" name="facturation" autoFocus={facturation === 'SANS_FRAIS'} checked={facturation === 'SANS_FRAIS'} onChange={() => setFacturation('SANS_FRAIS')} />
             {' '}Sans frais
           </label><br />
           {facturation === 'SANS_FRAIS' && encaisse > 0 && (
             <p role="alert">Paiements déjà reçus à rembourser : {formatEuros(encaisse)}</p>
           )}
           <label>
-            <input type="radio" name="facturation" checked={facturation === 'ACOMPTE'} onChange={() => setFacturation('ACOMPTE')} />
+            <input type="radio" name="facturation" autoFocus={facturation === 'ACOMPTE'} checked={facturation === 'ACOMPTE'} onChange={() => setFacturation('ACOMPTE')} />
             {' '}Acompte seul
           </label><br />
           {sejour.nbNuits !== 0 && (
             <><label>
-              <input type="radio" name="facturation" checked={facturation === 'BASE'} onChange={() => setFacturation('BASE')} />
+              <input type="radio" name="facturation" autoFocus={facturation === 'BASE'} checked={facturation === 'BASE'} onChange={() => setFacturation('BASE')} />
               {' '}Base forfaitaire (annulation tardive)
             </label><br /></>
           )}
@@ -110,7 +111,7 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
           <button type="button" className="btn-primary" onClick={confirmer} disabled={saving}>
             {saving ? 'Annulation...' : "Confirmer l'annulation"}
           </button>
-          <button type="button" className="btn-secondary" onClick={() => setOuvert(false)}>Fermer</button>
+          <button type="button" className="btn-secondary" onClick={() => { setReferme(true); setOuvert(false) }}>Fermer</button>
         </fieldset>
       )}
     </>

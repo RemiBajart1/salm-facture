@@ -55,11 +55,15 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   }
 
   const erreur = (itemId: string) =>
-    erreurs[itemId] && <div role="alert" className={styles.warnBox}>{erreurs[itemId]}</div>
+    erreurs[itemId] && <div id={`erreur-${itemId}`} role="alert" className={styles.warnBox}>{erreurs[itemId]}</div>
+
+  const ariaErreur = (itemId: string) =>
+    erreurs[itemId] ? { 'aria-invalid': true, 'aria-describedby': `erreur-${itemId}` } : {}
 
   const champ = (item: ChecklistItem) => (
     <input
       id={`item-${item.id}`}
+      {...ariaErreur(item.id)}
       className={styles.formInput}
       type="text"
       inputMode={item.type === 'NOMBRE' ? 'decimal' : 'text'}
@@ -82,15 +86,16 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       )}
       {data.checklists.map((liste) => (
         <div key={liste.id} className={styles.card}>
-          <div className={styles.cardTitle}>
+          <h2 className={styles.cardTitle}>
             {liste.nom} ({liste.items.filter((i) => i.valeur !== '').length}/{liste.items.length})
-          </div>
+          </h2>
           {liste.items.map((item) =>
             item.type === 'CASE' ? (
               <div key={item.id}>
               <label style={{ display: 'flex', gap: 12, padding: '10px 0', alignItems: 'center' }}>
                 <input
                   type="checkbox"
+                  {...ariaErreur(item.id)}
                   style={{ width: 24, height: 24, flexShrink: 0 }}
                   checked={item.valeur === '1'}
                   disabled={!data.modifiable}

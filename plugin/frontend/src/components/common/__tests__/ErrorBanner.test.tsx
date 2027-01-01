@@ -16,18 +16,18 @@ describe('ErrorBanner', () => {
 
   it('affiche le bouton de fermeture si onDismiss fourni', () => {
     render(<ErrorBanner message="Erreur" onDismiss={() => {}} />)
-    expect(screen.getByLabelText('Fermer')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fermer' })).toBeInTheDocument()
   })
 
   it('n\'affiche pas le bouton de fermeture si onDismiss absent', () => {
     render(<ErrorBanner message="Erreur" />)
-    expect(screen.queryByLabelText('Fermer')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Fermer' })).not.toBeInTheDocument()
   })
 
   it('appelle onDismiss au clic sur ✕', async () => {
     const onDismiss = vi.fn()
     render(<ErrorBanner message="Erreur" onDismiss={onDismiss} />)
-    await userEvent.click(screen.getByLabelText('Fermer'))
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }))
     expect(onDismiss).toHaveBeenCalledOnce()
   })
 })

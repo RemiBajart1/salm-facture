@@ -57,7 +57,7 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
 
   return (
     <div className={modal.section}>
-      <div className={modal.sectionTitle}>Réservation</div>
+      <h3 className={modal.sectionTitle}>Réservation</h3>
       {error && <ErrorBanner message={error} />}
 
       {sejour.statut === 'NON_CONFIRME' && (
@@ -84,10 +84,10 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
             </button>
           </div>
           {data.bons.map((bon) => (
-            <div key={bon.numero} className={modal.factureRow} style={{ opacity: bon.valide ? 1 : 0.5 }}>
+            <div key={bon.numero} className={modal.factureRow} style={bon.valide ? undefined : { textDecoration: 'line-through' }}>
               <span>{bon.numero} · {new Date(bon.dateGeneration.replace(' ', 'T')).toLocaleString('fr-FR')}</span>
               <span>{bon.valide ? 'Valide' : 'Remplacé'}</span>
-              <a href={bon.pdfUrl} target="_blank" rel="noreferrer" className={modal.pdfLink}>Télécharger</a>
+              <a href={bon.pdfUrl} target="_blank" rel="noreferrer" className={modal.pdfLink}>Télécharger{' '}<span className="sr-only">le bon {bon.numero} (nouvel onglet)</span></a>
             </div>
           ))}
         </>

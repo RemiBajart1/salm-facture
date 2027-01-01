@@ -89,38 +89,28 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
         </div>
 
         {/* Mode de paiement */}
-        <div className={styles.cardTitle} style={{ marginBottom: 4 }}>
-          Mode de paiement
-        </div>
-        <div className={styles.payMode}>
-          <button
-            type="button"
-            className={`${styles.payChip} ${mode === 'CHEQUE' ? styles.payChipSelected : ''}`}
-            onClick={() => setMode('CHEQUE')}
-            aria-pressed={mode === 'CHEQUE'}
-          >
-            <div className={styles.payIcon}>📝</div>
-            <div className={styles.payLabel}>Chèque</div>
+        <fieldset className={styles.payMode}>
+          <legend><h2 className={styles.cardTitle}>Mode de paiement</h2></legend>
+          <label className={`${styles.payChip} ${mode === 'CHEQUE' ? styles.payChipSelected : ''}`}>
+            <input type="radio" className="sr-only" name="mode-paiement" checked={mode === 'CHEQUE'} onChange={() => setMode('CHEQUE')} />
+            <span className={styles.payIcon} aria-hidden="true">📝</span>
+            <span className={styles.payLabel}>Chèque</span>
+          </label>
+          <label className={`${styles.payChip} ${mode === 'VIREMENT' ? styles.payChipSelected : ''}`}>
+            <input type="radio" className="sr-only" name="mode-paiement" checked={mode === 'VIREMENT'} onChange={() => setMode('VIREMENT')} />
+            <span className={styles.payIcon} aria-hidden="true">🏦</span>
+            <span className={styles.payLabel}>Virement</span>
+          </label>
+          <button type="button" className={`${styles.payChip} ${styles.payChipDisabled}`} disabled>
+            <span className={styles.payIcon} aria-hidden="true">💳</span>
+            <span className={styles.payLabel}>Carte — bientôt</span>
           </button>
-          <button
-            type="button"
-            className={`${styles.payChip} ${mode === 'VIREMENT' ? styles.payChipSelected : ''}`}
-            onClick={() => setMode('VIREMENT')}
-            aria-pressed={mode === 'VIREMENT'}
-          >
-            <div className={styles.payIcon}>🏦</div>
-            <div className={styles.payLabel}>Virement</div>
-          </button>
-          <div className={`${styles.payChip} ${styles.payChipDisabled}`} aria-disabled="true">
-            <div className={styles.payIcon}>💳</div>
-            <div className={styles.payLabel}>Carte — bientôt</div>
-          </div>
-        </div>
+        </fieldset>
 
         {/* Détails chèque */}
         {mode === 'CHEQUE' && (
           <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <div className={styles.cardTitle}>Photo du chèque</div>
+            <h2 className={styles.cardTitle}>Photo du chèque</h2>
             <input
               ref={fileInputRef}
               type="file"
@@ -131,26 +121,25 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
             onChange={(e) => {
                 setPhotoFiles(Array.from(e.target.files ?? []))
               }}
-              aria-label="Sélectionner les photos du chèque"
             />
             <button
               type="button"
               className={`${styles.photoArea} ${photoFiles.length > 0 ? styles.photoAreaDone : ''}`}
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Prendre une photo du chèque"
             >
               {photoFiles.length > 0 ? (
                 <>
-                  <div style={{ fontSize: 32 }}>✅</div>
+                  <div style={{ fontSize: 32 }} aria-hidden="true">✅</div>
+                  <span className="sr-only">Photos sélectionnées, appuyer pour changer :</span>
                   {photoFiles.map((f) => (
                     <div key={f.name} style={{ fontSize: 13, color: 'var(--forest)' }}>{f.name}</div>
                   ))}
                 </>
               ) : (
                 <>
-                  <div style={{ fontSize: 32 }}>📷</div>
+                  <div style={{ fontSize: 32 }} aria-hidden="true">📷</div>
                   <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                    Appuyer pour prendre une ou plusieurs photos
+                    Appuyer pour prendre une ou plusieurs photos du chèque
                   </div>
                 </>
               )}
@@ -186,7 +175,7 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
 
         {mode === 'VIREMENT' && (
           <div className={styles.infoBox}>
-            <span>🏦</span>
+            <span aria-hidden="true">🏦</span>
             <span>
               Le locataire doit effectuer un virement. Confirmez la réception avant de valider.
             </span>
@@ -200,7 +189,7 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
           onClick={handleConfirmer}
           disabled={saving || montantTotal === null}
         >
-          {saving ? 'Confirmation...' : 'Confirmer l\'encaissement ✓'}
+          {saving ? 'Confirmation...' : <>Confirmer l'encaissement <span aria-hidden="true">✓</span></>}
         </button>
       </div>
     </>

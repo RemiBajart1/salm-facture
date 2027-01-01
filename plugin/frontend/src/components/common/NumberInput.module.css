@@ -4,7 +4,7 @@
   width: 168px;
   flex-shrink: 0;
   background: var(--cream);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-ui);
   border-radius: var(--radius-sm);
   overflow: hidden;
 }
@@ -26,6 +26,11 @@
   font-family: 'Source Sans 3', sans-serif;
 }
 
+.btn:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
 .btn:active:not(:disabled) {
   background: var(--green-dim);
 }
@@ -39,7 +44,6 @@
 /* Double classe : le thème WordPress stylise input[type=number] et encadrait le chiffre */
 .container .input {
   flex: 1;
-  outline: none;
   width: 100%;
   min-width: 0;
   height: auto;
@@ -55,6 +59,8 @@
   border-radius: 0;
   box-shadow: none;
   padding: 0;
+  /* Le conteneur masque les débordements : contour dessiné à l'intérieur */
+  outline-offset: -3px;
 }
 
 .container .input:disabled {
@@ -72,7 +78,7 @@
   appearance: textfield;
 }
 
-/* Repère clavier, le champ n'ayant pas de cadre propre */
+/* Cadre du champ actif */
 .container:focus-within {
   border-color: var(--forest);
 }

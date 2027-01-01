@@ -31,7 +31,7 @@ describe('BonReservationSection', () => {
     await userEvent.type(champ, '500')
     await userEvent.click(screen.getByRole('button', { name: 'Générer un bon' }))
 
-    expect(await screen.findByText(/BR-2026-001/)).toBeInTheDocument()
+    expect(await screen.findByText(/BR-2026-001 ·/)).toBeInTheDocument()
     expect(recu).toEqual({ montant_acompte: 500 })
   })
 

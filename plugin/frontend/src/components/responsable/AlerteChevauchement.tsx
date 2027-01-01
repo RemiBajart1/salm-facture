@@ -31,7 +31,7 @@ export function AlerteChevauchement({ dateArrivee, dateDepart, sejourId }: Props
 
   return (
     <div role="alert" className={styles.infoBox} style={{ marginBottom: 10 }}>
-      ⚠️ Dates déjà prises :{' '}
+      <span aria-hidden="true">⚠️</span> Dates déjà prises :{' '}
       {pris.sejours.map((s) => (
         `${s.nomLocataire} du ${jour(s.dateArrivee)} au ${jour(s.dateDepart)}${s.statut === 'NON_CONFIRME' ? ' (non confirmé)' : ''}`
       )).join(' ; ')}

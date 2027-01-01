@@ -198,7 +198,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     return (
       <div className={styles.scrollArea}>
         <div className={styles.warnBox}>
-          <span>🔒</span>
+          <span aria-hidden="true">🔒</span>
           <span>
             La facture a été émise — les suppléments sont verrouillés.
             Pour modifier, annulez la facture depuis le récapitulatif.
@@ -218,12 +218,12 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
 
         {horsCatalogue.length > 0 && (
           <div className={styles.card}>
-            <div className={styles.cardTitle}>Saisies libres et articles retirés du catalogue</div>
+            <h2 className={styles.cardTitle}>Saisies libres et articles retirés du catalogue</h2>
             {horsCatalogue.map((l) => (
               <div key={l.id} className={styles.recapLine}>
                 <span className={styles.recapLbl}>{l.designation}</span>
                 <span className={styles.recapVal}>{formatEuros(l.montant)}</span>
-                <button type="button" aria-label={`Retirer ${l.designation}`} onClick={() => retirerLibre(l.id)}>✕</button>
+                <button type="button" onClick={() => retirerLibre(l.id)}><span className="sr-only">Retirer {l.designation}</span><span aria-hidden="true">✕</span></button>
               </div>
             ))}
           </div>
@@ -232,7 +232,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         {/* Items obligatoires (adhésion) */}
         {adhesionItems.length > 0 && (
           <div className={styles.card}>
-            <div className={styles.cardTitle}>Adhésion obligatoire</div>
+            <h2 className={styles.cardTitle}>Adhésion obligatoire</h2>
             {adhesionItems.map((item) => {
               const estDejaM = dejaMembreIds.has(item.id)
               return (
@@ -247,15 +247,13 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
                       )}
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <label
                     className={`${styles.payChip} ${estDejaM ? styles.payChipSelected : ''}`}
                     style={{ minWidth: 120, fontSize: 13 }}
-                    onClick={() => toggleDejaM(item.id)}
-                    aria-pressed={estDejaM}
                   >
-                    {estDejaM ? '✓ Déjà membre' : 'Déjà membre ?'}
-                  </button>
+                    <input type="checkbox" className="sr-only" checked={estDejaM} onChange={() => toggleDejaM(item.id)} />
+                    <span>{estDejaM && <span aria-hidden="true">✓ </span>}Déjà membre</span>
+                  </label>
                 </div>
               )
             })}
@@ -263,7 +261,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
               className={styles.infoBox}
               style={{ marginTop: 8 }}
             >
-              <span>ℹ️</span>
+              <span aria-hidden="true">ℹ️</span>
               <span>
                 La carte de membre est obligatoire. Cocher "Déjà membre" si le locataire
                 possède déjà une carte valide pour l'année civile en cours.
@@ -275,7 +273,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         {/* Catalogue par catégorie */}
         {Object.entries(groupedItems).map(([cat, catItems]) => (
           <div key={cat} className={styles.card}>
-            <div className={styles.cardTitle}>{categoryLabels[cat] ?? cat}</div>
+            <h2 className={styles.cardTitle}>{categoryLabels[cat] ?? cat}</h2>
             {catItems.map((item) => {
               const qty = quantites[item.id] ?? 0
               const checked = qty > 0
@@ -288,22 +286,27 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
                     </div>
                   </div>
                   {item.unite === 'SEJOUR' ? (
-                    <button
-                      type="button"
+                    <label
                       className={`${styles.payChip} ${checked ? styles.payChipSelected : ''}`}
                       style={{ minWidth: 80, fontSize: 13 }}
-                      onClick={() => setQuantites((prev) => ({ ...prev, [item.id]: checked ? 0 : 1 }))}
-                      aria-pressed={checked}
-                      aria-label={item.designation}
                     >
-                      {checked ? '✓ Inclus' : 'Ajouter'}
-                    </button>
+                      <input
+                        type="checkbox"
+                        className="sr-only"
+                        checked={checked}
+                        onChange={() => setQuantites((prev) => ({ ...prev, [item.id]: checked ? 0 : 1 }))}
+                      />
+                      {/* Libellé stable : l'état est porté par la case */}
+                      <span>
+                        {checked && <span aria-hidden="true">✓ </span>}Inclure
+                        <span className="sr-only"> : {item.designation}</span>
+                      </span>
+                    </label>
                   ) : (
                     <NumberInput
                       value={qty}
                       onChange={(n) => setQuantites((prev) => ({ ...prev, [item.id]: n }))}
-                      aria-label={item.designation}
-                      suffixeBoutons={item.designation}
+                      libelle={item.designation}
                     />
                   )}
                 </div>
@@ -315,7 +318,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         {/* Saisies libres */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className={styles.warnBox}>
-            <span>⚠️</span>
+            <span aria-hidden="true">⚠️</span>
             <span>
               Saisie libre → marquée <strong>« À confirmer »</strong> par le trésorier ou resp.
             </span>
@@ -352,7 +355,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
             </div>
           ))}
           <button type="button" className={styles.libreBtn} onClick={handleAddLigneLibre}>
-            ＋ Ajouter un autre élément
+            <span aria-hidden="true">＋</span> Ajouter un autre élément
           </button>
         </div>
       </div>
@@ -363,7 +366,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
           onClick={handleSubmit}
           disabled={saving}
         >
-          {saving ? 'Enregistrement...' : 'Suivant — Récapitulatif →'}
+          {saving ? 'Enregistrement...' : <>Suivant — Récapitulatif <span aria-hidden="true">→</span></>}
         </button>
       </div>
     </>

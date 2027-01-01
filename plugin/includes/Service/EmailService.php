@@ -33,15 +33,26 @@ class EmailService {
     }
 
     private function build_message( array $facture, string $numero ): string {
+        $numero = htmlspecialchars( $numero );
         $assoc = htmlspecialchars( $facture['nom_association_snapshot'] );
         $nom   = htmlspecialchars( $facture['locataire_nom_snapshot'] );
         $total = number_format( (float) $facture['montant_total'], 2, ',', ' ' );
         $iban  = htmlspecialchars( $facture['iban_snapshot'] );
         return <<<HTML
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facture $numero</title>
+</head>
+<body>
 <p>Bonjour $nom,</p>
 <p>Veuillez trouver ci-joint votre facture <strong>$numero</strong> d'un montant de <strong>$total €</strong>.</p>
 <p>Pour le règlement par virement, l'IBAN est : <strong>$iban</strong></p>
 <p>Cordialement,<br>$assoc</p>
+</body>
+</html>
 HTML;
     }
 }

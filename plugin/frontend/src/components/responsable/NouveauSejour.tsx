@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import styles from './Desktop.module.css'
+import { focaliser } from '../../utils/focaliser'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { NumberInput } from '../common/NumberInput'
@@ -298,9 +299,12 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
   if (saveSuccess) {
     return (
       <div className={styles.dcard} style={{ textAlign: 'center', padding: 40 }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>✅</div>
-        <div
+        <div style={{ fontSize: 48, marginBottom: 16 }} aria-hidden="true">✅</div>
+        <h2
+          ref={focaliser}
+          tabIndex={-1}
           style={{
+            margin: 0,
             fontFamily: 'Playfair Display, serif',
             fontSize: 22,
             fontWeight: 700,
@@ -308,7 +312,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
           }}
         >
           Séjour enregistré !
-        </div>
+        </h2>
         <button
           className={styles.tnfBtn}
           style={{ marginTop: 20 }}
@@ -326,7 +330,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
 
       {/* Locataire & dates */}
       <div className={styles.dcard}>
-        <div className={styles.dcardTitle}>Locataire &amp; dates</div>
+        <h2 className={styles.dcardTitle}>Locataire &amp; dates</h2>
 
         {/* Autocomplete */}
         <div style={{ position: 'relative', marginBottom: 14 }}>
@@ -343,6 +347,9 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
               placeholder="Nom ou email..."
             />
           </div>
+          <output className="sr-only">
+            {searchResults.length > 0 ? `${searchResults.length} locataire(s) trouvé(s), dans la liste qui suit` : ''}
+          </output>
           {searchResults.length > 0 && (
             <div
               style={{
@@ -382,12 +389,12 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
 
         <div className={styles.formGrid}>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="locataire-nom">Nom / organisation</label>
-            <input id="locataire-nom" className={styles.dformInput} type="text" value={locataireNom} onChange={(e) => setLocataireNom(e.target.value)} />
+            <label className={`${styles.dformLabel} requis`} htmlFor="locataire-nom">Nom / organisation</label>
+            <input id="locataire-nom" required className={styles.dformInput} type="text" value={locataireNom} onChange={(e) => setLocataireNom(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="locataire-email">Email</label>
-            <input id="locataire-email" className={styles.dformInput} type="email" value={locataireEmail} onChange={(e) => setLocataireEmail(e.target.value)} />
+            <label className={`${styles.dformLabel} requis`} htmlFor="locataire-email">Email</label>
+            <input id="locataire-email" required className={styles.dformInput} type="email" value={locataireEmail} onChange={(e) => setLocataireEmail(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
             <label className={styles.dformLabel} htmlFor="locataire-tel">Téléphone</label>
@@ -398,19 +405,19 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
             <input id="locataire-adresse" className={styles.dformInput} type="text" value={locataireAdresse} onChange={(e) => setLocataireAdresse(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="date-arrivee">Arrivée</label>
-            <input id="date-arrivee" className={styles.dformInput} type="date" value={dateArrivee} onChange={(e) => setDateArrivee(e.target.value)} />
+            <label className={`${styles.dformLabel} requis`} htmlFor="date-arrivee">Arrivée</label>
+            <input id="date-arrivee" required className={styles.dformInput} type="date" value={dateArrivee} onChange={(e) => setDateArrivee(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="date-depart">Départ</label>
-            <input id="date-depart" className={styles.dformInput} type="date" value={dateDepart} onChange={(e) => setDateDepart(e.target.value)} />
+            <label className={`${styles.dformLabel} requis`} htmlFor="date-depart">Départ</label>
+            <input id="date-depart" required className={styles.dformInput} type="date" value={dateDepart} onChange={(e) => setDateDepart(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="heure-arrivee">🕐 Heure arrivée prévue</label>
+            <label className={styles.dformLabel} htmlFor="heure-arrivee"><span aria-hidden="true">🕐</span> Heure arrivée prévue</label>
             <input id="heure-arrivee" className={styles.dformInput} type="time" value={heureArrivee} onChange={(e) => setHeureArrivee(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="heure-depart">🕐 Heure départ prévu</label>
+            <label className={styles.dformLabel} htmlFor="heure-depart"><span aria-hidden="true">🕐</span> Heure départ prévu</label>
             <input id="heure-depart" className={styles.dformInput} type="time" value={heureDepart} onChange={(e) => setHeureDepart(e.target.value)} />
           </div>
         </div>
@@ -420,8 +427,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
         {/* Objet et nom de groupe */}
         <div className={styles.formGrid}>
           <div className={styles.dformGroup}>
-            <label className={styles.dformLabel} htmlFor="objet-sejour">
-              Objet du séjour <span style={{ color: 'var(--red)' }}>*</span>
+            <label className={`${styles.dformLabel} requis`} htmlFor="objet-sejour">
+              Objet du séjour
             </label>
             <input
               id="objet-sejour"
@@ -449,28 +456,30 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
 
       {/* Catégories */}
       <div className={styles.dcard}>
-        <div className={styles.dcardTitle}>
+        <h2 className={styles.dcardTitle}>
           Catégories de personnes &amp; tarifs
           <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400, fontFamily: 'Source Sans 3, sans-serif' }}>
             (définis par le Trésorier)
           </span>
-        </div>
+        </h2>
 
         <div className={styles.tealBox}>
-          ℹ️ Cochez les catégories qui s'appliquent à ce séjour et indiquez les effectifs prévus.
+          <span aria-hidden="true">ℹ️</span> Cochez les catégories qui s'appliquent à ce séjour et indiquez les effectifs prévus.
           Le tarif « {NOM_TARIF_PRESENCE} » est toujours présent pour permettre au gardien de saisir des journées sans nuitée.
         </div>
 
-        <div className={styles.tableWrap}>
+        <figure className={styles.tableWrap} tabIndex={0}>
+        <figcaption className="sr-only">Tableau défilable</figcaption>
           <table className={styles.table}>
+          <caption className="sr-only">Catégories de personnes et tarifs</caption>
             <thead>
               <tr>
-                <th style={{ width: 32 }}>✓</th>
-                <th>Catégorie</th>
-                <th>Prix / pers / {aLaJournee ? 'jour' : 'nuit'}</th>
-                <th>Effectif prévu</th>
-                <th>Sous-total estimé ({aLaJournee ? 'journée' : `${nbNuits} nuits`})</th>
-                <th title="Catégorie utilisée comme tarif de référence pour le forfait minimum">Réf. forfait</th>
+                <th scope="col" style={{ width: 32 }}><span className="sr-only">Catégorie retenue</span></th>
+                <th scope="col">Catégorie</th>
+                <th scope="col">Prix / pers / {aLaJournee ? 'jour' : 'nuit'}</th>
+                <th scope="col">Effectif prévu</th>
+                <th scope="col">Sous-total estimé ({aLaJournee ? 'journée' : `${nbNuits} nuits`})</th>
+                <th scope="col" title="Catégorie utilisée comme tarif de référence pour le forfait minimum">Réf. forfait</th>
               </tr>
             </thead>
             <tbody>
@@ -483,15 +492,16 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                   ? cat.nbPrevues * prix * (isPresence ? 1 : nbNuits)
                   : null
                 return (
-                  <tr key={tarif.id} style={{ opacity: cat.active ? 1 : 0.5 }}>
+                  <tr key={tarif.id} className={cat.active ? undefined : styles.ligneInactive}>
                     <td>
+                      <label className="sr-only" htmlFor={`actif-${tarif.id}`}>Activer {tarif.nom}</label>
                       <input
                         type="checkbox"
                         checked={cat.active}
                         onChange={() => handleCategorieToggle(idx)}
                         disabled={isPresence}
-                        style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
-                        aria-label={`Activer ${tarif.nom}`}
+                        style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
+                        id={`actif-${tarif.id}`}
                         title={isPresence ? 'Ce tarif est toujours actif' : undefined}
                       />
                     </td>
@@ -509,7 +519,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                         value={cat.nbPrevues}
                         onChange={(n) => handleEffectifChange(idx, n)}
                         disabled={!cat.active}
-                        inputLabel={`Effectif ${tarif.nom}`}
+                        libelle={`Effectif ${tarif.nom}`}
                         suffixeBoutons={`effectif ${tarif.nom}`}
                       />
                     </td>
@@ -520,15 +530,18 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                     </td>
                     <td style={{ textAlign: 'center' }}>
                       {!isPresence && (
+                        <>
+                        <label className="sr-only" htmlFor={`forfait-${tarif.id}`}>Référence forfait {tarif.nom}</label>
                         <input
                           type="radio"
                           name="tarifForfaitRef"
                           checked={tarifForfaitCategorieId === tarif.id}
                           onChange={() => setTarifForfaitCategorieId(tarif.id)}
                           disabled={!cat.active}
-                          style={{ accentColor: 'var(--teal)', width: 16, height: 16 }}
-                          aria-label={`Référence forfait ${tarif.nom}`}
+                          style={{ accentColor: 'var(--teal)', width: 24, height: 24 }}
+                          id={`forfait-${tarif.id}`}
                         />
+                        </>
                       )}
                     </td>
                   </tr>
@@ -536,17 +549,17 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
               })}
             </tbody>
           </table>
-        </div>
+        </figure>
 
         <div className={styles.summaryRow}>
           <div className={styles.dformGroup}>
-            <div className={styles.dformLabel}>Minimum total facturé</div>
+            <div className={styles.dformLabel} aria-hidden="true">Minimum total facturé</div>
             <NumberInput
               value={minCorrige ?? minPersonnes}
               min={1}
               onChange={(n) => setMinSaisi({ valeur: n, journee: aLaJournee })}
               onVide={() => setMinSaisi(null)}
-              inputLabel="Minimum total facturé"
+              libelle="Minimum total facturé"
               suffixeBoutons="le minimum facturé"
             />
           </div>
@@ -554,7 +567,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
             <div className={styles.summaryChipLabel}>Effectif total prévu</div>
             <div className={styles.summaryChipValue}>{totalEffectif}</div>
             <div className={styles.summaryChipSub}>
-              {totalEffectif >= minPersonnes ? '≥ minimum ✓' : `< minimum (${minPersonnes})`}
+              {totalEffectif >= minPersonnes ? <>≥ minimum <span aria-hidden="true">✓</span></> : `< minimum (${minPersonnes})`}
             </div>
           </div>
           <div className={styles.summaryChip}>
@@ -568,9 +581,9 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
       {/* Adhésion */}
       {adhesionItems.length > 0 && (
         <div className={styles.dcard}>
-          <div className={styles.dcardTitle}>Carte de membre</div>
+          <h2 className={styles.dcardTitle}>Carte de membre</h2>
           <div className={styles.tealBox}>
-            ℹ️ Si le groupe est déjà adhérent pour l'année civile, cochez cette case. La carte ne sera pas facturée.
+            <span aria-hidden="true">ℹ️</span> Si le groupe est déjà adhérent pour l'année civile, cochez cette case. La carte ne sera pas facturée.
           </div>
           {adhesionItems.map((item) => {
             const estDejaM = dejaMembreIds.has(item.id)
@@ -581,7 +594,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                   type="checkbox"
                   checked={estDejaM}
                   onChange={() => toggleDejaM(item.id)}
-                  style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
+                  style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
                 />
                 <label htmlFor={`deja-membre-${item.id}`} style={{ cursor: 'pointer', fontSize: 14 }}>
                   Groupe déjà membre pour l'année civile
@@ -598,9 +611,9 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
       {/* Suppléments prévus */}
       {proposes.length > 0 && (
         <div className={styles.dcard}>
-          <div className={styles.dcardTitle}>Suppléments prévus</div>
+          <h2 className={styles.dcardTitle}>Suppléments prévus</h2>
           <div className={styles.tealBox}>
-            ℹ️ Indiquez les suppléments et quantités que le gardien retrouvera déjà saisis. Il pourra les modifier ou en ajouter d'autres.
+            <span aria-hidden="true">ℹ️</span> Indiquez les suppléments et quantités que le gardien retrouvera déjà saisis. Il pourra les modifier ou en ajouter d'autres.
           </div>
           {Object.entries(
             proposes.reduce<Record<string, ConfigItem[]>>((acc, item) => {
@@ -625,7 +638,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                   </>
                 )
                 return (
-                  <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '6px 0' }}>
+                  <div key={item.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: '6px 0' }}>
                     {item.unite === 'SEJOUR' ? (
                       <>
                         <input
@@ -633,13 +646,13 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
                           type="checkbox"
                           checked={quantite > 0}
                           onChange={() => definirQuantite(item.id, quantite > 0 ? 0 : 1)}
-                          style={{ width: 16, height: 16, accentColor: 'var(--teal)' }}
+                          style={{ width: 24, height: 24, accentColor: 'var(--teal)' }}
                         />
                         <label htmlFor={`presel-${item.id}`} style={{ cursor: 'pointer', fontSize: 13 }}>{detail}</label>
                       </>
                     ) : (
                       <>
-                        <NumberInput value={quantite} onChange={(n) => definirQuantite(item.id, n)} aria-label={item.designation} />
+                        <NumberInput value={quantite} onChange={(n) => definirQuantite(item.id, n)} libelle={item.designation} />
                         <span style={{ fontSize: 13 }}>{detail}</span>
                       </>
                     )}
@@ -653,7 +666,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
 
       {/* Paiement */}
       <div className={styles.dcard}>
-        <div className={styles.dcardTitle}>Conditions de paiement</div>
+        <h2 className={styles.dcardTitle}>Conditions de paiement</h2>
         <div className={`${styles.formGrid} ${styles.cols3}`}>
           <div className={styles.dformGroup}>
             <label className={styles.dformLabel} htmlFor="mode-paiement">Mode de paiement</label>

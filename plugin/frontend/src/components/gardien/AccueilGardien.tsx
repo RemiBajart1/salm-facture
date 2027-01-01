@@ -43,22 +43,17 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
   return (
     <div className={styles.scrollArea}>
       {/* Toggle filtre */}
-      <div className={styles.filterRow}>
-        <button
-          type="button"
-          className={`${styles.filterChip} ${!showAll ? styles.filterChipActive : ''}`}
-          onClick={() => setShowAll(false)}
-        >
+      <fieldset className={styles.filterRow}>
+        <legend className="sr-only">Séjours affichés</legend>
+        <label className={`${styles.filterChip} ${!showAll ? styles.filterChipActive : ''}`}>
+          <input type="radio" className="sr-only" name="filtre-sejours" checked={!showAll} onChange={() => setShowAll(false)} />
           En cours / à venir
-        </button>
-        <button
-          type="button"
-          className={`${styles.filterChip} ${showAll ? styles.filterChipActive : ''}`}
-          onClick={() => setShowAll(true)}
-        >
+        </label>
+        <label className={`${styles.filterChip} ${showAll ? styles.filterChipActive : ''}`}>
+          <input type="radio" className="sr-only" name="filtre-sejours" checked={showAll} onChange={() => setShowAll(true)} />
           Tous
-        </button>
-      </div>
+        </label>
+      </fieldset>
 
       {sejours.length === 0 && (
         <div className={styles.emptyState}>
@@ -67,7 +62,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
       )}
 
       {/* Liste des séjours */}
-      <div className={styles.sejourList}>
+      <ul className={styles.sejourList}>
         {sejours.map((sejour) => {
           const past = isPast(sejour)
           const highlighted = sejour.id === highlightedId
@@ -80,7 +75,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
           ].filter(Boolean).join(' ')
 
           return (
-            <div key={sejour.id}>
+            <li key={sejour.id}>
             <button
               type="button"
               className={cardClass}
@@ -89,13 +84,13 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
             >
               <div className={styles.sejourListHeader}>
                 <div className={styles.sejourListDates}>
-                  {formatDate(sejour.dateArrivee)} → {formatDate(sejour.dateDepart)}
+                  {formatDate(sejour.dateArrivee)} <span aria-hidden="true">→</span><span className="sr-only">au</span> {formatDate(sejour.dateDepart)}
                   <span className={styles.sejourListNuits}>
                     {formatDuree(sejour.nbNuits)}
                   </span>
                 </div>
                 <span className={styles.sejourListBadge} data-statut={sejour.statut}>
-                  {isCurrent(sejour) && '● '}{sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
+                  {isCurrent(sejour) && <span aria-hidden="true">● </span>}{past && 'Passé · '}{highlighted && !past && <span className="sr-only">{isCurrent(sejour) ? 'En cours · ' : 'Prochain séjour · '}</span>}{sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>
@@ -106,15 +101,15 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
             {!nonConfirme && (
               <>
                 <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
-                  ☑️ Checklist
+                  <span aria-hidden="true">☑️</span> Checklist<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
                 </button>
-                <BonGardien sejourId={sejour.id} />
+                <BonGardien sejourId={sejour.id} contexte={`séjour du ${formatDate(sejour.dateArrivee)}`} />
               </>
             )}
-            </div>
+            </li>
           )
         })}
-      </div>
+      </ul>
     </div>
   )
 }

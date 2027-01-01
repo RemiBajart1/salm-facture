@@ -60,6 +60,13 @@ export function TarifsPersonne() {
     }
   }
 
+  /** Ligne dont le bouton « Modifier » reprend le focus à la sortie de l'édition */
+  const [retourFocus, setRetourFocus] = useState<string | null>(null)
+  const fermerEdition = () => {
+    setRetourFocus(editingId)
+    setEditingId(null)
+  }
+
   const handleStartEdit = (t: TarifPersonne) => {
     setEditingId(t.id)
     setEditNom(t.nom)
@@ -107,7 +114,7 @@ export function TarifsPersonne() {
         description: editDesc || undefined,
       })
       setTarifs((prev) => prev.map((t) => (t.id === editingId ? updated : t)))
-      setEditingId(null)
+      fermerEdition()
     } catch (err) {
       console.error('Erreur mise à jour tarif:', err)
       setActionError('Une erreur est survenue.')
@@ -119,24 +126,25 @@ export function TarifsPersonne() {
 
   return (
     <div className={styles.dcard}>
-      <div className={styles.dcardTitle}>
+      <h2 className={styles.dcardTitle}>
         Tarifs par personne / nuit
         <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400, fontFamily: 'Source Sans 3, sans-serif' }}>
           Ordre d'affichage : par ordre de création
         </span>
-      </div>
+      </h2>
 
       <div className={styles.tealBox}>
-        ⚠️ La modification d'un tarif n'affecte <strong>pas les séjours existants</strong> (les prix sont copiés au moment de la création du séjour).
+        <span aria-hidden="true">⚠️</span> La modification d'un tarif n'affecte <strong>pas les séjours existants</strong> (les prix sont copiés au moment de la création du séjour).
       </div>
 
       {confirmDeactivateId && (
-        <div className={styles.tealBox}>
+        <div className={styles.tealBox} role="alert">
           Ce tarif est utilisé par des séjours existants et ne peut pas être supprimé.{' '}
           <button
             type="button"
             className={styles.tblEdit}
             onClick={() => handleDeactivate(confirmDeactivateId)}
+            autoFocus
             style={{ marginLeft: 8 }}
           >
             Désactiver à la place
@@ -154,54 +162,65 @@ export function TarifsPersonne() {
 
       {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
 
-      <div className={styles.tableWrap}>
+      <figure className={styles.tableWrap} tabIndex={0}>
+        <figcaption className="sr-only">Tableau défilable</figcaption>
         <table className={styles.table}>
+          <caption className="sr-only">Tarifs par personne</caption>
           <thead>
             <tr>
-              <th style={{ width: 28 }}></th>
-              <th>Nom de la catégorie</th>
-              <th>Prix / pers / nuit</th>
-              <th>Description</th>
-              <th>Statut</th>
-              <th style={{ width: 160 }}>Actions</th>
+              <th scope="col" style={{ width: 28 }}><span className="sr-only">Ordre</span></th>
+              <th scope="col">Nom de la catégorie</th>
+              <th scope="col">Prix / pers / nuit</th>
+              <th scope="col">Description</th>
+              <th scope="col">Statut</th>
+              <th scope="col" style={{ width: 160 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
             {tarifs.map((tarif) => (
               <tr key={tarif.id}>
-                <td><span className={styles.dragHandle}>⠿</span></td>
+                <td><span className={styles.dragHandle} aria-hidden="true">⠿</span></td>
                 <td>
                   {editingId === tarif.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`nom-${tarif.id}`}>Nom de la catégorie {tarif.nom}</label>
                     <input
                       className={styles.dformInput}
-                      value={editNom}
+                      id={`nom-${tarif.id}`} autoFocus value={editNom}
                       onChange={(e) => setEditNom(e.target.value)}
                       style={{ padding: '6px 10px' }}
                     />
+                    </>
                   ) : (
                     <strong>{tarif.nom}</strong>
                   )}
                 </td>
                 <td>
                   {editingId === tarif.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`prix-${tarif.id}`}>Prix de {tarif.nom}</label>
                     <input
                       className={styles.dformInput}
-                      value={editPrix}
+                      id={`prix-${tarif.id}`} value={editPrix}
                       onChange={(e) => setEditPrix(e.target.value)}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
+                    </>
                   ) : (
                     <span className={styles.priceCell}>{formatEuros(tarif.prixNuit)}</span>
                   )}
                 </td>
                 <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {editingId === tarif.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`desc-${tarif.id}`}>Description de {tarif.nom}</label>
                     <input
                       className={styles.dformInput}
-                      value={editDesc}
+                      id={`desc-${tarif.id}`} value={editDesc}
                       onChange={(e) => setEditDesc(e.target.value)}
                       style={{ padding: '6px 10px' }}
                     />
+                    </>
                   ) : (
                     tarif.description ?? '—'
                   )}
@@ -213,9 +232,9 @@ export function TarifsPersonne() {
                 </td>
                 <td>
                   {editingId === tarif.id ? (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" className={styles.btnValider} onClick={handleSaveEdit}>✓</button>
-                      <button type="button" className={styles.tblEdit} onClick={() => setEditingId(null)}>✕</button>
+                    <div key="edition" style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" className={styles.btnValider} onClick={handleSaveEdit}><span className="sr-only">Enregistrer</span><span aria-hidden="true">✓</span></button>
+                      <button type="button" className={styles.tblEdit} onClick={fermerEdition}><span className="sr-only">Annuler la modification</span><span aria-hidden="true">✕</span></button>
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -223,8 +242,9 @@ export function TarifsPersonne() {
                         type="button"
                         className={styles.tblEdit}
                         onClick={() => handleStartEdit(tarif)}
+                        autoFocus={retourFocus === tarif.id}
                       >
-                        ✎ Modifier
+                        <span aria-hidden="true">✎</span> Modifier{' '}<span className="sr-only">{tarif.nom}</span>
                       </button>
                       {tarif.actif && (
                         <button
@@ -232,7 +252,7 @@ export function TarifsPersonne() {
                           className={styles.tblDel}
                           onClick={() => handleDelete(tarif.id)}
                         >
-                          Supprimer
+                          Supprimer{' '}<span className="sr-only">{tarif.nom}</span>
                         </button>
                       )}
                     </div>
@@ -242,36 +262,36 @@ export function TarifsPersonne() {
             ))}
           </tbody>
         </table>
-      </div>
+      </figure>
 
       {/* Formulaire ajout */}
       <div className={styles.tarifNewForm}>
         <div>
-          <div className={styles.tnfLabel}>Nom de la catégorie</div>
+          <label className={`${styles.tnfLabel} requis`} htmlFor="nouveau-tarif-nom">Nom de la catégorie</label>
           <input
             className={styles.tnfInput}
             type="text"
-            value={newNom}
+            id="nouveau-tarif-nom" required value={newNom}
             onChange={(e) => setNewNom(e.target.value)}
             placeholder="Ex: Membres actifs"
           />
         </div>
         <div>
-          <div className={styles.tnfLabel}>Prix / nuit (€)</div>
+          <label className={`${styles.tnfLabel} requis`} htmlFor="nouveau-tarif-prix">Prix / nuit (€)</label>
           <input
             className={styles.tnfInput}
             type="text"
-            value={newPrix}
+            id="nouveau-tarif-prix" required value={newPrix}
             onChange={(e) => setNewPrix(e.target.value)}
             placeholder="16,00"
           />
         </div>
         <div>
-          <div className={styles.tnfLabel}>Description (optionnelle)</div>
+          <label className={`${styles.tnfLabel}`} htmlFor="nouveau-tarif-desc">Description (optionnelle)</label>
           <input
             className={styles.tnfInput}
             type="text"
-            value={newDesc}
+            id="nouveau-tarif-desc" value={newDesc}
             onChange={(e) => setNewDesc(e.target.value)}
             placeholder="Ex: Membres de l'union locale"
           />
@@ -282,7 +302,7 @@ export function TarifsPersonne() {
           onClick={handleCreate}
           disabled={saving || !newNom || !newPrix}
         >
-          + Ajouter
+          <span aria-hidden="true">+</span> Ajouter
         </button>
       </div>
     </div>

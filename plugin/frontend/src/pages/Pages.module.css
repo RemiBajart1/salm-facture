@@ -52,11 +52,12 @@
   font-weight: 700;
   color: white;
   flex: 1;
+  margin: 0;
 }
 
 .stepLbl {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.9);
   white-space: nowrap;
 }
 
@@ -131,6 +132,21 @@
 
 .dtabActive {
   background: white;
+  /* Forme, et pas seulement couleur */
+  text-decoration: underline;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 3px;
   color: var(--forest);
   box-shadow: var(--shadow);
+}
+
+.subHeader :focus-visible {
+  outline-color: white;
+  box-shadow: none;
+}
+
+/* Reflow à 320 px : un tableau large défile dans son cadre au lieu d'élargir la page */
+.desktopContainer > * {
+  min-width: 0;
+  max-width: 100%;
 }

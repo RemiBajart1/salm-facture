@@ -22,7 +22,7 @@ export function StatistiquesSejoursCartes({ version }: { version: number }) {
       })
   }, [version])
 
-  if (erreur) return <div className={styles.infoBox}>Les totaux n'ont pas pu être calculés.</div>
+  if (erreur) return <output className={styles.infoBox}>Les totaux n'ont pas pu être calculés.</output>
   if (!stats) return null
 
   const { precedent, courant, suivant } = stats.ca

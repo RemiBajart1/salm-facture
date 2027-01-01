@@ -1,0 +1,130 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import axe from 'axe-core'
+import { describe, expect, it, vi } from 'vitest'
+import { handlers } from './mocks/handlers'
+import { server } from './test/server'
+import { AdministrateurPage } from './pages/AdministrateurPage'
+import { GardienPage } from './pages/GardienPage'
+import { ResponsablePage } from './pages/ResponsablePage'
+import { TresorierPage } from './pages/TresorierPage'
+
+/** Attributs ARIA sans équivalent HTML natif (voir instructions/spec_techniques/accessibilite.md). */
+const ARIA_ADMIS = ['aria-hidden', 'aria-current', 'aria-sort', 'aria-invalid', 'aria-describedby', 'aria-labelledby', 'aria-label', 'role="alert"', 'role="main"']
+
+const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
+
+vi.mock('./contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: 'resp_location' } }) }))
+
+/** Règles axe vérifiables sous jsdom : contrastes et mise en page se contrôlent dans un navigateur. */
+async function violations() {
+  await waitFor(() => expect(screen.queryByText(/Chargement/)).not.toBeInTheDocument())
+  const resultat = await axe.run(document.body, {
+    runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'],
+    rules: { 'color-contrast': { enabled: false } },
+  })
+  return resultat.violations.map((v) => `${v.id} : ${v.nodes.map((n) => n.html).join(' | ')}`)
+}
+
+const cliquer = async (nom: RegExp) => userEvent.click((await screen.findAllByRole('button', { name: nom }))[0]!)
+
+describe('accessibilité des écrans', () => {
+  it('n’emploie ARIA que faute d’élément HTML natif', () => {
+    const ecarts = Object.entries(sources).flatMap(([fichier, source]) => {
+      // Le `>` d'une fonction fléchée ne ferme pas la balise
+      const code = source.split('=>').join('')
+      return (code.match(/\baria-[a-z]+|\brole="[a-z]+"/g) ?? [])
+        .filter((attribut) => !ARIA_ADMIS.includes(attribut))
+        // `aria-label` ne nomme que des repères : jamais un champ, un bouton ou un lien
+        .concat((code.match(/<(?!nav\b)[a-zA-Z]+\b[^<>]*?\saria-label=/g) ?? []))
+        .map((attribut) => `${fichier} : ${attribut}`)
+    })
+    expect(ecarts).toEqual([])
+  })
+
+  const avecDonnees = () => server.use(...handlers)
+
+  it('responsable location : les trois rubriques et le détail d’un séjour', async () => {
+    avecDonnees()
+    render(<ResponsablePage />)
+    await screen.findByRole('table')
+    expect(await violations()).toEqual([])
+
+    await cliquer(/À confirmer/)
+    await screen.findByRole('heading', { name: /Saisies libres/ })
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Séjours & factures/)
+    await userEvent.click(await screen.findByRole('checkbox', { name: /Masquer/ }))
+    await screen.findAllByRole('button', { name: /Voir/ })
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Voir/)
+    await screen.findByRole('dialog')
+    await screen.findByRole('heading', { name: 'Informations générales' })
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Modifier/)
+    expect(await violations()).toEqual([])
+    // Le bouton « Modifier » a disparu : le focus reste dans la fenêtre
+    await waitFor(() => expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement))
+    expect(document.activeElement).not.toBe(document.body)
+  })
+
+  it('trésorier : chaque rubrique', async () => {
+    avecDonnees()
+    render(<TresorierPage />)
+    await screen.findByRole('table')
+    expect(await violations()).toEqual([])
+
+    for (const rubrique of [/Items suppléments/, /Configuration site/, /Tableau de bord/]) {
+      await cliquer(rubrique)
+      await screen.findByRole('table')
+      expect(await violations()).toEqual([])
+    }
+  })
+
+  it('trésorier : le focus revient sur « Modifier », jamais sur « Supprimer »', async () => {
+    avecDonnees()
+    render(<TresorierPage />)
+    for (const rubrique of [/Tarifs/, /Items suppléments/]) {
+      await cliquer(rubrique)
+      const modifier = (await screen.findAllByRole('button', { name: /^Modifier/ }))[0]!
+      const nom = modifier.textContent!.replace(/^✎\s*/, '')
+      await userEvent.click(modifier)
+      await userEvent.click(screen.getByRole('button', { name: 'Annuler la modification' }))
+      expect(screen.getByRole('button', { name: nom })).toHaveFocus()
+    }
+  })
+
+  it('administrateur : checklists', async () => {
+    avecDonnees()
+    render(<AdministrateurPage />)
+    await screen.findAllByRole('textbox', { name: 'Nom de la checklist' })
+    expect(await violations()).toEqual([])
+  })
+
+  it('gardien : accueil, checklist, saisie, suppléments et récapitulatif', async () => {
+    avecDonnees()
+    render(<GardienPage />)
+    await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
+    await screen.findAllByRole('button', { name: /Checklist/ })
+    expect(await violations()).toEqual([])
+
+    await cliquer(/Checklist/)
+    await screen.findByRole('heading', { level: 1, name: 'Checklist' })
+    expect(await violations()).toEqual([])
+    await cliquer(/Accueil/)
+
+    await userEvent.click((await screen.findAllByText(/→/))[0]!.closest('button')!)
+    await screen.findByRole('heading', { level: 1, name: 'Personnes' })
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+    expect(await violations()).toEqual([])
+
+    for (const [suivant, titre] of [[/Suivant/, 'Suppléments'], [/Suivant/, 'Récapitulatif']] as const) {
+      await cliquer(suivant)
+      await screen.findByRole('heading', { level: 1, name: titre })
+      expect(await violations()).toEqual([])
+    }
+  })
+})

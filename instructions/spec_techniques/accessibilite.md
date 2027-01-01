@@ -8,8 +8,22 @@ Référence : WCAG 2.2 niveau AA. Toute interface (React, HTML généré côté 
 ### Structure et sémantique
 - [ ] Élément natif adapté à l'usage : `button` (action), `a` (navigation), `nav`, `main`, `h1`–`h6`, `table`, `ul`, `fieldset`, `dialog`.
 - [ ] Aucun `div` / `span` cliquable.
+- [ ] **HTML natif d'abord, ARIA en dernier recours** (première règle ARIA du W3C) :
+
+  | Besoin | Natif |
+  |---|---|
+  | Nommer un champ | `<label htmlFor>` (masqué par `.sr-only` si besoin) |
+  | Nommer un bouton ou un lien | texte visible, complété par `<span className="sr-only">` |
+  | Grouper des champs | `fieldset` + `legend` |
+  | Bascule, choix unique | `input type="checkbox"` / `type="radio"` |
+  | Message de statut | `output` |
+  | Nommer un tableau, une zone défilante | `caption`, `figure` + `figcaption` |
+
+  Seuls admis, faute d'équivalent natif : `aria-hidden` (décor), `aria-current`, `aria-sort`, `aria-invalid`,
+  `aria-describedby` (message d'erreur d'un champ), `aria-labelledby` (`dialog`), `aria-label` (distinguer
+  plusieurs `nav`) et `role="alert"`. Le test `accessibilite.test.tsx` refuse les autres.
 - [ ] Un seul `h1` par écran, niveaux de titres sans saut.
-- [ ] Tableaux de données : `th` avec `scope`, nom accessible (`aria-label` ou `caption`).
+- [ ] Tableaux de données : `th` avec `scope`, `caption`.
 - [ ] `lang="fr"` sur chaque document HTML, titre de document renseigné.
 
 ### Clavier et focus
@@ -28,10 +42,10 @@ Référence : WCAG 2.2 niveau AA. Toute interface (React, HTML généré côté 
 - [ ] Animations coupées si `prefers-reduced-motion`.
 
 ### Formulaires et messages
-- [ ] Chaque champ a un libellé associé (`label htmlFor`, sinon `aria-label`) ; un placeholder n'est pas un libellé.
+- [ ] Chaque champ a un libellé associé (`label htmlFor`) ; un placeholder n'est pas un libellé.
 - [ ] Champs obligatoires : attribut `required` et repère visible.
-- [ ] Bouton à icône seule : `aria-label`. Le nom accessible contient le texte visible.
-- [ ] Erreurs : `role="alert"` ; confirmations : `role="status"` ; champ en erreur : `aria-invalid` et `aria-describedby`.
+- [ ] Bouton à icône seule : texte `.sr-only`. Le nom accessible contient le texte visible.
+- [ ] Erreurs : `role="alert"` ; confirmations : `output` ; champ en erreur : `aria-invalid` et `aria-describedby`.
 - [ ] Cible cliquable d'au moins 24 × 24 px.
 
 ## Vérification

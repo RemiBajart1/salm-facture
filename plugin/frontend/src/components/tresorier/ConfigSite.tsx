@@ -27,6 +27,13 @@ export function ConfigSite() {
       .finally(() => setLoading(false))
   }, [])
 
+  /** Paramètre dont le bouton « Modifier » reprend le focus à la sortie de l'édition */
+  const [retourFocus, setRetourFocus] = useState<string | null>(null)
+  const fermerEdition = () => {
+    setRetourFocus(editingCle)
+    setEditingCle(null)
+  }
+
   const handleEdit = (entry: ConfigSiteEntry) => {
     setEditingCle(entry.cle)
     setEditingValeur(entry.valeur)
@@ -44,7 +51,7 @@ export function ConfigSite() {
         prev.map((e) => (e.cle === editingCle ? { ...e, valeur: editingValeur } : e)),
       )
       setSaveSuccess(`Paramètre "${editingCle}" mis à jour.`)
-      setEditingCle(null)
+      fermerEdition()
     } catch (err) {
       console.error('Erreur mise à jour config:', err)
       setSaveError('Une erreur est survenue. Veuillez réessayer.')
@@ -58,36 +65,51 @@ export function ConfigSite() {
 
   return (
     <div className={styles.dcard}>
-      <div className={styles.dcardTitle}>Configuration du site</div>
+      <h2 className={styles.dcardTitle}>Configuration du site</h2>
 
       {saveError && <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />}
-      {saveSuccess && (
-        <div className={styles.infoBox} style={{ marginBottom: 12 }}>
-          ✓ {saveSuccess}
-        </div>
-      )}
+      <output>
+        {saveSuccess && (
+          <span className={styles.infoBox} style={{ display: 'block', marginBottom: 12 }}>
+            <span aria-hidden="true">✓</span> {saveSuccess}
+          </span>
+        )}
+      </output>
 
       <table className={styles.configTable}>
+          <caption className="sr-only">Paramètres du site</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Paramètre</th>
+            <th scope="col">Valeur</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
         <tbody>
           {config.map((entry) => (
             <tr key={entry.cle}>
-              <td>
+              <th scope="row">
                 {entry.description ?? entry.cle}
                 <div style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2, fontFamily: 'JetBrains Mono, monospace' }}>
                   {entry.cle}
                 </div>
-              </td>
+              </th>
               <td>
                 {editingCle === entry.cle && entry.cle.startsWith('bon_') ? (
+                  <>
+                  <label className="sr-only" htmlFor={`valeur-${entry.cle}`}>Valeur de {entry.cle}</label>
                   <textarea
                     className={styles.dformInput}
                     value={editingValeur}
                     onChange={(e) => setEditingValeur(e.target.value)}
                     rows={6}
                     autoFocus
-                    aria-label={`Valeur de ${entry.cle}`}
+                    id={`valeur-${entry.cle}`}
                   />
+                  </>
                 ) : editingCle === entry.cle ? (
+                  <>
+                  <label className="sr-only" htmlFor={`valeur-${entry.cle}`}>Valeur de {entry.cle}</label>
                   <input
                     className={styles.dformInput}
                     value={editingValeur}
@@ -96,17 +118,18 @@ export function ConfigSite() {
                     autoFocus
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') handleSave()
-                      if (e.key === 'Escape') setEditingCle(null)
+                      if (e.key === 'Escape') fermerEdition()
                     }}
-                    aria-label={`Valeur de ${entry.cle}`}
+                    id={`valeur-${entry.cle}`}
                   />
+                  </>
                 ) : (
                   <span style={{ whiteSpace: 'pre-wrap' }}>{entry.valeur}</span>
                 )}
               </td>
               <td>
                 {editingCle === entry.cle ? (
-                  <div style={{ display: 'flex', gap: 6 }}>
+                  <div key="edition" style={{ display: 'flex', gap: 6 }}>
                     <button
                       type="button"
                       className={styles.btnValider}
@@ -114,14 +137,16 @@ export function ConfigSite() {
                       disabled={saving}
                       style={{ fontSize: 11 }}
                     >
-                      ✓
+                      <span className="sr-only">Enregistrer {entry.cle}</span>
+                      <span aria-hidden="true">✓</span>
                     </button>
                     <button
                       type="button"
                       className={styles.tblEdit}
-                      onClick={() => setEditingCle(null)}
+                      onClick={fermerEdition}
                     >
-                      ✕
+                      <span className="sr-only">Annuler la modification de {entry.cle}</span>
+                      <span aria-hidden="true">✕</span>
                     </button>
                   </div>
                 ) : (
@@ -129,8 +154,10 @@ export function ConfigSite() {
                     type="button"
                     className={styles.tblEdit}
                     onClick={() => handleEdit(entry)}
+                    autoFocus={retourFocus === entry.cle}
                   >
-                    ✎
+                    <span className="sr-only">Modifier {entry.cle}</span>
+                    <span aria-hidden="true">✎</span>
                   </button>
                 )}
               </td>

@@ -215,7 +215,7 @@
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-muted);
-  margin-bottom: 12px;
+  margin: 0 0 12px;
 }
 
 .contactRow {
@@ -275,13 +275,12 @@
 
 .formInput {
   background: var(--cream);
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-ui);
   border-radius: var(--radius-sm);
   padding: 13px 14px;
   font-size: 16px;
   color: var(--text);
   width: 100%;
-  outline: none;
   transition: border-color 0.2s;
 }
 
@@ -445,6 +444,7 @@
 /* ── Suppléments ── */
 .supplementItem {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
@@ -505,13 +505,14 @@
 
 /* ── Paiement ── */
 .payMode {
+  position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 
 .payChip {
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-ui);
   border-radius: var(--radius-sm);
   padding: 13px 10px;
   text-align: center;
@@ -526,11 +527,13 @@
 
 .payChipSelected {
   border-color: var(--forest);
+  /* Forme, et pas seulement couleur */
+  box-shadow: inset 0 0 0 2px var(--forest);
   background: var(--green-dim);
 }
 
 .payChipDisabled {
-  opacity: 0.4;
+  border-style: dashed;
   cursor: not-allowed;
   grid-column: 1 / -1;
 }
@@ -615,6 +618,7 @@
   font-size: 22px;
   font-weight: 800;
   color: var(--forest);
+  margin: 0;
 }
 
 .successSub {
@@ -632,7 +636,7 @@
 .filterChip {
   padding: 7px 14px;
   border-radius: 20px;
-  border: 1.5px solid var(--border);
+  border: 1.5px solid var(--border-ui);
   background: white;
   font-size: 12px;
   font-weight: 600;
@@ -649,6 +653,7 @@
 
 /* ── Liste des séjours ── */
 .sejourList {
+  list-style: none;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -675,7 +680,7 @@
 }
 
 .sejourCardDimmed {
-  opacity: 0.5;
+  background: var(--cream-dk);
   box-shadow: none;
 }
 
@@ -765,4 +770,35 @@
   font-size: 12px;
   color: var(--text-muted);
   margin-top: 2px;
+}
+
+/* Titres : conserver l'apparence des anciens blocs */
+.cardTitle,
+.subHeaderTitle {
+  line-height: 1.4;
+}
+
+/* Ancre les radios et cases masqués : sans cela ils ne défilent pas avec leur libellé */
+.payChip,
+.filterChip {
+  position: relative;
+}
+
+/* fieldset : la légende reste dans le flux, à l'intérieur du cadre */
+.payMode > legend,
+.carteChamps > legend {
+  float: left;
+  width: 100%;
+}
+
+.payMode > legend {
+  grid-column: 1 / -1;
+}
+
+.carteChamps {
+  border: 1px solid var(--border);
+}
+
+.carteChamps > legend + * {
+  clear: both;
 }

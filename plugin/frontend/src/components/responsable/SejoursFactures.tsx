@@ -5,6 +5,7 @@ import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
+import { Modale } from '../common/Modale'
 import { reservationApi, sejourApi } from '../../services/api'
 import type { Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
@@ -258,13 +259,14 @@ export function SejoursFactures() {
 
       <div className={styles.dcard}>
         <div className={styles.dcardTitle}>
-          Séjours &amp; factures
+          <h2>Séjours &amp; factures</h2>
+          <label className="sr-only" htmlFor="filtre-statut">Filtrer par statut</label>
           <select
             className={styles.dformInput}
             style={{ width: 'auto', padding: '6px 12px', fontSize: 13 }}
             value={statutFiltre}
             onChange={(e) => filtrer(setStatutFiltre)(e.target.value)}
-            aria-label="Filtrer par statut"
+            id="filtre-statut"
           >
             <option value="">Tous les statuts</option>
             <option value="NON_CONFIRME">Non confirmé</option>
@@ -303,7 +305,7 @@ export function SejoursFactures() {
             type="checkbox"
             checked={futursSeuls}
             onChange={(e) => filtrer(setFutursSeuls)(e.target.checked)}
-            style={{ width: 16, height: 16, accentColor: 'var(--forest)' }}
+            style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
           />
           Masquer les séjours passés
         </label>
@@ -312,27 +314,29 @@ export function SejoursFactures() {
         {error && <ErrorBanner message={error} />}
         {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
 
-        <div className={styles.tableWrap}>
+        <figure className={styles.tableWrap} tabIndex={0}>
+        <figcaption className="sr-only">Tableau défilable</figcaption>
           <table className={styles.table}>
+          <caption className="sr-only">Séjours et factures</caption>
             <thead>
               <tr>
-                <th>Locataire</th>
-                <th>Objet / Groupe</th>
-                <th aria-sort={tri === 'asc' ? 'ascending' : 'descending'}>
+                <th scope="col">Locataire</th>
+                <th scope="col">Objet / Groupe</th>
+                <th scope="col" aria-sort={tri === 'asc' ? 'ascending' : 'descending'}>
                   <button
                     type="button"
                     onClick={() => filtrer(setTriChoisi)(tri === 'asc' ? 'desc' : 'asc')}
-                    style={{ background: 'none', border: 'none', padding: 0, font: 'inherit', color: 'inherit', cursor: 'pointer' }}
+                    className={styles.triBtn}
                     title="Inverser le tri par date"
                   >
-                    Dates {tri === 'asc' ? '▲' : '▼'}
+                    Dates <span aria-hidden="true">{tri === 'asc' ? '▲' : '▼'}</span>
                   </button>
                 </th>
-                <th>Personnes</th>
-                <th>Statut</th>
-                <th>N° bon</th>
-                <th>N° facture</th>
-                <th>Actions</th>
+                <th scope="col">Personnes</th>
+                <th scope="col">Statut</th>
+                <th scope="col">N° bon</th>
+                <th scope="col">N° facture</th>
+                <th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -376,11 +380,11 @@ export function SejoursFactures() {
                       className={styles.tblEdit}
                       onClick={() => openDetail(sejour)}
                     >
-                      📄 Voir
+                      <span aria-hidden="true">📄</span> Voir<span className="sr-only">, {sejour.nomLocataire}</span>
                     </button>
                     {isRespLocation && sejour.statut === 'NON_CONFIRME' && (
                       <button type="button" className={styles.tblEdit} onClick={() => confirmer(sejour)}>
-                        ✓ Confirmer la réservation
+                        <span aria-hidden="true">✓</span> Confirmer la réservation<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
                     {isRespLocation && sejour.bonNumero && (
@@ -389,7 +393,7 @@ export function SejoursFactures() {
                         className={styles.tblEdit}
                         onClick={() => telecharger(async () => (await reservationApi.get(sejour.id)).bons[0]?.pdfUrl, sejour.bonNumero!)}
                       >
-                        ⬇ Télécharger le BR
+                        <span aria-hidden="true">⬇</span> Télécharger le BR<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
                     {sejour.factureActive && (
@@ -398,7 +402,7 @@ export function SejoursFactures() {
                         className={styles.tblEdit}
                         onClick={() => telecharger(async () => (await sejourApi.getFacture(sejour.id)).pdfUrl, sejour.factureActive!)}
                       >
-                        ⬇ Télécharger la facture
+                        <span aria-hidden="true">⬇</span> Télécharger la facture<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
                     {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !!sejour.factureActive)) && (
@@ -407,7 +411,7 @@ export function SejoursFactures() {
                         className={styles.tblEdit}
                         onClick={() => sejourApi.renvoyerFacture(sejour.id).catch(console.error)}
                       >
-                        📧 Renvoyer
+                        <span aria-hidden="true">📧</span> Renvoyer{' '}<span className="sr-only">la facture de {sejour.nomLocataire}</span>
                       </button>
                     )}
                   </td>
@@ -423,7 +427,7 @@ export function SejoursFactures() {
               )}
             </tbody>
           </table>
-        </div>
+        </figure>
 
         <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
           <label style={{ fontSize: 13 }}>
@@ -436,11 +440,11 @@ export function SejoursFactures() {
           {nbPages > 1 && (
             <>
               <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
-                ← Précédent
+                <span aria-hidden="true">←</span> Précédent
               </button>
               <span style={{ fontSize: 13 }}>Page {page + 1} sur {nbPages}</span>
               <button type="button" className={styles.tblEdit} disabled={page >= nbPages - 1} onClick={() => setPage(page + 1)}>
-                Suivant →
+                Suivant <span aria-hidden="true">→</span>
               </button>
             </>
           )}
@@ -449,11 +453,11 @@ export function SejoursFactures() {
 
       {/* Modale de détail */}
       {detail && (
-        <div className={modal.backdrop} onClick={fermerDetail}>
-          <div className={modal.panel} onClick={(e) => e.stopPropagation()}>
+        <Modale className={modal.backdrop} titreId="titre-detail-sejour" onFermer={fermerDetail}>
+          <div className={modal.panel}>
             <div className={modal.panelHeader}>
               <div>
-                <div className={modal.panelTitle}>{detail.nomLocataire}</div>
+                <h2 className={modal.panelTitle} id="titre-detail-sejour">{detail.nomLocataire}</h2>
                 <div className={modal.panelSub}>
                   {formatDate(detail.dateArrivee)} – {formatDate(detail.dateDepart)} · {formatDuree(detail.nbNuits)}
                 </div>
@@ -474,15 +478,17 @@ export function SejoursFactures() {
                     }}
                   />
                 )}
-                <button type="button" className={modal.closeBtn} onClick={fermerDetail}>✕</button>
+                <button type="button" className={modal.closeBtn} onClick={fermerDetail}><span className="sr-only">Fermer le détail</span><span aria-hidden="true">✕</span></button>
               </div>
             </div>
 
-            {actionMsg && (
-              <div style={{ padding: '8px 16px', background: 'var(--forest)', color: 'white', fontSize: 13 }}>
-                ✅ {actionMsg}
-              </div>
-            )}
+            <output>
+              {actionMsg && (
+                <span style={{ display: 'block', padding: '8px 16px', background: 'var(--forest)', color: 'white', fontSize: 13 }}>
+                  <span aria-hidden="true">✅</span> {actionMsg}
+                </span>
+              )}
+            </output>
             {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
 
             {detailLoading && <LoadingSpinner message="Chargement du détail..." />}
@@ -496,58 +502,58 @@ export function SejoursFactures() {
               <>
                 {/* Infos générales */}
                 <div className={modal.section}>
-                  <div className={modal.sectionTitle}>Informations générales</div>
+                  <h3 className={modal.sectionTitle}>Informations générales</h3>
                   {editing ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Objet du séjour *</label>
-                          <input className={styles.dformInput} value={editObjet} onChange={(e) => setEditObjet(e.target.value)} placeholder="Ex: Anniversaire 40 ans" />
+                          <label className={`${styles.dformLabel} requis`} htmlFor="edit-objet">Objet du séjour</label>
+                          <input className={styles.dformInput} id="edit-objet" required value={editObjet} onChange={(e) => setEditObjet(e.target.value)} placeholder="Ex: Anniversaire 40 ans" />
                         </div>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Nom du groupe</label>
-                          <input className={styles.dformInput} value={editNomGroupe} onChange={(e) => setEditNomGroupe(e.target.value)} />
+                          <label className={styles.dformLabel} htmlFor="edit-groupe">Nom du groupe</label>
+                          <input className={styles.dformInput} id="edit-groupe" value={editNomGroupe} onChange={(e) => setEditNomGroupe(e.target.value)} />
                         </div>
                       </div>
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Date arrivée</label>
-                          <input className={styles.dformInput} type="date" value={editDateArrivee} onChange={(e) => setEditDateArrivee(e.target.value)} />
+                          <label className={styles.dformLabel} htmlFor="edit-arrivee">Date arrivée</label>
+                          <input className={styles.dformInput} type="date" id="edit-arrivee" value={editDateArrivee} onChange={(e) => setEditDateArrivee(e.target.value)} />
                         </div>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Date départ</label>
-                          <input className={styles.dformInput} type="date" value={editDateDepart} onChange={(e) => setEditDateDepart(e.target.value)} />
+                          <label className={styles.dformLabel} htmlFor="edit-depart">Date départ</label>
+                          <input className={styles.dformInput} type="date" id="edit-depart" value={editDateDepart} onChange={(e) => setEditDateDepart(e.target.value)} />
                         </div>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Heure arrivée</label>
-                          <input className={styles.dformInput} type="time" value={editHeureArrivee} onChange={(e) => setEditHeureArrivee(e.target.value)} />
+                          <label className={styles.dformLabel} htmlFor="edit-h-arrivee">Heure arrivée</label>
+                          <input className={styles.dformInput} type="time" id="edit-h-arrivee" value={editHeureArrivee} onChange={(e) => setEditHeureArrivee(e.target.value)} />
                         </div>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Heure départ</label>
-                          <input className={styles.dformInput} type="time" value={editHeureDepart} onChange={(e) => setEditHeureDepart(e.target.value)} />
+                          <label className={styles.dformLabel} htmlFor="edit-h-depart">Heure départ</label>
+                          <input className={styles.dformInput} type="time" id="edit-h-depart" value={editHeureDepart} onChange={(e) => setEditHeureDepart(e.target.value)} />
                         </div>
                       </div>
                       <AlerteChevauchement dateArrivee={editDateArrivee} dateDepart={editDateDepart} sejourId={detail.id} />
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Min. personnes</label>
-                          <input className={styles.dformInput} type="number" min={1} value={editMinPersonnes || ''} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 0)} />
+                          <label className={styles.dformLabel} htmlFor="edit-min">Min. personnes</label>
+                          <input className={styles.dformInput} type="number" min={1} id="edit-min" value={editMinPersonnes || ''} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 0)} />
                         </div>
                         <div className={styles.dformGroup}>
-                          <label className={styles.dformLabel}>Mode paiement</label>
-                          <select className={styles.dformInput} value={editModePaiement} onChange={(e) => setEditModePaiement(e.target.value)}>
+                          <label className={styles.dformLabel} htmlFor="edit-mode">Mode paiement</label>
+                          <select className={styles.dformInput} id="edit-mode" value={editModePaiement} onChange={(e) => setEditModePaiement(e.target.value)}>
                             <option value="CHEQUE">Chèque</option>
                             <option value="VIREMENT">Virement</option>
                           </select>
                         </div>
                       </div>
                       <div className={styles.dformGroup}>
-                        <label className={styles.dformLabel}>Particularités</label>
-                        <textarea className={styles.dformInput} rows={2} value={editOptions} onChange={(e) => setEditOptions(e.target.value)} placeholder="Ex: Linge de maison inclus" />
+                        <label className={styles.dformLabel} htmlFor="edit-options">Particularités</label>
+                        <textarea className={styles.dformInput} rows={2} id="edit-options" value={editOptions} onChange={(e) => setEditOptions(e.target.value)} placeholder="Ex: Linge de maison inclus" />
                       </div>
                       <div className={styles.dformGroup}>
-                        <label className={styles.dformLabel}>Notes internes</label>
-                        <textarea className={styles.dformInput} rows={2} value={editNotes} onChange={(e) => setEditNotes(e.target.value)} />
+                        <label className={styles.dformLabel} htmlFor="edit-notes">Notes internes</label>
+                        <textarea className={styles.dformInput} rows={2} id="edit-notes" value={editNotes} onChange={(e) => setEditNotes(e.target.value)} />
                       </div>
                       <div style={{ display: 'flex', gap: 8 }}>
                         <button
@@ -557,7 +563,7 @@ export function SejoursFactures() {
                           onClick={handleSaveEdit}
                           disabled={editSaving || !editObjet}
                         >
-                          {editSaving ? 'Enregistrement...' : '✓ Enregistrer'}
+                          {editSaving ? 'Enregistrement...' : <><span aria-hidden="true">✓</span> Enregistrer</>}
                         </button>
                         <button
                           type="button"
@@ -649,7 +655,7 @@ export function SejoursFactures() {
 
                 {/* Catégories */}
                 <div className={modal.section}>
-                  <div className={modal.sectionTitle}>Personnes par catégorie</div>
+                  <h3 className={modal.sectionTitle}>Personnes par catégorie</h3>
                   {detail.categories.map((c) => (
                     <div key={c.id} className={modal.catRow}>
                       <div>
@@ -680,7 +686,7 @@ export function SejoursFactures() {
                 {/* Facture */}
                 {!editing && (
                   <div className={modal.section}>
-                    <div className={modal.sectionTitle}>Facture</div>
+                    <h3 className={modal.sectionTitle}>Facture</h3>
                     {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
                       <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
                         Corriger effectifs et suppléments
@@ -723,13 +729,13 @@ export function SejoursFactures() {
                           <div className={modal.factureRow}>
                             <span>PDF</span>
                             <a href={detailFacture.pdfUrl} target="_blank" rel="noreferrer" className={modal.pdfLink}>
-                              Télécharger
+                              Télécharger{' '}<span className="sr-only">la facture PDF (nouvel onglet)</span>
                             </a>
                           </div>
                         )}
                         <div className={modal.factureRow}>
                           <span>Email envoyé</span>
-                          <span>{detailFacture.emailEnvoye ? '✅ Oui' : '❌ Non'}</span>
+                          <span><span aria-hidden="true">{detailFacture.emailEnvoye ? '✅ ' : '❌ '}</span>{detailFacture.emailEnvoye ? 'Oui' : 'Non'}</span>
                         </div>
                         {isTresorier && (
                           <div className={modal.factureRow}>
@@ -740,7 +746,7 @@ export function SejoursFactures() {
                               onClick={handleRegenerePdf}
                               style={{ fontSize: 12 }}
                             >
-                              🔄 Régénérer le PDF
+                              <span aria-hidden="true">🔄</span> Régénérer le PDF
                             </button>
                           </div>
                         )}
@@ -769,7 +775,7 @@ export function SejoursFactures() {
                 {/* Paiements */}
                 {detailPaiements.length > 0 && (
                   <div className={modal.section}>
-                    <div className={modal.sectionTitle}>Paiements</div>
+                    <h3 className={modal.sectionTitle}>Paiements</h3>
                     {detailPaiements.map((p) => (
                       <div key={p.id} className={modal.paiementRow}>
                         <div>
@@ -784,7 +790,7 @@ export function SejoursFactures() {
               </>
             )}
           </div>
-        </div>
+        </Modale>
       )}
     </>
   )

@@ -1,4 +1,5 @@
 import styles from './Gardien.module.css'
+import { focaliser } from '../../utils/focaliser'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useCurrentSejour } from '../../hooks/useSejour'
 
@@ -12,8 +13,9 @@ export function SuccesPage({ onNavigate }: SuccesPageProps) {
 
   return (
     <div className={styles.successScreen}>
-      <div className={styles.successCircle}>✓</div>
-      <div className={styles.successTitle}>Facture envoyée !</div>
+      <div className={styles.successCircle} aria-hidden="true">✓</div>
+      {/* Le titre reçoit le focus à l'arrivée sur l'écran : la réussite est annoncée */}
+      <h1 ref={focaliser} tabIndex={-1} className={styles.successTitle}>Facture envoyée !</h1>
       <div className={styles.successSub}>
         {sejour?.emailLocataire && (
           <>

@@ -81,6 +81,7 @@ class PdfService {
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<title>Facture $numero</title>
 <style>
   body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #1a1a1a; margin: 0; padding: 0; }
   .page { padding: 30px 40px; }
@@ -100,7 +101,7 @@ class PdfService {
   tr.ligne-hebergement td { background: #f0f4ff; }
   tr.total td { font-weight: bold; background: #e8f0fe; font-size: 11pt; border-top: 2px solid #003366; }
   .iban-box { background: #f9f9f9; border: 1px solid #ccc; padding: 10px 16px; border-radius: 4px; margin-top: 12px; font-size: 9pt; }
-  .footer { margin-top: 30px; font-size: 8pt; color: #888; text-align: center; border-top: 1px solid #ddd; padding-top: 8px; }
+  .footer { margin-top: 30px; font-size: 8pt; color: #555; text-align: center; border-top: 1px solid #ddd; padding-top: 8px; }
 </style>
 </head>
 <body>
@@ -136,10 +137,10 @@ class PdfService {
   <table>
     <thead>
       <tr>
-        <th>Désignation</th>
-        <th class="right">Qté</th>
-        <th class="right">P.U.</th>
-        <th class="right">Total</th>
+        <th scope="col">Désignation</th>
+        <th scope="col" class="right">Qté</th>
+        <th scope="col" class="right">P.U.</th>
+        <th scope="col" class="right">Total</th>
       </tr>
     </thead>
     <tbody>
@@ -155,7 +156,7 @@ class PdfService {
 
   <div class="section-title">Paiements reçus</div>
   <table>
-    <thead><tr><th>Mode</th><th>Date</th><th class="right">Montant</th></tr></thead>
+    <thead><tr><th scope="col">Mode</th><th scope="col">Date</th><th scope="col" class="right">Montant</th></tr></thead>
     <tbody>$paiements_html</tbody>
     <tfoot>
       <tr><td colspan="2" style="font-weight:bold;">Total réglé</td><td class="right" style="font-weight:bold;">$total_paye €</td></tr>

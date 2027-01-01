@@ -31,8 +31,8 @@ function afficher(onPatch: (body: unknown) => void = () => {}, donnees: object =
 }
 
 const champ = async (nuit: number, nom: string) => {
-  const nuits = await screen.findAllByRole('region', { name: /Nuit du/ }, { timeout: 5000 })
-  return within(within(nuits[nuit]).getByRole('group', { name: nom })).getByRole('spinbutton')
+  const nuits = await screen.findAllByRole('group', { name: /Nuit du/ }, { timeout: 5000 })
+  return within(nuits[nuit]).getByRole('spinbutton', { name: nom })
 }
 
 const saisir = async (element: HTMLElement, valeur: string) => {

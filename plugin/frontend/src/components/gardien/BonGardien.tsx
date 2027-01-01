@@ -3,7 +3,7 @@ import styles from './Gardien.module.css'
 import { reservationApi } from '../../services/api'
 
 /** Accès du gardien au bon de réservation valide d'un séjour confirmé. */
-export function BonGardien({ sejourId }: { sejourId: string }) {
+export function BonGardien({ sejourId, contexte }: { sejourId: string; contexte?: string }) {
   const [lien, setLien]       = useState<{ numero: string; url: string } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -22,13 +22,17 @@ export function BonGardien({ sejourId }: { sejourId: string }) {
 
   return (
     <>
-      <button type="button" className={styles.libreBtn} onClick={chercher}>📄 Bon de réservation</button>
+      <button type="button" className={styles.libreBtn} onClick={chercher}>
+        <span aria-hidden="true">📄</span> Bon de réservation
+        {contexte && <span className="sr-only">, {contexte}</span>}
+      </button>
       {lien && (
         <a className={styles.libreBtn} href={lien.url} target="_blank" rel="noreferrer">
-          ⬇️ Ouvrir le bon {lien.numero}
+          <span aria-hidden="true">⬇️</span> Ouvrir le bon {lien.numero}
+          {' '}<span className="sr-only">(nouvel onglet)</span>
         </a>
       )}
-      {message && <div role="status" className={styles.infoBox}>{message}</div>}
+      <output>{message && <span className={styles.infoBox}>{message}</span>}</output>
     </>
   )
 }
