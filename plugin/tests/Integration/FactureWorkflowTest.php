@@ -127,6 +127,46 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $facture_service->generer( $id, envoyer_email: false );
     }
 
+    public function test_une_annulation_en_echec_ne_change_rien(): void {
+        $plugin          = $this->make_plugin();
+        $sejour_service  = $plugin->sejour_service();
+        $facture_service = $plugin->facture_service();
+
+        $sejour = $sejour_service->creer( [
+            'date_debut'                 => '2025-08-08',
+            'date_fin'                   => '2025-08-10',
+            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
+            'tarif_forfait_categorie_id' => 1,
+        ] );
+        $id = (int) $sejour['id'];
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour, 40, 35 ) );
+        $sejour_service->confirmer( $id );
+        $proforma = $facture_service->generer( $id, envoyer_email: false );
+        $statut   = $sejour_service->get_detail( $id )['statut'];
+
+        // La dernière écriture échoue : la proforma est alors déjà écartée et le séjour marqué annulé.
+        $panne = fn( $sql ) => str_starts_with( $sql, 'UPDATE' ) && str_contains( $sql, '`pdf_path`' ) ? 'PANNE' : $sql;
+        add_filter( 'query', $panne );
+        $affichage = self::$wpdb->suppress_errors( true );
+        try {
+            $facture_service->annuler( $id, 'ACOMPTE', false, false );
+            $this->fail( "L'annulation aurait dû échouer." );
+        } catch ( \RuntimeException $e ) {
+            $this->assertSame( 'Écriture en base en échec.', $e->getMessage() );
+        } finally {
+            remove_filter( 'query', $panne );
+            self::$wpdb->suppress_errors( $affichage );
+        }
+
+        $this->assertSame( $statut, $sejour_service->get_detail( $id )['statut'] );
+        $factures = self::$wpdb->get_results( 'SELECT numero, statut FROM ' . self::$wpdb->prefix . 'locagest_facture', ARRAY_A );
+        $this->assertSame( [ [ 'numero' => $proforma['numero'], 'statut' => 'PROFORMA' ] ], $factures );
+
+        // Reprise : la numérotation n'a pas de trou.
+        $facture = $facture_service->annuler( $id, 'ACOMPTE', false, false );
+        $this->assertStringEndsWith( '-001', $facture['numero'] );
+    }
+
     // ── numérotation séquentielle ─────────────────────────────────────────────────
 
     public function test_numeros_facture_sequentiels(): void {

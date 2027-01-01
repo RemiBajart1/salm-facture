@@ -36,6 +36,7 @@ class FactureProformaTest extends LocagestUnitTestCase {
         Functions\when( 'current_time' )->justReturn( '2027-03-07' );
 
         $this->facture_repo  = Mockery::mock( FactureRepository::class );
+        $this->facture_repo->shouldReceive( 'verrouiller_sejour' );
         $this->paiement_repo = Mockery::mock( PaiementRepository::class );
         $this->file_service  = Mockery::mock( FileService::class );
         $ligne_repo          = Mockery::mock( LigneSejourRepository::class );

@@ -38,6 +38,15 @@ class FactureRepository {
         return $this->find_active_by_sejour( $sejour_id );
     }
 
+    /** Met à la file, jusqu'à la fin de la transaction, les écritures de facture d'un même séjour. */
+    public function verrouiller_sejour( int $sejour_id ): void {
+        global $wpdb;
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
+            "SELECT id FROM {$wpdb->prefix}locagest_sejour WHERE id = %d FOR UPDATE",
+            $sejour_id
+        ) ) );
+    }
+
     /** Toutes les factures d'un séjour, annulées comprises : sert à numéroter ses proformas. */
     public function count_by_sejour( int $sejour_id ): int {
         global $wpdb;
@@ -73,16 +82,8 @@ class FactureRepository {
     }
 
     /**
-     * Génère le prochain numéro de facture de façon atomique.
-     * Format : FAC-YYYY-NNN
-     */
-    public function next_numero(): string {
-        return ( new Transaction() )->executer( fn() => $this->next_numero_dans_transaction() );
-    }
-
-    /**
-     * Même numéro, sans ouvrir de transaction : la ligne de séquence reste verrouillée jusqu'à
-     * la validation de l'appelant, et un échec ne laisse pas de trou dans la numérotation.
+     * Prochain numéro de facture, au format FAC-YYYY-NNN. À appeler dans une transaction : la
+     * ligne de séquence reste verrouillée jusqu'à sa validation, et un échec ne laisse pas de trou.
      */
     public function next_numero_dans_transaction(): string {
         global $wpdb;

@@ -42,7 +42,18 @@ class FactureService {
         $sejour     = $this->sejour_service->get_detail( $sejour_id );
         $config     = $this->config_repo->get_all();
 
-        $existing = $this->facture_modifiable( $sejour_id );
+        [ $facture, $pdf_content ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $config ) {
+                return $this->etablir_proforma( $sejour, $config, $ecrits );
+            }
+        );
+        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+    }
+
+    private function etablir_proforma( array $sejour, array $config, array &$ecrits ): array {
+        $sejour_id = (int) $sejour['id'];
+        $existing  = $this->facture_modifiable( $sejour_id );
         if ( $existing && $existing['statut'] === 'PROFORMA' ) {
             throw new ImmuabiliteFactureException( $existing['numero'] );
         }
@@ -84,7 +95,7 @@ class FactureService {
             'montant_taxe'         => $ligne_taxe['prix_total'] ?? 0.0,
             'montant_taxe_enfants' => $ligne_taxe_enfants['prix_total'] ?? 0.0,
             'montant_supplements'  => $montant_suppl,
-        ], $envoyer_email, proforma: true );
+        ], $ecrits, proforma: true );
     }
 
     /**
@@ -102,22 +113,33 @@ class FactureService {
         }
         $sejour = $this->sejour_service->get_detail( $sejour_id );
 
-        $ecrits = [];
-        try {
-            [ $facture, $pdf_content, $pdf_proforma ] = $this->transaction->executer(
-                function () use ( $sejour, $mode, $data, $photos, &$ecrits ) {
-                    return $this->convertir( $sejour, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
-                }
-            );
-        } catch ( \Throwable $e ) {
-            // La base est revenue en arrière : ne pas laisser de fichiers sans rattachement.
-            array_map( $this->file_service->supprimer( ... ), $ecrits );
-            throw $e;
-        }
+        [ $facture, $pdf_content, $pdf_proforma ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $mode, $data, $photos ) {
+                return $this->convertir( $sejour, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
+            }
+        );
         // Après validation seulement : un fichier supprimé ne se restaure pas.
         if ( $pdf_proforma ) $this->file_service->supprimer( $pdf_proforma );
 
         return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+    }
+
+    /**
+     * Écritures d'une facture en tout ou rien. Le verrou sur le séjour met à la file les demandes
+     * simultanées ; un échec supprime aussi les fichiers déjà écrits.
+     */
+    private function tout_ou_rien( int $sejour_id, callable $ecritures ): mixed {
+        $ecrits = [];
+        try {
+            return $this->transaction->executer( function () use ( $sejour_id, $ecritures, &$ecrits ) {
+                $this->facture_repo->verrouiller_sejour( $sejour_id );
+                return $ecritures( $ecrits );
+            } );
+        } catch ( \Throwable $e ) {
+            array_map( $this->file_service->supprimer( ... ), $ecrits );
+            throw $e;
+        }
     }
 
     private function convertir( array $sejour, string $mode, string $reference, array $photos, array &$ecrits ): array {
@@ -191,15 +213,30 @@ class FactureService {
         if ( SejourService::jamais_confirme( $sejour ) ) {
             throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
         }
-        $existing = $this->facture_modifiable( $sejour_id );
-        $config   = $this->config_repo->get_all();
+        $config = $this->config_repo->get_all();
+
+        [ $resultat, $pdf_content, $pdf_proforma ] = $this->tout_ou_rien(
+            $sejour_id,
+            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie ) {
+                return $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $ecrits );
+            }
+        );
+        if ( $pdf_proforma ) $this->file_service->supprimer( $pdf_proforma );
+
+        return $pdf_content === null ? $resultat : $this->envoyer( $resultat, $pdf_content, $envoyer_email );
+    }
+
+    /** @return array [ facture ou message, PDF à envoyer ou null, PDF de proforma à supprimer ou null ] */
+    private function etablir_annulation( array $sejour, array $config, string $facturation, bool $avec_energie, array &$ecrits ): array {
+        $sejour_id = (int) $sejour['id'];
+        $existing  = $this->facture_modifiable( $sejour_id );
 
         if ( $facturation === 'SANS_FRAIS' ) {
             // Aucune facture : un brouillon resté d'un essai précédent n'a plus lieu d'être.
             if ( $existing ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
             $this->enregistrer_lignes( $sejour_id, [] );
             $this->sejour_service->marquer_annule( $sejour_id );
-            return [ 'message' => 'Réservation annulée sans frais.' ];
+            return [ [ 'message' => 'Réservation annulée sans frais.' ], null, null ];
         }
         if ( $facturation === 'BASE' && FactureCalculService::est_a_la_journee( $sejour ) ) {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
@@ -236,19 +273,16 @@ class FactureService {
         $this->enregistrer_lignes( $sejour_id, $lignes );
         $this->sejour_service->marquer_annule( $sejour_id );
 
-        $facture = $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
+        [ $facture, $pdf_content ] = $this->emettre( [ 'statut' => 'ANNULE' ] + $sejour, $config, $existing, [
             'montant_hebergement'  => $montant,
             'montant_energie'      => $energie,
             'montant_taxe'         => 0.0,
             'montant_taxe_enfants' => 0.0,
             'montant_supplements'  => 0.0,
-        ], $envoyer_email );
+        ], $ecrits );
 
-        if ( $proforma ) {
-            $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
-            if ( ! empty( $proforma['pdf_path'] ) ) $this->file_service->supprimer( $proforma['pdf_path'] );
-        }
-        return $facture;
+        if ( $proforma ) $this->facture_repo->supprimer_proforma( (int) $proforma['id'] );
+        return [ $facture, $pdf_content, $proforma['pdf_path'] ?? null ];
     }
 
     /**
@@ -304,7 +338,7 @@ class FactureService {
     }
 
     /** Crée la facture et son PDF, en déduisant les paiements déjà encaissés sur le séjour. */
-    private function emettre( array $sejour, array $config, ?array $existing, array $montants, bool $envoyer_email, bool $proforma = false ): array {
+    private function emettre( array $sejour, array $config, ?array $existing, array $montants, array &$ecrits, bool $proforma = false ): array {
         $sejour_id     = (int) $sejour['id'];
         $montant_total = array_sum( $montants );
 
@@ -334,18 +368,20 @@ class FactureService {
         $reprise = $existing && str_starts_with( (string) $existing['numero'], 'PF-' ) === $proforma;
         $facture_data['numero'] = $reprise ? $existing['numero'] : ( $proforma
             ? sprintf( 'PF-%d-%d-%d', (int) current_time( 'Y' ), $sejour_id, $this->facture_repo->count_by_sejour( $sejour_id ) + 1 )
-            : $this->facture_repo->next_numero() );
+            : $this->facture_repo->next_numero_dans_transaction() );
         // Un brouillon de l'autre nature est écarté, pas écrasé : son numéro reste tracé.
         if ( $existing && ! $reprise ) $this->facture_repo->update( (int) $existing['id'], [ 'statut' => 'INVALIDE' ] );
         if ( $reprise ) {
             $this->facture_repo->update( (int) $existing['id'], $facture_data );
         } else {
-            $this->facture_repo->create( $facture_data );
+            Transaction::verifier( $this->facture_repo->create( $facture_data ) ?: false );
         }
 
         $facture     = $this->facture_repo->find_by_sejour( $sejour_id );
         $pdf_content = $this->pdf( [ 'statut' => $proforma ? 'PROFORMA' : 'BROUILLON' ] + $facture, $sejour );
         $pdf_path    = $this->file_service->save_pdf( $pdf_content, $facture['numero'] );
+        // Un brouillon repris avait déjà son fichier : ne pas le supprimer en cas d'échec.
+        if ( ! $reprise ) $ecrits[] = $pdf_path;
         // Une facture est PAYEE si les paiements déjà encaissés la couvrent ; une proforma attend son règlement.
         $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
         $encaisse  = array_sum( array_column( $paiements, 'montant' ) );
@@ -358,7 +394,7 @@ class FactureService {
         $facture['pdf_path'] = $pdf_path;
         $facture['statut']   = $statut;
 
-        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+        return [ $facture, $pdf_content ];
     }
 
     private function echeance( array $config ): string {

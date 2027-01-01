@@ -47,6 +47,10 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->email_service  = Mockery::mock( EmailService::class );
         $this->sejour_service = Mockery::mock( SejourService::class );
 
+        $transaction = Mockery::mock( \Locagest\Utils\Transaction::class );
+        $transaction->shouldReceive( 'executer' )->andReturnUsing( fn( $ecritures ) => $ecritures() );
+        $this->facture_repo->shouldReceive( 'verrouiller_sejour' );
+
         $this->service = new FactureService(
             $this->facture_repo,
             $this->ligne_repo,
@@ -57,7 +61,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
             $this->pdf_service,
             $this->file_service,
             $this->email_service,
-            $this->sejour_service, Mockery::mock( \Locagest\Utils\Transaction::class ),
+            $this->sejour_service, $transaction,
         );
     }
 
@@ -228,7 +232,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
 
         // Une proforma ne consomme aucun numéro de facture.
-        $this->facture_repo->shouldNotReceive( 'next_numero' );
+        $this->facture_repo->shouldNotReceive( 'next_numero_dans_transaction' );
         $this->facture_repo->shouldReceive( 'count_by_sejour' )->andReturn( 1 );
 
         // La création doit sauvegarder le statut BROUILLON
