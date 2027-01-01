@@ -34,6 +34,8 @@
   - Voir specs : `facturation.md §4.5`, `configuration.md`
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
+- [ ] **Compte-rendu de séjour** : saisie sur mobile, photo prise avec l'appareil puis depuis un ordinateur, lecture par le resp. location
+
 ## Sécurité / audit
 - [ ] Les PDF de factures ont un nom devinable (`FAC-AAAA-NNN.pdf`) dans `uploads/locagest/factures/` : interdire l'accès direct côté serveur web
 - [ ] Tracer dans les logs les connexions et les modifications des modules antérieurs à la checklist (`spec_techniques/audit.md`)
@@ -50,6 +52,5 @@
 - Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi
-- [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) *(TODO)* — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) *(TODO)* — signalement, suivi, résolution
 - [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation

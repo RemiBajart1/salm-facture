@@ -80,6 +80,15 @@ SES_FROM=noreply@ucjgsalm.org
 | PUT / DELETE | `/admin/checklists/items/{id}` | administrateur | Modifier / supprimer (même confirmation) |
 | PUT | `/admin/checklists/ordre`, `/admin/checklists/items/ordre` | administrateur | `{ids}` dans le nouvel ordre |
 
+## Compte-rendu de séjour
+
+| Méthode | Route | Rôles | Description |
+|---|---|---|---|
+| GET | `/sejours/{id}/compte-rendu` | gardien, resp. location | `{modifiable, commentaire, auteur, modifie_le, nb_nuitees, photos: [{id, url}], checklists}` |
+| PUT | `/sejours/{id}/compte-rendu` | gardien | `{commentaire, modifie_le}` → `{modifie_le}`. `409` hors période de saisie ou si un autre gardien a écrit entre-temps |
+| POST | `/sejours/{id}/compte-rendu/photos` | gardien | `multipart/form-data`, champ `photo[]` |
+| DELETE | `/sejours/{id}/compte-rendu/photos/{photo}` | gardien | Supprimer une photo |
+
 ## Réservation
 
 | Méthode | Route | Rôle | Description |

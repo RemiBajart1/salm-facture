@@ -1,0 +1,22 @@
+const COTE_MAX = 1600
+
+export class FormatPhotoError extends Error {
+  constructor(nom: string) {
+    super(`Format non reconnu pour « ${nom} » : choisissez une photo JPG ou PNG.`)
+  }
+}
+
+/** Réduit une photo à 1600 px au plus (JPEG) avant envoi : les originaux de téléphone sont trop lourds. */
+export async function reduirePhoto(fichier: File): Promise<Blob> {
+  const image = await createImageBitmap(fichier, { imageOrientation: 'from-image' })
+    .catch(() => { throw new FormatPhotoError(fichier.name) })
+  const echelle = Math.min(1, COTE_MAX / Math.max(image.width, image.height))
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(image.width * echelle)
+  canvas.height = Math.round(image.height * echelle)
+  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height)
+  image.close()
+  return new Promise((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Conversion impossible'))), 'image/jpeg', 0.85),
+  )
+}

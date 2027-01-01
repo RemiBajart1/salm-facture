@@ -132,6 +132,8 @@ const mockFacture = {
   pdf_url:             null,
 }
 
+const mockCompteRendu: Record<string, string> = {}
+
 const mockChecklists = [
   { id: 1, nom: "Ouverture de la maison", items: [
     { id: 1, libelle: "Ouverture du portail avant", type: 'CASE', valeur: '' },
@@ -241,6 +243,23 @@ export const handlers = [
     const sejour = mockSejours.find((s) => String(s.id) === params.id)
     if (sejour) sejour.statut = 'PLANIFIE'
     return HttpResponse.json(sejour)
+  }),
+
+  // Compte-rendu
+  http.get(`${BASE}/sejours/:id/compte-rendu`, ({ params }) => HttpResponse.json({
+    modifiable: params.id === '1',
+    commentaire: mockCompteRendu[String(params.id)] ?? '',
+    auteur: null,
+    nb_nuitees: null,
+    photos: [],
+    checklists: mockChecklists,
+  })),
+  http.post(`${BASE}/sejours/:id/compte-rendu/photos`, () => HttpResponse.json({ ok: true })),
+  http.delete(`${BASE}/sejours/:id/compte-rendu/photos/:photo`, () => HttpResponse.json({ ok: true })),
+  http.put(`${BASE}/sejours/:id/compte-rendu`, async ({ params, request }) => {
+    const { commentaire } = await request.json() as { commentaire: string }
+    mockCompteRendu[String(params.id)] = commentaire
+    return HttpResponse.json({ modifie_le: new Date().toISOString() })
   }),
 
   // Checklists

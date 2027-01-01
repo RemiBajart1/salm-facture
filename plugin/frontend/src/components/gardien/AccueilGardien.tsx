@@ -10,15 +10,19 @@ import { BonGardien } from './BonGardien'
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string) => void
   onSelectChecklist: (sejourId: string) => void
+  onSelectCompteRendu: (sejourId: string) => void
 }
 
-export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGardienProps) {
+export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectCompteRendu }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
 
   const { sejours, loading, error } = useSejourList({
     actifOnly: !showAll,
     sort: 'asc',
   })
+
+  // Le dernier séjour terminé reste à remplir tant que le suivant n'est pas arrivé.
+  const recents = useSejourList({ sort: 'desc' }).sejours
 
   if (loading) return <LoadingSpinner message="Chargement des séjours..." />
   if (error) return <ErrorBanner message={error} />
@@ -28,6 +32,12 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
   const isPast = (s: Sejour) => s.dateDepart < today
   const isCurrent = (s: Sejour) => s.dateArrivee <= today && s.dateDepart >= today
   const highlightedId = sejours.find((s) => isCurrent(s))?.id ?? sejours.find((s) => !isPast(s))?.id
+
+  const confirmes = recents.filter((s) => s.statut !== 'ANNULE' && s.statut !== 'NON_CONFIRME')
+  const dernier = confirmes.find((s) => isPast(s))
+  const aRemplir = !showAll && dernier
+    && !confirmes.some((s) => s.id !== dernier.id && s.dateArrivee >= dernier.dateDepart && s.dateArrivee <= today)
+    ? dernier : null
 
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -54,6 +64,13 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
           Tous
         </label>
       </fieldset>
+
+      {aRemplir && (
+        <button type="button" className={styles.libreBtn} onClick={() => onSelectCompteRendu(aRemplir.id)}>
+          <span aria-hidden="true">📝</span> Compte-rendu du dernier séjour ({formatDate(aRemplir.dateArrivee)}{' '}
+          <span aria-hidden="true">→</span><span className="sr-only">au</span> {formatDate(aRemplir.dateDepart)})
+        </button>
+      )}
 
       {sejours.length === 0 && (
         <div className={styles.emptyState}>
@@ -103,6 +120,11 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist }: AccueilGar
                 <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
                   <span aria-hidden="true">☑️</span> Checklist<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
                 </button>
+                {sejour.dateArrivee <= today && sejour.statut !== 'ANNULE' && (
+                  <button type="button" className={styles.libreBtn} onClick={() => onSelectCompteRendu(sejour.id)}>
+                    <span aria-hidden="true">📝</span> Compte-rendu<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
+                  </button>
+                )}
                 <BonGardien sejourId={sejour.id} contexte={`séjour du ${formatDate(sejour.dateArrivee)}`} />
               </>
             )}

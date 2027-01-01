@@ -58,6 +58,24 @@ class FileService {
         return 'locagest/cheques/' . $filename;
     }
 
+    /** Photo de la maison (compte-rendu…), non chiffrée, sous un nom aléatoire. */
+    public function save_photo( string $content, string $mime_type ): string {
+        $filename = bin2hex( random_bytes( 16 ) ) . '.' . self::extension_for_mime( $mime_type );
+        $dir      = dirname( $this->factures_dir ) . '/photos/';
+        $this->ensure_dir( $dir );
+        if ( file_put_contents( $dir . $filename, $content ) === false ) {
+            throw new LocagestException( 'Impossible de sauvegarder la photo.' );
+        }
+        return 'locagest/photos/' . $filename;
+    }
+
+    public function supprimer( string $relative_path ): void {
+        $chemin = $this->get_upload_base() . $relative_path;
+        if ( is_file( $chemin ) ) {
+            unlink( $chemin );
+        }
+    }
+
     /** Vérifie le token d'un téléchargement temporaire. */
     public function verify_download_token( string $relative_path, string $token, int $expires ): bool {
         if ( time() > $expires ) return false;

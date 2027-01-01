@@ -17,6 +17,7 @@ import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
+import { CompteRendu } from '../common/CompteRendu'
 
 const TAILLES_PAGE = [10, 25, 100]
 
@@ -28,6 +29,7 @@ export function SejoursFactures() {
   const isRespLocation = user?.role === 'resp_location'
 
   const [sejours, setSejours]           = useState<Sejour[]>([])
+  const [compteRendu, setCompteRendu]   = useState<Sejour | null>(null)
   const [loading, setLoading]           = useState(true)
   const [error, setError]               = useState<string | null>(null)
   const [statutFiltre, setStatutFiltre] = useState('')
@@ -382,6 +384,12 @@ export function SejoursFactures() {
                     >
                       <span aria-hidden="true">📄</span> Voir<span className="sr-only">, {sejour.nomLocataire}</span>
                     </button>
+                    {isRespLocation && sejour.statut !== 'NON_CONFIRME' && sejour.statut !== 'ANNULE'
+                      && sejour.dateArrivee <= new Date().toISOString().slice(0, 10) && (
+                      <button type="button" className={styles.tblEdit} onClick={() => setCompteRendu(sejour)}>
+                        📝 Compte-rendu
+                      </button>
+                    )}
                     {isRespLocation && sejour.statut === 'NON_CONFIRME' && (
                       <button type="button" className={styles.tblEdit} onClick={() => confirmer(sejour)}>
                         <span aria-hidden="true">✓</span> Confirmer la réservation<span className="sr-only">, {sejour.nomLocataire}</span>
@@ -450,6 +458,18 @@ export function SejoursFactures() {
           )}
         </nav>
       </div>
+
+      {compteRendu && (
+        <div className={modal.backdrop} onClick={() => setCompteRendu(null)}>
+          <div className={modal.panel} onClick={(e) => e.stopPropagation()}>
+            <div className={modal.panelHeader}>
+              <div className={modal.panelTitle}>Compte-rendu — {compteRendu.nomLocataire}</div>
+              <button type="button" className={modal.closeBtn} aria-label="Fermer" onClick={() => setCompteRendu(null)}>✕</button>
+            </div>
+            <CompteRendu sejourId={compteRendu.id} lectureSeule />
+          </div>
+        </div>
+      )}
 
       {/* Modale de détail */}
       {detail && (
