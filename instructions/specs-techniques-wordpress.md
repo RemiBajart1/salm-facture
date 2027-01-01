@@ -41,6 +41,8 @@ locagest_facture_sequence     Numérotation FAC-YYYY-NNN atomique par année
 locagest_checklist            Listes de contrôle (gérées par l'Administrateur)
 locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE)
 locagest_checklist_saisie     Valeurs saisies par séjour et par item (sans snapshot)
+locagest_compte_rendu         Compte-rendu d'un séjour (un par séjour)
+locagest_photo                Photos jointes (`objet`, `objet_id`) ; fichiers dans uploads/locagest/photos, non chiffrés
 locagest_bon_reservation      Bons de réservation générés (le dernier est valide)
 locagest_bon_sequence         Numérotation BR-YYYY-NNN atomique par année
 ```

@@ -22,6 +22,7 @@ import type {
   Reservation,
   ChecklistsSejour,
   TypeChecklistItem,
+  CompteRenduSejour,
 } from '../types'
 
 function apiBase(): string {
@@ -51,6 +52,20 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   if (response.status === 204) return undefined as T
 
   return response.json() as Promise<T>
+}
+
+/** Envoi multipart : le navigateur fixe lui-même le Content-Type. */
+async function envoyerPhotos(path: string, images: Blob[]): Promise<void> {
+  const form = new FormData()
+  images.forEach((image, i) => form.append('photo[]', image, image instanceof File ? image.name : `photo-${i + 1}.jpg`))
+  const headers: Record<string, string> = {}
+  const token = authToken()
+  if (token) headers['Authorization'] = `Bearer ${token}`
+  const response = await fetch(`${apiBase()}${path}`, { method: 'POST', headers, body: form })
+  if (!response.ok) {
+    const errorText = await response.text().catch(() => response.statusText)
+    throw new ApiError(response.status, errorText)
+  }
 }
 
 export class ApiError extends Error {
@@ -461,21 +476,8 @@ export const sejourApi = {
     return data.map(mapPaiement)
   },
 
-  uploadPhotoCheque: async (sejourId: string, paiementId: string, files: File[]): Promise<void> => {
-    const form = new FormData()
-    files.forEach((file) => form.append('photo[]', file))
-    const headers: Record<string, string> = {}
-    const token = authToken()
-    if (token) headers['Authorization'] = `Bearer ${token}`
-    const response = await fetch(
-      `${apiBase()}/sejours/${sejourId}/paiements/${paiementId}/photo`,
-      { method: 'POST', headers, body: form },
-    )
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => response.statusText)
-      throw new ApiError(response.status, errorText)
-    }
-  },
+  uploadPhotoCheque: (sejourId: string, paiementId: string, files: File[]) =>
+    envoyerPhotos(`/sejours/${sejourId}/paiements/${paiementId}/photo`, files),
 }
 
 // ── API Locataires ────────────────────────────────────────────────────────────
@@ -616,4 +618,34 @@ export const reservationApi = {
     mapReservation(await request<unknown>('POST', `/sejours/${sejourId}/bons`, { montant_acompte: acompte })),
 
   confirmer: (sejourId: string) => request<void>('POST', `/sejours/${sejourId}/confirmer`),
+}
+
+// ── API Compte-rendu de séjour ────────────────────────────────────────────────
+
+const mapPhoto = (p: { id: number; url: string }) => ({ id: String(p.id), url: p.url })
+
+export const compteRenduApi = {
+  get: async (sejourId: string): Promise<CompteRenduSejour> => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const d = await request<any>('GET', `/sejours/${sejourId}/compte-rendu`)
+    return {
+      modifiable:  d.modifiable,
+      commentaire: d.commentaire,
+      auteur:      d.auteur,
+      nbNuitees:   d.nb_nuitees,
+      photos:      d.photos.map(mapPhoto),
+      checklists:  d.checklists.map(mapChecklist),
+      version:     d.version ?? null,
+    }
+  },
+
+  /** Renvoie la nouvelle version ; 409 si un autre gardien a écrit entre-temps. */
+  enregistrer: async (sejourId: string, commentaire: string, version: number | null) =>
+    (await request<{ version: number }>('PUT', `/sejours/${sejourId}/compte-rendu`, { commentaire, version })).version,
+
+  ajouterPhotos: (sejourId: string, images: Blob[]) =>
+    envoyerPhotos(`/sejours/${sejourId}/compte-rendu/photos`, images),
+
+  supprimerPhoto: (sejourId: string, photoId: string) =>
+    request<void>('DELETE', `/sejours/${sejourId}/compte-rendu/photos/${photoId}`),
 }

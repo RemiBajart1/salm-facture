@@ -10,6 +10,7 @@ use Locagest\Api\AuthController;
 use Locagest\Api\BonReservationController;
 use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
+use Locagest\Api\CompteRenduController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
 use Locagest\Db\Migration100;
@@ -25,6 +26,11 @@ use Locagest\Db\Migration208;
 use Locagest\Db\Migration209;
 use Locagest\Db\Migration210;
 use Locagest\Db\Migration211;
+use Locagest\Db\Migration212;
+use Locagest\Repository\CompteRenduRepository;
+use Locagest\Repository\PhotoRepository;
+use Locagest\Service\CompteRenduService;
+use Locagest\Service\PhotoService;
 use Locagest\Repository\BonReservationRepository;
 use Locagest\Service\BonPdfService;
 use Locagest\Service\BonReservationService;
@@ -59,7 +65,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.10.0';
+    private const DB_VERSION        = '1.11.0';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;
@@ -134,6 +140,7 @@ class Plugin {
         Migration209::run();
         Migration210::run();
         Migration211::run();
+        Migration212::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -157,6 +164,7 @@ class Plugin {
             Migration209::run();
             Migration210::run();
             Migration211::run();
+            Migration212::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -181,7 +189,15 @@ class Plugin {
             new SejourStatistiquesService( $sejour_repo, $this->sejour_svc, $bon_service ),
             $sejour_repo,
         ) )->register_routes();
-        ( new ChecklistController( new ChecklistService( new ChecklistRepository(), $this->sejour_svc ) ) )->register_routes();
+        $checklist_service = new ChecklistService( new ChecklistRepository(), $this->sejour_svc );
+        ( new ChecklistController( $checklist_service ) )->register_routes();
+        ( new CompteRenduController( new CompteRenduService(
+            new CompteRenduRepository(),
+            $sejour_repo,
+            $this->sejour_svc,
+            $checklist_service,
+            new PhotoService( new PhotoRepository(), new FileService() ),
+        ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
     }
 

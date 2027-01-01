@@ -8,6 +8,7 @@ import { Encaissement } from '../components/gardien/Encaissement'
 import { SuccesPage } from '../components/gardien/SuccesPage'
 import { Checklist } from '../components/gardien/Checklist'
 import { Principal } from '../components/common/Principal'
+import { CompteRendu } from '../components/common/CompteRendu'
 
 export type GardienStep =
   | 'accueil'
@@ -17,6 +18,7 @@ export type GardienStep =
   | 'encaissement'
   | 'succes'
   | 'checklist'
+  | 'compte_rendu'
 
 const STEPS_WITH_STEPPER: GardienStep[] = ['personnes', 'supplements', 'recapitulatif']
 const STEP_ORDER: GardienStep[]         = ['personnes', 'supplements', 'recapitulatif']
@@ -29,6 +31,7 @@ const STEP_TITLES: Record<GardienStep, string> = {
   encaissement:  'Encaissement',
   succes:        'Succès',
   checklist:     'Checklist',
+  compte_rendu:  'Compte-rendu',
 }
 
 const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
@@ -37,6 +40,7 @@ const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
   recapitulatif: 'supplements',
   encaissement:  'recapitulatif',
   checklist:     'accueil',
+  compte_rendu:  'accueil',
 }
 
 /** Layout mobile-first du gardien avec navigation par étapes */
@@ -52,6 +56,11 @@ export function GardienPage() {
     ecranPrecedent.current = step
     titreRef.current?.focus()
   }, [step])
+
+  const handleSelectCompteRendu = (sejourId: string) => {
+    setSelectedSejourId(sejourId)
+    setStep('compte_rendu')
+  }
 
   const showSubHeader = step !== 'accueil' && step !== 'succes'
   const showStepper   = STEPS_WITH_STEPPER.includes(step)
@@ -109,8 +118,9 @@ export function GardienPage() {
 
       <div className={styles.screenContent}>
         {step === 'accueil' && <h1 ref={titreRef} tabIndex={-1} className="sr-only">Mes séjours</h1>}
-        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} />}
+        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} onSelectCompteRendu={handleSelectCompteRendu} />}
         {step === 'checklist' && selectedSejourId && <Checklist sejourId={selectedSejourId} />}
+        {step === 'compte_rendu' && selectedSejourId && <CompteRendu sejourId={selectedSejourId} />}
         {step === 'personnes'     && <SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
         {step === 'supplements'   && <SaisieSupplements onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
         {step === 'recapitulatif' && <Recapitulatif onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}

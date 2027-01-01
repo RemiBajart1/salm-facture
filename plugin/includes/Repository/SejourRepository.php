@@ -55,6 +55,19 @@ class SejourRepository {
         ) ?: null;
     }
 
+    /** Un autre séjour confirmé est-il arrivé entre ces deux dates (incluses) ? */
+    public function existe_arrivee_entre( int $sejour_id, string $depuis, string $jusqua ): bool {
+        global $wpdb;
+        return (bool) $wpdb->get_var( $wpdb->prepare(
+            "SELECT 1 FROM {$this->table}
+             WHERE id <> %d AND date_debut BETWEEN %s AND %s AND statut NOT IN ('ANNULE', 'NON_CONFIRME')
+             LIMIT 1",
+            $sejour_id,
+            $depuis,
+            $jusqua
+        ) );
+    }
+
     /** Retourne le séjour en cours (basé sur la date du jour) ou null. */
     public function find_current(): ?array {
         global $wpdb;

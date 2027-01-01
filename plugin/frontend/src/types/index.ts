@@ -331,3 +331,20 @@ export interface Reservation {
   acompte: number
   bons: BonReservation[]
 }
+
+export interface Photo {
+  id: string
+  url: string
+}
+
+export interface CompteRenduSejour {
+  modifiable: boolean
+  commentaire: string
+  auteur: string | null
+  /** Version du commentaire, à renvoyer à l'enregistrement */
+  version: number | null
+  /** Total saisi par le gardien, null tant que les effectifs ne sont pas saisis */
+  nbNuitees: number | null
+  photos: Photo[]
+  checklists: Checklist[]
+}

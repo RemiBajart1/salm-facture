@@ -27,7 +27,7 @@ Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le men
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
 | **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
 | **Checklist** | 👁️ Séjours passés · ✏️ Saisie séjour en cours | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
-| **Compte-rendu de séjour** *(TODO)* | 👁️ Séjours passés · ✏️ Saisie séjour en cours | 👁️ Lecture                             | ❌ | ❌ |
+| **Compte-rendu de séjour** | 👁️ Séjours passés · ✏️ Saisie jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
 | **Travaux** *(TODO)* | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
 | **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |
 
@@ -43,6 +43,6 @@ Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le men
 - [Configuration](spec_fonctionnelles/configuration.md) — tarifs hébergement, config globale *(trésorier)*
 - [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres, promotion, snapshot
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien
-- [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) *(TODO)* — saisie gardien, relevés, consultation
+- [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) *(TODO)* — signalement, suivi, résolution
 - [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation

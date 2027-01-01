@@ -66,6 +66,13 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Catégorie de référence du forfait absente ? | Prendre la catégorie normale (18 €). Implémenté comme la catégorie la plus chère du séjour, sans relire les tarifs (règle des snapshots). |
 | Facturer un séjour dont le gardien n'a pas saisi les personnes de chaque nuit ? | Refusé. |
 
+## Compte-rendu de séjour ([compte_rendu_sejour.md](compte_rendu_sejour.md))
+
+| Question | Réponse |
+|---|---|
+| Jusqu'à quand un gardien peut-il saisir le compte-rendu ? | De l'arrivée jusqu'au séjour suivant. |
+| Faut-il chiffrer les photos ? | Non. |
+
 ## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
 
 | Question | Réponse |
