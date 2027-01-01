@@ -32,6 +32,8 @@ class SejourRepository {
                        l.adresse   AS locataire_adresse_snapshot,
                        (SELECT f.numero FROM {$this->table_facture} f
                          WHERE f.sejour_id = s.id AND f.statut = 'INVALIDE'
+                           -- Une proforma annulée ne met pas le séjour « En correction »
+                           AND LEFT(f.numero, 3) <> 'PF-'
                            AND NOT EXISTS (SELECT 1 FROM {$this->table_facture} a
                                             WHERE a.sejour_id = s.id AND a.statut IN ('EMISE', 'PAYEE'))
                            -- Annulé sans frais : plus de ligne à facturer, donc rien à corriger

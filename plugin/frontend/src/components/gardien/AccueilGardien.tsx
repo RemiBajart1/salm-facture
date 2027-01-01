@@ -7,9 +7,10 @@ import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
 import { FactureGardien } from './FactureGardien'
 import { statutAffiche } from '../../utils/statut'
+import { factureVerrouille } from '../../utils/facture'
 
 interface AccueilGardienProps {
-  onSelectSejour: (sejourId: string) => void
+  onSelectSejour: (sejourId: string, facturee?: boolean) => void
   onSelectChecklist: (sejourId: string) => void
   onSelectReservation: (sejourId: string) => void
 }
@@ -81,7 +82,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectRese
             <button
               type="button"
               className={cardClass}
-              onClick={() => onSelectSejour(sejour.id)}
+              onClick={() => onSelectSejour(sejour.id, factureVerrouille(sejour.factureStatut))}
               disabled={nonConfirme}
             >
               <div className={styles.sejourListHeader}>

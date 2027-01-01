@@ -126,6 +126,12 @@ class SejourController {
             'permission_callback' => $tresorier,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture/regler', [
+            'methods'             => 'POST',
+            'callback'            => [ $this, 'regler_facture' ],
+            'permission_callback' => $gardien_resp,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture', [
             [
                 'methods'             => 'POST',
@@ -291,6 +297,26 @@ class SejourController {
         } );
     }
 
+    public function regler_facture( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        $mode = (string) $request->get_param( 'mode' );
+        if ( $mode === 'VIREMENT' && ! $this->est_tresorier( $request ) ) {
+            return $this->refus( 'Seul le trésorier confirme la réception d\'un virement.' );
+        }
+
+        return ExceptionHandler::handle( function () use ( $request, $mode ) {
+            $id      = (int) $request->get_param( 'id' );
+            $facture = $this->facture_service->regler(
+                $id,
+                [ 'mode' => $mode, 'reference' => (string) $request->get_param( 'reference' ) ],
+                $this->lire_photos( $request )
+            );
+            AuditLog::log( $request, 'facture.regler', [ 'sejour_id' => $id, 'numero' => $facture['numero'], 'mode' => $mode ] );
+            return $facture;
+        } );
+    }
+
     public function get_facture( \WP_REST_Request $request ): \WP_REST_Response {
         if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
@@ -304,15 +330,8 @@ class SejourController {
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $sejour_id  = (int) $request->get_param( 'id' );
-            // Resp. location et trésorier peuvent réouvrir n'importe quel séjour.
-            if ( $this->est_restreint( $request ) ) {
-                $sejour = $this->sejour_service->find_or_fail( $sejour_id );
-                if ( $sejour['statut'] !== 'EN_COURS' ) {
-                    throw new InvalidInputException( "Le gardien ne peut invalider une facture que sur un séjour en cours." );
-                }
-            }
-
-            $result = $this->facture_service->invalider( $sejour_id );
+            // Resp. location et trésorier réouvrent aussi une facture ; le gardien, sa seule proforma.
+            $result = $this->facture_service->invalider( $sejour_id, $this->est_restreint( $request ) );
             AuditLog::log( $request, 'facture.invalider', [ 'sejour_id' => $sejour_id, 'numero' => $result['ancien_numero'] ] );
             return $result;
         } );
@@ -334,6 +353,10 @@ class SejourController {
 
     public function add_paiement( \WP_REST_Request $request ): \WP_REST_Response {
         if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        if ( $request->get_param( 'mode' ) === 'VIREMENT' && ! $this->est_tresorier( $request ) ) {
+            return $this->refus( 'Seul le trésorier confirme la réception d\'un virement.' );
+        }
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $paiements = $this->paiement_service->enregistrer( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
@@ -358,45 +381,50 @@ class SejourController {
             if ( ! in_array( $pid, array_map( 'intval', array_column( $paiements, 'id' ) ), true ) ) {
                 throw new NotFoundException( "Paiement #$pid introuvable pour ce séjour." );
             }
-            $raw        = $request->get_file_params()['photo'] ?? null;
-            $max_size   = 5 * 1024 * 1024;
-            $valid_mimes = [ 'image/jpeg', 'image/png', 'image/webp' ];
-
-            if ( ! $raw ) {
+            $files_data = $this->lire_photos( $request );
+            if ( ! $files_data ) {
                 throw new InvalidInputException( 'Aucun fichier reçu.' );
-            }
-
-            // PHP normalise différemment un seul fichier vs plusieurs (photo[])
-            $list = isset( $raw['name'] ) && is_array( $raw['name'] )
-                ? array_map( fn( $i ) => [
-                    'tmp_name' => $raw['tmp_name'][ $i ],
-                    'error'    => $raw['error'][ $i ],
-                    'size'     => $raw['size'][ $i ],
-                  ], array_keys( $raw['name'] ) )
-                : [ $raw ];
-
-            $finfo      = new \finfo( FILEINFO_MIME_TYPE );
-            $files_data = [];
-            foreach ( $list as $file ) {
-                if ( ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) !== UPLOAD_ERR_OK ) {
-                    throw new InvalidInputException( "Erreur lors de l'envoi d'un fichier." );
-                }
-                if ( ( $file['size'] ?? 0 ) > $max_size ) {
-                    throw new InvalidInputException( 'Fichier trop volumineux (5 Mo maximum).' );
-                }
-                $mime = $finfo->file( $file['tmp_name'] );
-                if ( ! in_array( $mime, $valid_mimes, true ) ) {
-                    throw new InvalidInputException( 'Type de fichier invalide. JPG, PNG ou WebP uniquement.' );
-                }
-                $files_data[] = [
-                    'content' => file_get_contents( $file['tmp_name'] ),
-                    'mime'    => $mime,
-                ];
             }
 
             $this->paiement_service->attacher_photos( $pid, $files_data );
             return new \WP_REST_Response( [ 'message' => 'Photos enregistrées.' ], 200 );
         } );
+    }
+
+    /** Photos envoyées dans le champ `photo`, contrôlées ; tableau vide s'il n'y en a pas. */
+    private function lire_photos( \WP_REST_Request $request ): array {
+        $raw = $request->get_file_params()['photo'] ?? null;
+        if ( ! $raw ) return [];
+
+        // PHP normalise différemment un seul fichier vs plusieurs (photo[])
+        $list = isset( $raw['name'] ) && is_array( $raw['name'] )
+            ? array_map( fn( $i ) => [
+                'tmp_name' => $raw['tmp_name'][ $i ],
+                'error'    => $raw['error'][ $i ],
+                'size'     => $raw['size'][ $i ],
+              ], array_keys( $raw['name'] ) )
+            : [ $raw ];
+
+        $finfo  = new \finfo( FILEINFO_MIME_TYPE );
+        $photos = [];
+        foreach ( $list as $file ) {
+            if ( ( $file['error'] ?? UPLOAD_ERR_NO_FILE ) !== UPLOAD_ERR_OK ) {
+                throw new InvalidInputException( "Erreur lors de l'envoi d'un fichier." );
+            }
+            if ( ( $file['size'] ?? 0 ) > 5 * 1024 * 1024 ) {
+                throw new InvalidInputException( 'Fichier trop volumineux (5 Mo maximum).' );
+            }
+            $mime = $finfo->file( $file['tmp_name'] );
+            if ( ! in_array( $mime, [ 'image/jpeg', 'image/png', 'image/webp' ], true ) ) {
+                throw new InvalidInputException( 'Type de fichier invalide. JPG, PNG ou WebP uniquement.' );
+            }
+            $photos[] = [ 'content' => file_get_contents( $file['tmp_name'] ), 'mime' => $mime ];
+        }
+        return $photos;
+    }
+
+    private function est_tresorier( \WP_REST_Request $request ): bool {
+        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
     }
 
     /** Ni resp. location ni trésorier : accès limité tant que la réservation n'est pas confirmée. */

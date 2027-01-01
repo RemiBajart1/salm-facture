@@ -149,6 +149,6 @@ Pour les règles de calcul de la facture, voir [Facturation](facturation.md).
 Règle Importante : une fois la facture éditée, le gardien ne peut plus saisir le nombre de personnes, les options, etc.
 Ces données doivent être verrouillées visuellement et techniquement
 
-En cas d'erreur, le gardien peut déclarer la facture invalide (séjour en cours uniquement) ce qui permet de débloquer la saisie pour corriger les données.
-Le trésorier peut aussi forcer une facture à l'état "invalide" pour permettre une correction en cas d'erreur détectée a posteriori.
+En cas d'erreur, le gardien annule la [proforma](facturation.md#12-bis-facture-proforma) pour débloquer la saisie. Une facture définitive est figée pour lui.
+Le resp. location et le trésorier peuvent réouvrir une facture définitive en cas d'erreur détectée a posteriori.
 Une nouvelle facture (nouveau numéro) sera éditée dans ce cas.

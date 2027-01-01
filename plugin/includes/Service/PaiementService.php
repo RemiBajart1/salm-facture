@@ -6,6 +6,7 @@ namespace Locagest\Service;
 
 use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -30,6 +31,10 @@ class PaiementService {
     public function enregistrer( int $sejour_id, array $data ): array {
         $this->sejour_service->find_or_fail( $sejour_id );
         $this->validate( $data );
+        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
+        if ( $facture && ( $facture['statut'] ?? '' ) === 'PROFORMA' ) {
+            throw new ConflictException( 'Une proforma est en cours : réglez-la au lieu de saisir un paiement.' );
+        }
 
         $id = $this->paiement_repo->create( [
             'sejour_id'     => $sejour_id,
@@ -43,7 +48,6 @@ class PaiementService {
         $paiement = [ 'id' => $id ] + $data + [ 'sejour_id' => $sejour_id ];
 
         // Marquer la facture PAYEE si le total encaissé couvre le total facturé
-        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
         if ( $facture ) {
             $total_encaisse = $this->paiement_repo->total_encaisse( $sejour_id );
             if ( $total_encaisse >= (float) $facture['montant_total'] ) {

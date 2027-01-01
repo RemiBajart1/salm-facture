@@ -4,6 +4,7 @@ import { NumberInput } from '../common/NumberInput'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
+import { factureVerrouille } from '../../utils/facture'
 import type { Sejour, NuitEffectifs, JourneeEffectifs, EffectifCategorie, SejourCategorie } from '../../types'
 import { sejourApi } from '../../services/api'
 import { calculerHebergement, calculerJournee, estJournee, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
@@ -74,7 +75,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(f.statut === 'EMISE' || f.statut === 'PAYEE'))
+      .then((f) => setLocked(factureVerrouille(f.statut)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -115,8 +116,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         <div className={styles.warnBox}>
           <span>🔒</span>
           <span>
-            La facture a été émise — la saisie des personnes est verrouillée.
-            Pour modifier, annulez la facture depuis le récapitulatif.
+            La facture est établie — la saisie des personnes est verrouillée.
+            Voir le récapitulatif : une proforma peut encore y être annulée.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

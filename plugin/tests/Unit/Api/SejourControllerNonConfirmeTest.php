@@ -110,4 +110,20 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $this->assertSame( 403, $controller->get( $this->request( 'locagest_gardien' ) )->get_status() );
         $this->assertSame( 403, $controller->get_facture( $this->request( 'locagest_gardien' ) )->get_status() );
     }
+
+    public function test_seul_le_tresorier_confirme_un_virement(): void {
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $facture_service = Mockery::mock( FactureService::class );
+        $facture_service->shouldNotReceive( 'regler' );
+        $controller = new SejourController(
+            $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+        $request = $this->request( 'locagest_gardien' );
+        $request->shouldReceive( 'get_param' )->with( 'mode' )->andReturn( 'VIREMENT' );
+
+        $this->assertSame( 403, $controller->regler_facture( $request )->get_status() );
+        $this->assertSame( 403, $controller->add_paiement( $request )->get_status() );
+    }
 }

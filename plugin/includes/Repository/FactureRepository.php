@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class FactureRepository {
 
     private string $table;
@@ -36,6 +38,12 @@ class FactureRepository {
         return $this->find_active_by_sejour( $sejour_id );
     }
 
+    /** Toutes les factures d'un séjour, annulées comprises : sert à numéroter ses proformas. */
+    public function count_by_sejour( int $sejour_id ): int {
+        global $wpdb;
+        return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$this->table} WHERE sejour_id = %d", $sejour_id ) );
+    }
+
     public function find_by_id( int $id ): ?array {
         global $wpdb;
         return $wpdb->get_row(
@@ -60,33 +68,34 @@ class FactureRepository {
      * Format : FAC-YYYY-NNN
      */
     public function next_numero(): string {
+        return ( new Transaction() )->executer( fn() => $this->next_numero_dans_transaction() );
+    }
+
+    /**
+     * Même numéro, sans ouvrir de transaction : la ligne de séquence reste verrouillée jusqu'à
+     * la validation de l'appelant, et un échec ne laisse pas de trou dans la numérotation.
+     */
+    public function next_numero_dans_transaction(): string {
         global $wpdb;
         $annee = (int) current_time( 'Y' );
 
-        $wpdb->query( 'START TRANSACTION' );
-        try {
-            $wpdb->query( $wpdb->prepare(
-                "INSERT INTO {$this->seq_table} (annee, dernier_numero) VALUES (%d, 0)
-                 ON DUPLICATE KEY UPDATE dernier_numero = dernier_numero",
-                $annee
-            ) );
-            $wpdb->query( $wpdb->prepare(
-                "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d FOR UPDATE",
-                $annee
-            ) );
-            $wpdb->query( $wpdb->prepare(
-                "UPDATE {$this->seq_table} SET dernier_numero = dernier_numero + 1 WHERE annee = %d",
-                $annee
-            ) );
-            $num = (int) $wpdb->get_var( $wpdb->prepare(
-                "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d",
-                $annee
-            ) );
-            $wpdb->query( 'COMMIT' );
-        } catch ( \Throwable $e ) {
-            $wpdb->query( 'ROLLBACK' );
-            throw $e;
-        }
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
+            "INSERT INTO {$this->seq_table} (annee, dernier_numero) VALUES (%d, 0)
+             ON DUPLICATE KEY UPDATE dernier_numero = dernier_numero",
+            $annee
+        ) ) );
+        $wpdb->query( $wpdb->prepare(
+            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d FOR UPDATE",
+            $annee
+        ) );
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
+            "UPDATE {$this->seq_table} SET dernier_numero = dernier_numero + 1 WHERE annee = %d",
+            $annee
+        ) ) );
+        $num = (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT dernier_numero FROM {$this->seq_table} WHERE annee = %d",
+            $annee
+        ) );
 
         return sprintf( 'FAC-%d-%03d', $annee, $num );
     }

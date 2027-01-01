@@ -3,6 +3,7 @@ import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { adminApi, sejourApi } from '../../services/api'
+import { factureVerrouille } from '../../utils/facture'
 import type { ConfigItem, LigneSejour } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
@@ -38,7 +39,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(f.statut === 'EMISE' || f.statut === 'PAYEE'))
+      .then((f) => setLocked(factureVerrouille(f.statut)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -206,8 +207,8 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         <div className={styles.warnBox}>
           <span>🔒</span>
           <span>
-            La facture a été émise — les suppléments sont verrouillés.
-            Pour modifier, annulez la facture depuis le récapitulatif.
+            La facture est établie — les suppléments sont verrouillés.
+            Voir le récapitulatif : une proforma peut encore y être annulée.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

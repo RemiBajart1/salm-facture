@@ -17,7 +17,8 @@
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
 | `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou saisie libre |
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
-| `POST` | `/api/v1/sejours/{id}/facture` | tous | Générer (+ envoyer) la facture |
+| `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture proforma. `{envoyer_email}` |
+| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Transforme la proforma en facture `PAYEE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Lire la facture |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer la facture par email (réutilise le PDF S3 si disponible) |
 | `POST` | `/api/v1/sejours/{id}/paiements` | gardien, resp | Enregistrer un paiement |
@@ -66,7 +67,7 @@ SES_FROM=noreply@ucjgsalm.org
 
 | Code | Situation |
 |---|---|
-| `409 CONFLICT` | Tentative de recalcul d'une facture `EMISE` ou `PAYEE` |
+| `409 CONFLICT` | Modification d'un séjour avec proforma, facture `EMISE` ou `PAYEE` ; règlement sans proforma ; paiement saisi pendant une proforma |
 
 ## Checklists
 
@@ -105,8 +106,8 @@ Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les 
 
 ## Réouverture d'un séjour
 
-`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `EMISE` ou `PAYEE`.
-La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : tout séjour ; gardien : séjour en cours).
+`PUT /sejours/{id}` et `PATCH /sejours/{id}/horaires` répondent `409` tant qu'une facture est `PROFORMA`, `EMISE` ou `PAYEE`.
+La réouverture utilise `POST /sejours/{id}/facture/invalider` (resp. location et trésorier : toute facture ; gardien : proforma seulement).
 `DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
 `GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
 `POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier) annule une réservation confirmée et établit sa facture (aucune si `SANS_FRAIS`).

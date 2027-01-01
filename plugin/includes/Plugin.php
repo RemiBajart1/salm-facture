@@ -25,6 +25,7 @@ use Locagest\Db\Migration208;
 use Locagest\Db\Migration209;
 use Locagest\Db\Migration210;
 use Locagest\Db\Migration211;
+use Locagest\Db\Migration212;
 use Locagest\Repository\BonReservationRepository;
 use Locagest\Service\BonPdfService;
 use Locagest\Service\BonReservationService;
@@ -134,6 +135,7 @@ class Plugin {
         Migration209::run();
         Migration210::run();
         Migration211::run();
+        Migration212::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -157,6 +159,7 @@ class Plugin {
             Migration209::run();
             Migration210::run();
             Migration211::run();
+            Migration212::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -201,7 +204,7 @@ class Plugin {
         $file_service         = new FileService();
         $email_service        = new EmailService( $config_repo );
         $this->sejour_svc     = new SejourService( $sejour_repo, $categorie_repo, $tarif_repo, $locataire_repo, $config_repo, $item_repo, $ligne_repo, $facture_repo, new Transaction() );
-        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc );
+        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction() );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
         $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );
     }

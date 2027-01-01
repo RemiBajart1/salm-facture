@@ -25,6 +25,7 @@ export type StatutFacture =
   | 'EMISE'
   | 'PAYEE'
   | 'INVALIDE'
+  | 'PROFORMA'
 
 export type ModePaiement =
   | 'CHEQUE'

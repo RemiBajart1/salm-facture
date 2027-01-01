@@ -120,6 +120,19 @@ export function SejoursFactures() {
     }
   }
 
+  const virementRecu = async (sejour: Sejour) => {
+    const message = `Confirmer la réception du virement de ${sejour.nomLocataire} ? La facture devient définitive et réglée.`
+    if (!window.confirm(message)) return
+    setListeError(null)
+    try {
+      await sejourApi.reglerFacture(sejour.id, { mode: 'VIREMENT' })
+      setVersion((v) => v + 1)
+    } catch (err) {
+      console.error('Erreur confirmation virement:', err)
+      setListeError(messageRefus(err) ?? "Le règlement n'a pas pu être enregistré.")
+    }
+  }
+
   // L'adresse du PDF est demandée au clic : elle expire au bout de quelques minutes
   const telecharger = async (adresse: () => Promise<string | null | undefined>, nom: string) => {
     setListeError(null)
@@ -238,6 +251,7 @@ export function SejoursFactures() {
     EN_COURS: 'var(--warm)',
     TERMINE:  'var(--forest)',
     ANNULE:   'var(--red)',
+    PROFORMA: 'var(--warm)',
     FACTURE:  'var(--warm)',
     REGLE:    'var(--forest)',
   }
@@ -385,6 +399,11 @@ export function SejoursFactures() {
                         onClick={() => telecharger(async () => (await reservationApi.get(sejour.id)).bons[0]?.pdfUrl, sejour.bonNumero!)}
                       >
                         ⬇ Télécharger le BR
+                      </button>
+                    )}
+                    {isTresorier && sejour.factureStatut === 'PROFORMA' && (
+                      <button type="button" className={styles.tblEdit} onClick={() => virementRecu(sejour)}>
+                        ✓ Virement reçu
                       </button>
                     )}
                     {sejour.factureActive && (

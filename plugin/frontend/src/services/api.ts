@@ -17,6 +17,7 @@ import type {
   EffectifCategorie,
   AddSupplementRequest,
   CreatePaiementRequest,
+  ModePaiement,
   PromouvoirLigneRequest,
   Checklist,
   Reservation,
@@ -50,6 +51,20 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 
   if (response.status === 204) return undefined as T
 
+  return response.json() as Promise<T>
+}
+
+/** Envoi de fichiers : le navigateur fixe lui-même le Content-Type. */
+async function envoyer<T>(path: string, form: FormData): Promise<T> {
+  const token = authToken()
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status, await response.text().catch(() => response.statusText))
+  }
   return response.json() as Promise<T>
 }
 
@@ -439,8 +454,18 @@ export const sejourApi = {
     return data.map(mapLigne)
   },
 
-  generateFacture: async (id: string) =>
-    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: false })),
+  /** Établit la facture proforma, envoyée ou non au locataire. */
+  generateFacture: async (id: string, envoyerEmail = false) =>
+    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail })),
+
+  /** Règle la proforma : la facture devient définitive. La photo est exigée pour un chèque. */
+  reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: File[] }) => {
+    const form = new FormData()
+    form.append('mode', data.mode)
+    if (data.reference) form.append('reference', data.reference)
+    data.photos?.forEach((file) => form.append('photo[]', file))
+    return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
+  },
 
   getFacture: async (id: string) =>
     mapFacture(await request<unknown>('GET', `/sejours/${id}/facture`)),
@@ -460,22 +485,6 @@ export const sejourApi = {
   getPaiements: async (id: string) => {
     const data = await request<unknown[]>('GET', `/sejours/${id}/paiements`)
     return data.map(mapPaiement)
-  },
-
-  uploadPhotoCheque: async (sejourId: string, paiementId: string, files: File[]): Promise<void> => {
-    const form = new FormData()
-    files.forEach((file) => form.append('photo[]', file))
-    const headers: Record<string, string> = {}
-    const token = authToken()
-    if (token) headers['Authorization'] = `Bearer ${token}`
-    const response = await fetch(
-      `${apiBase()}/sejours/${sejourId}/paiements/${paiementId}/photo`,
-      { method: 'POST', headers, body: form },
-    )
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => response.statusText)
-      throw new ApiError(response.status, errorText)
-    }
   },
 }
 

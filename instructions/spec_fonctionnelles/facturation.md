@@ -24,6 +24,20 @@ Elle peut éventuellement être regénérée : dans ce cas son contenu doit êtr
 Une facture `EMISE` ou `PAYEE` ne peut pas être recalculée → `409 CONFLICT`.
 Seule une facture `BROUILLON` peut être regénérée.
 
+### 1.2 bis Facture proforma
+
+| Étape | Qui | Effet |
+|---|---|---|
+| Établir la proforma | gardien, resp. location, trésorier | statut `PROFORMA`, numéro `PF-AAAA-<séjour>-<n>`, envoyée au locataire (ou établie sans envoi) ; la saisie est verrouillée |
+| Annuler la proforma | idem | elle passe `INVALIDE`, la saisie est débloquée ; le séjour n'est pas « En correction » |
+| Régler en chèque ou espèces | gardien, resp. location, trésorier | facture définitive `FAC-AAAA-NNN`, `PAYEE`, envoyée au locataire ; photo obligatoire pour un chèque |
+| Régler par virement | **trésorier seul** | idem, à la réception du virement |
+
+- La facture définitive reprend les montants et les snapshots de la proforma ; seuls changent le numéro, la date d'émission, l'échéance et les paiements.
+- Le solde (total moins paiements déjà encaissés) est enregistré au règlement ; aucun paiement ne se saisit à part tant qu'une proforma est en cours.
+- Une proforma ne consomme aucun numéro de facture.
+- Les factures d'annulation restent établies directement (`EMISE`), sans proforma.
+
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
 HEBERGEMENT`. Les catégories de tarifs s'appliquent normalement ; le forfait est un **plancher par nuit**.
 - Le `min_personnes_total` est configurable par séjour (défaut : 40). Ex : 30 pour un groupe membres.

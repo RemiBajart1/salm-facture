@@ -83,6 +83,14 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Quel statut afficher pour un séjour facturé ? | Un libellé dérivé de la facture ; le statut en base ne change pas. |
 
+## Facture proforma ([facturation.md](facturation.md#12-bis-facture-proforma))
+
+| Question | Réponse |
+|---|---|
+| Quand une proforma payée par virement devient-elle une facture ? | Quand le trésorier confirme la réception. |
+| Chèque ou espèces : que produit la transformation ? | Une facture réglée ; photo du chèque obligatoire. |
+| Que peut annuler le gardien ? | La proforma seule. |
+
 ## Sécurité (revue de décembre 2026)
 
 | Question | Réponse |
