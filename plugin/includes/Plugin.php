@@ -50,6 +50,7 @@ use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
 use Locagest\Service\SupplementService;
 use Locagest\Utils\AuditLog;
+use Locagest\Utils\CacheStatistiques;
 use Locagest\Utils\Transaction;
 use Locagest\Utils\Crypto;
 use Locagest\Utils\Exceptions\LocagestException;
@@ -99,6 +100,9 @@ class Plugin {
         add_action( 'wp_login',              [ AuditLog::class, 'connexion' ] );
         add_action( 'wp_login_failed',       [ AuditLog::class, 'echec_connexion' ] );
         add_filter( 'rest_post_dispatch',    [ AuditLog::class, 'tracer_modification' ], 10, 3 );
+
+        // Les totaux des séjours sont recalculés après toute modification.
+        add_filter( 'rest_post_dispatch',    [ CacheStatistiques::class, 'vider_apres_modification' ], 10, 3 );
     }
 
     public function signaler_secrets_manquants(): void {

@@ -6,6 +6,7 @@ namespace Locagest\Api;
 
 use Locagest\Repository\SejourRepository;
 use Locagest\Service\SejourStatistiquesService;
+use Locagest\Utils\CacheStatistiques;
 use Locagest\Utils\ExceptionHandler;
 use Locagest\Utils\Exceptions\InvalidInputException;
 
@@ -36,7 +37,10 @@ class SejourStatistiquesController {
     }
 
     public function statistiques(): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->service->calculer( (int) current_time( 'Y' ) ) );
+        return ExceptionHandler::handle( fn() => CacheStatistiques::lire_ou_calculer(
+            (int) current_time( 'Y' ),
+            fn( int $annee ) => $this->service->calculer( $annee )
+        ) );
     }
 
     public function chevauchements( \WP_REST_Request $request ): \WP_REST_Response {

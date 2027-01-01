@@ -29,6 +29,8 @@ Sur **tous** les séjours (indépendants des filtres), par année de la date d'a
 | CA N facturé / prévisionnel | facturé ; reste à facturer des séjours confirmés |
 | CA N+1 prévisionnel | reste à facturer, plus ce qui serait déjà facturé |
 
+Les totaux sont mis en cache. Le cache est vidé après toute modification faite dans l'application (nouveau séjour, modification, facture, confirmation, annulation, suppléments, tarifs, configuration), et expire au plus tard au bout de 24 h.
+
 Le prévisionnel est estimé comme sur le bon de réservation (hébergement, énergie, taxe de séjour, suppléments, effectifs prévisionnels).
 
 ## Dates déjà prises
