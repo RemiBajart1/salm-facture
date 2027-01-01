@@ -37,7 +37,7 @@ export function ModifierSejour({ sejour, facture, onModifier }: Props) {
   return (
     <>
       <button type="button" className={styles.headerBtn} onClick={modifier}>
-        {reouverture ? '🔓 Modification – réouvrir le séjour' : '✎ Modifier'}
+        <span aria-hidden="true">{reouverture ? '🔓' : '✎'}</span>{reouverture ? ' Modification – réouvrir le séjour' : ' Modifier'}
       </button>
       {error && <ErrorBanner message={error} />}
     </>

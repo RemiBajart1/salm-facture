@@ -7,9 +7,9 @@ interface LoadingSpinnerProps {
 /** Indicateur de chargement centré */
 export function LoadingSpinner({ message = 'Chargement...' }: LoadingSpinnerProps) {
   return (
-    <div className={styles.container} role="status" aria-label={message}>
-      <div className={styles.spinner} />
-      <p className={styles.message}>{message}</p>
-    </div>
+    <output className={styles.container}>
+      <span className={styles.spinner} aria-hidden="true" />
+      <span className={styles.message}>{message}</span>
+    </output>
   )
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styles from './Pages.module.css'
 import { AccueilGardien } from '../components/gardien/AccueilGardien'
 import { SaisiePersonnes } from '../components/gardien/SaisiePersonnes'
@@ -7,6 +7,7 @@ import { Recapitulatif } from '../components/gardien/Recapitulatif'
 import { Encaissement } from '../components/gardien/Encaissement'
 import { SuccesPage } from '../components/gardien/SuccesPage'
 import { Checklist } from '../components/gardien/Checklist'
+import { Principal } from '../components/common/Principal'
 
 export type GardienStep =
   | 'accueil'
@@ -43,6 +44,15 @@ export function GardienPage() {
   const [step, setStep] = useState<GardienStep>('accueil')
   const [selectedSejourId, setSelectedSejourId] = useState<string | null>(null)
 
+  // Changement d'écran : le focus repart du titre, sinon il reste sur un bouton disparu
+  const titreRef = useRef<HTMLHeadingElement>(null)
+  const ecranPrecedent = useRef<GardienStep>(step)
+  useEffect(() => {
+    if (ecranPrecedent.current === step) return
+    ecranPrecedent.current = step
+    titreRef.current?.focus()
+  }, [step])
+
   const showSubHeader = step !== 'accueil' && step !== 'succes'
   const showStepper   = STEPS_WITH_STEPPER.includes(step)
   const stepIdx       = STEP_ORDER.indexOf(step)
@@ -65,7 +75,7 @@ export function GardienPage() {
   }
 
   return (
-    <div className={styles.phone}>
+    <Principal className={styles.phone}>
       {showSubHeader && (
         <div className={styles.subHeader}>
           {backStep && (
@@ -74,16 +84,20 @@ export function GardienPage() {
               className={styles.backBtn}
               onClick={() => handleNavigate(backStep)}
             >
-              ← {STEP_TITLES[backStep]}
+              <span aria-hidden="true">← </span>{STEP_TITLES[backStep]}
             </button>
           )}
-          <div className={styles.subHeaderTitle}>{STEP_TITLES[step]}</div>
-          {stepLabel && <div className={styles.stepLbl}>{stepLabel}</div>}
+          <h1 ref={titreRef} tabIndex={-1} className={styles.subHeaderTitle}>{STEP_TITLES[step]}</h1>
+          {stepLabel && (
+            <div className={styles.stepLbl}>
+              <span className="sr-only">Étape </span>{stepLabel}
+            </div>
+          )}
         </div>
       )}
 
       {showStepper && (
-        <div className={styles.stepper}>
+        <div className={styles.stepper} aria-hidden="true">
           {STEP_ORDER.map((s, idx) => (
             <div
               key={s}
@@ -94,6 +108,7 @@ export function GardienPage() {
       )}
 
       <div className={styles.screenContent}>
+        {step === 'accueil' && <h1 ref={titreRef} tabIndex={-1} className="sr-only">Mes séjours</h1>}
         {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} />}
         {step === 'checklist' && selectedSejourId && <Checklist sejourId={selectedSejourId} />}
         {step === 'personnes'     && <SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
@@ -102,6 +117,6 @@ export function GardienPage() {
         {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
         {step === 'succes'        && <SuccesPage onNavigate={handleNavigate} />}
       </div>
-    </div>
+    </Principal>
   )
 }

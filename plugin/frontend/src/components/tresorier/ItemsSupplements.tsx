@@ -60,6 +60,13 @@ export function ItemsSupplements() {
     }
   }
 
+  /** Ligne dont le bouton « Modifier » reprend le focus à la sortie de l'édition */
+  const [retourFocus, setRetourFocus] = useState<string | null>(null)
+  const fermerEdition = () => {
+    setRetourFocus(editingId)
+    setEditingId(null)
+  }
+
   const handleStartEdit = (item: ConfigItem) => {
     setEditingId(item.id)
     setEditNom(item.designation)
@@ -79,7 +86,7 @@ export function ItemsSupplements() {
         categorie: editCategorie,
       })
       setItems((prev) => prev.map((i) => (i.id === editingId ? updated : i)))
-      setEditingId(null)
+      fermerEdition()
     } catch (err) {
       console.error('Erreur mise à jour item:', err)
       setActionError('Une erreur est survenue.')
@@ -128,15 +135,16 @@ export function ItemsSupplements() {
 
   return (
     <div className={styles.dcard}>
-      <div className={styles.dcardTitle}>Catalogue d'items facturables</div>
+      <h2 className={styles.dcardTitle}>Catalogue d'items facturables</h2>
 
       {confirmDeactivateId && (
-        <div className={styles.tealBox}>
+        <div className={styles.tealBox} role="alert">
           Cet item est utilisé par des séjours existants et ne peut pas être supprimé.{' '}
           <button
             type="button"
             className={styles.tblEdit}
             onClick={() => handleDeactivate(confirmDeactivateId)}
+            autoFocus
             style={{ marginLeft: 8 }}
           >
             Désactiver à la place
@@ -154,16 +162,18 @@ export function ItemsSupplements() {
 
       {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
 
-      <div className={styles.tableWrap}>
+      <figure className={styles.tableWrap} tabIndex={0}>
+        <figcaption className="sr-only">Tableau défilable</figcaption>
         <table className={styles.table}>
+          <caption className="sr-only">Catalogue d'items</caption>
           <thead>
             <tr>
-              <th>Nom</th>
-              <th>Catégorie</th>
-              <th>Prix unitaire</th>
-              <th>Unité</th>
-              <th>Statut</th>
-              <th style={{ width: 160 }}>Actions</th>
+              <th scope="col">Nom</th>
+              <th scope="col">Catégorie</th>
+              <th scope="col">Prix unitaire</th>
+              <th scope="col">Unité</th>
+              <th scope="col">Statut</th>
+              <th scope="col" style={{ width: 160 }}>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -171,21 +181,26 @@ export function ItemsSupplements() {
               <tr key={item.id}>
                 <td>
                   {editingId === item.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`nom-${item.id}`}>Nom de {item.designation}</label>
                     <input
                       className={styles.dformInput}
-                      value={editNom}
+                      id={`nom-${item.id}`} autoFocus value={editNom}
                       onChange={(e) => setEditNom(e.target.value)}
                       style={{ padding: '6px 10px' }}
                     />
+                    </>
                   ) : (
                     <strong>{item.designation}</strong>
                   )}
                 </td>
                 <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {editingId === item.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`categorie-${item.id}`}>Catégorie de {item.designation}</label>
                     <select
                       className={styles.dformInput}
-                      value={editCategorie}
+                      id={`categorie-${item.id}`} value={editCategorie}
                       onChange={(e) => setEditCategorie(e.target.value)}
                       style={{ padding: '6px 10px' }}
                     >
@@ -194,33 +209,40 @@ export function ItemsSupplements() {
                       <option value="INTERVENTION">Intervention</option>
                       <option value="ADHESION">Adhésion</option>
                     </select>
+                    </>
                   ) : (
                     categoryLabels[item.categorie] ?? item.categorie
                   )}
                 </td>
                 <td>
                   {editingId === item.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`prix-${item.id}`}>Prix de {item.designation}</label>
                     <input
                       className={styles.dformInput}
-                      value={editPrix}
+                      id={`prix-${item.id}`} value={editPrix}
                       onChange={(e) => setEditPrix(e.target.value)}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
+                    </>
                   ) : (
                     <span className={styles.priceCell}>{formatEuros(item.prixUnitaire)}</span>
                   )}
                 </td>
                 <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {editingId === item.id ? (
+                    <>
+                    <label className="sr-only" htmlFor={`unite-${item.id}`}>Unité de {item.designation}</label>
                     <select
                       className={styles.dformInput}
-                      value={editUnite}
+                      id={`unite-${item.id}`} value={editUnite}
                       onChange={(e) => setEditUnite(e.target.value as 'UNITE' | 'SEJOUR')}
                       style={{ padding: '6px 10px' }}
                     >
                       <option value="UNITE">Unité</option>
                       <option value="SEJOUR">Séjour</option>
                     </select>
+                    </>
                   ) : (
                     item.unite === 'UNITE' ? 'Unité' : 'Séjour'
                   )}
@@ -232,9 +254,9 @@ export function ItemsSupplements() {
                 </td>
                 <td>
                   {editingId === item.id ? (
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button type="button" className={styles.btnValider} onClick={handleSaveEdit}>✓</button>
-                      <button type="button" className={styles.tblEdit} onClick={() => setEditingId(null)}>✕</button>
+                    <div key="edition" style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" className={styles.btnValider} onClick={handleSaveEdit}><span className="sr-only">Enregistrer</span><span aria-hidden="true">✓</span></button>
+                      <button type="button" className={styles.tblEdit} onClick={fermerEdition}><span className="sr-only">Annuler la modification</span><span aria-hidden="true">✕</span></button>
                     </div>
                   ) : (
                     item.actif && (
@@ -244,8 +266,9 @@ export function ItemsSupplements() {
                             type="button"
                             className={styles.tblEdit}
                             onClick={() => handleStartEdit(item)}
+                            autoFocus={retourFocus === item.id}
                           >
-                            ✎ Modifier
+                            <span aria-hidden="true">✎</span> Modifier{' '}<span className="sr-only">{item.designation}</span>
                           </button>
                         )}
                         {!item.obligatoire && (
@@ -254,7 +277,7 @@ export function ItemsSupplements() {
                             className={styles.tblDel}
                             onClick={() => handleDelete(item.id)}
                           >
-                            Supprimer
+                            Supprimer{' '}<span className="sr-only">{item.designation}</span>
                           </button>
                         )}
                       </div>
@@ -265,34 +288,34 @@ export function ItemsSupplements() {
             ))}
           </tbody>
         </table>
-      </div>
+      </figure>
 
       <div className={`${styles.tarifNewForm} ${styles.tarifNewFormItems}`}>
         <div>
-          <div className={styles.tnfLabel}>Nom de l'item</div>
+          <label className={`${styles.tnfLabel} requis`} htmlFor="nouvel-item-nom">Nom de l'item</label>
           <input
             className={styles.tnfInput}
             type="text"
-            value={newNom}
+            id="nouvel-item-nom" required value={newNom}
             onChange={(e) => setNewNom(e.target.value)}
             placeholder="Ex: Tasse cassée"
           />
         </div>
         <div>
-          <div className={styles.tnfLabel}>Prix (€)</div>
+          <label className={`${styles.tnfLabel} requis`} htmlFor="nouvel-item-prix">Prix (€)</label>
           <input
             className={styles.tnfInput}
             type="text"
-            value={newPrix}
+            id="nouvel-item-prix" required value={newPrix}
             onChange={(e) => setNewPrix(e.target.value)}
             placeholder="3,00"
           />
         </div>
         <div>
-          <div className={styles.tnfLabel}>Unité</div>
+          <label className={`${styles.tnfLabel}`} htmlFor="nouvel-item-unite">Unité</label>
           <select
             className={styles.tnfInput}
-            value={newUnite}
+            id="nouvel-item-unite" value={newUnite}
             onChange={(e) => setNewUnite(e.target.value as 'UNITE' | 'SEJOUR')}
           >
             <option value="UNITE">Unité</option>
@@ -300,10 +323,10 @@ export function ItemsSupplements() {
           </select>
         </div>
         <div>
-          <div className={styles.tnfLabel}>Catégorie</div>
+          <label className={`${styles.tnfLabel}`} htmlFor="nouvel-item-categorie">Catégorie</label>
           <select
             className={styles.tnfInput}
-            value={newCategorie}
+            id="nouvel-item-categorie" value={newCategorie}
             onChange={(e) => setNewCategorie(e.target.value)}
           >
             <option value="CASSE">Casse</option>
@@ -317,7 +340,7 @@ export function ItemsSupplements() {
           onClick={handleCreate}
           disabled={saving || !newNom || !newPrix}
         >
-          + Ajouter
+          <span aria-hidden="true">+</span> Ajouter
         </button>
       </div>
     </div>

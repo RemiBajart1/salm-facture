@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
@@ -39,9 +39,9 @@ describe('NouveauSejour', () => {
     )
     render(<NouveauSejour sejour={sejour} onEnregistre={onEnregistre} />)
 
-    const quantite = within(await screen.findByRole('group', { name: 'Location de verres' }))
-    expect(quantite.getByRole('spinbutton')).toHaveValue(12)
-    await userEvent.click(quantite.getByRole('button', { name: 'Augmenter' }))
+    const quantite = await screen.findByRole('spinbutton', { name: 'Location de verres' })
+    expect(quantite).toHaveValue(12)
+    await userEvent.click(screen.getByRole('button', { name: 'Augmenter Location de verres' }))
     const effectif = screen.getByLabelText('Effectif Extérieur')
     await userEvent.clear(effectif)
     await userEvent.type(effectif, '45')

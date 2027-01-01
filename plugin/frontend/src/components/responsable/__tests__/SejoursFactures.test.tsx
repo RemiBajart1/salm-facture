@@ -96,7 +96,7 @@ describe('SejoursFactures', () => {
     expect(derniere()).toMatchObject({ page: '0', actif: '1', sort: 'asc' })
     expect(screen.getByLabelText(/Masquer les séjours passés/)).toBeChecked()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Suivant →' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Suivant' }))
     await waitFor(() => expect(derniere()).toMatchObject({ page: '1' }))
 
     await userEvent.selectOptions(screen.getByLabelText(/Séjours par page/), '100')

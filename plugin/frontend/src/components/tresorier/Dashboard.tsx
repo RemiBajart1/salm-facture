@@ -62,16 +62,18 @@ export function Dashboard() {
       </div>
 
       <div className={styles.dcard}>
-        <div className={styles.dcardTitle}>Derniers séjours</div>
+        <h2 className={styles.dcardTitle}>Derniers séjours</h2>
 
-        <div className={styles.tableWrap}>
+        <figure className={styles.tableWrap} tabIndex={0}>
+        <figcaption className="sr-only">Tableau défilable</figcaption>
           <table className={styles.table}>
+          <caption className="sr-only">Derniers séjours</caption>
             <thead>
               <tr>
-                <th>Locataire</th>
-                <th>Période</th>
-                <th>Catégories</th>
-                <th>Statut</th>
+                <th scope="col">Locataire</th>
+                <th scope="col">Période</th>
+                <th scope="col">Catégories</th>
+                <th scope="col">Statut</th>
               </tr>
             </thead>
             <tbody>
@@ -123,7 +125,7 @@ export function Dashboard() {
               ))}
             </tbody>
           </table>
-        </div>
+        </figure>
       </div>
     </>
   )

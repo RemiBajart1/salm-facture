@@ -114,7 +114,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
         {/* Hébergement + énergies + taxe */}
         <div className={styles.card}>
-          <div className={styles.cardTitle}>Hébergement</div>
+          <h2 className={styles.cardTitle}>Hébergement</h2>
           {[...lignesHeberg, ...lignesEnergie, ...lignesTaxe].map((ligne) => (
             <div key={ligne.id} className={styles.recapLine}>
               <span className={styles.recapLbl}>{ligne.designation}</span>
@@ -126,7 +126,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
         {/* Suppléments */}
         {lignesSuppl.length > 0 && (
           <div className={styles.card}>
-            <div className={styles.cardTitle}>Suppléments</div>
+            <h2 className={styles.cardTitle}>Suppléments</h2>
             {lignesSuppl.map((ligne) => (
               <div key={ligne.id} className={styles.recapLine}>
                 <span
@@ -135,7 +135,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
                 >
                   {ligne.quantite > 1 ? `${ligne.quantite} × ` : ''}{ligne.designation}
                   {ligne.statut === 'A_CONFIRMER' && (
-                    <span className={styles.warnBadge}>⚠ À confirmer</span>
+                    <span className={styles.warnBadge}><span aria-hidden="true">⚠</span> À confirmer</span>
                   )}
                 </span>
                 <span className={styles.recapVal}>{formatEuros(ligne.montant)}</span>
@@ -166,7 +166,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
         {sejour?.emailLocataire && (
           <div className={styles.infoBox}>
-            <span>📬</span>
+            <span aria-hidden="true">📬</span>
             <span>
               Facture envoyée à <strong>{sejour.emailLocataire}</strong> après validation.
             </span>
@@ -178,7 +178,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
         {factureStatut === 'EMISE' || factureStatut === 'PAYEE' ? (
           <>
             <div className={styles.infoBox} style={{ margin: 0 }}>
-              <span>🔒</span>
+              <span aria-hidden="true">🔒</span>
               <span>
                 Facture <strong>{factureStatut === 'PAYEE' ? 'payée' : 'déjà envoyée'}</strong> — aucune modification possible.
               </span>

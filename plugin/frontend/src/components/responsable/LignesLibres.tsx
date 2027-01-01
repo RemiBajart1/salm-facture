@@ -57,7 +57,7 @@ export function LignesLibres() {
 
   return (
     <div className={styles.dcard}>
-      <div className={styles.dcardTitle}>Saisies libres gardien — en attente</div>
+      <h2 className={styles.dcardTitle}>Saisies libres gardien — en attente</h2>
 
       {actionError && <ErrorBanner message={actionError} onDismiss={() => setActionError(null)} />}
 
@@ -86,7 +86,7 @@ export function LignesLibres() {
                   marginBottom: 4,
                 }}
               >
-                <span className={styles.warnBadge}>⚠ À confirmer</span>
+                <span className={styles.warnBadge}><span aria-hidden="true">⚠</span> À confirmer</span>
                 <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   Ligne libre
                 </span>
@@ -100,8 +100,9 @@ export function LignesLibres() {
 
             <div className={styles.ligneLibreActions}>
               <div className={styles.dformGroup}>
-                <div className={styles.dformLabel}>Montant validé</div>
+                <label className={styles.dformLabel} htmlFor={`montant-${ligne.id}`}>Montant validé{' '}<span className="sr-only">pour {ligne.designation}</span></label>
                 <input
+                  id={`montant-${ligne.id}`}
                   className={styles.dformInput}
                   type="text"
                   value={montantsValides[ligne.id] ?? ''}
@@ -109,7 +110,6 @@ export function LignesLibres() {
                     setMontantsValides((prev) => ({ ...prev, [ligne.id]: e.target.value }))
                   }
                   style={{ width: 90, padding: '8px 10px' }}
-                  aria-label={`Montant validé pour ${ligne.designation}`}
                 />
               </div>
               <button
@@ -118,14 +118,14 @@ export function LignesLibres() {
                 onClick={() => handlePromouvoir(ligne)}
                 disabled={processing === ligne.id}
               >
-                {processing === ligne.id ? '...' : '✓ Valider'}
+                {processing === ligne.id ? '...' : <><span aria-hidden="true">✓</span> Valider</>}
               </button>
               <button
                 type="button"
                 className={styles.btnRejeter}
                 disabled={processing === ligne.id}
               >
-                ✕ Rejeter
+                <span aria-hidden="true">✕</span> Rejeter
               </button>
             </div>
           </div>

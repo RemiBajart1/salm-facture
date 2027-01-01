@@ -1,14 +1,16 @@
 import styles from './Pages.module.css'
+import { Principal } from '../components/common/Principal'
+import { Icone } from '../components/common/Icone'
 import { GestionChecklists } from '../components/administrateur/GestionChecklists'
 
 /** Layout administrateur : gestion des checklists */
 export function AdministrateurPage() {
   return (
     <div className={styles.desktopPage}>
-      <div className={styles.desktopContainer}>
-        <h1>☑️ Checklists</h1>
+      <Principal className={styles.desktopContainer}>
+        <h1><Icone>☑️</Icone> Checklists</h1>
         <GestionChecklists />
-      </div>
+      </Principal>
     </div>
   )
 }

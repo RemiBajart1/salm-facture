@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -59,12 +59,14 @@ export function GestionChecklists() {
     <>
       {error && <ErrorBanner message={error} />}
       {listes.map((liste, idx) => (
-        <div key={liste.id} className={styles.dcard}>
+        <section key={liste.id} className={styles.dcard}>
+          <h2 className="sr-only">{liste.nom}</h2>
           <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+            <label className="sr-only" htmlFor={`liste-${liste.id}`}>Nom de la checklist</label>
             <input
               key={liste.nom}
               className={styles.dformInput}
-              aria-label="Nom de la checklist"
+              id={`liste-${liste.id}`}
               maxLength={200}
               defaultValue={liste.nom}
               onBlur={(e) => {
@@ -72,12 +74,12 @@ export function GestionChecklists() {
                 if (nom && nom !== liste.nom) void executer(() => checklistApi.renommerListe(liste.id, nom))
               }}
             />
-            <button type="button" aria-label={`Monter ${liste.nom}`} disabled={idx === 0}
-              onClick={() => executer(() => checklistApi.ordonnerListes(deplacer(listes, idx, -1)))}>↑</button>
-            <button type="button" aria-label={`Descendre ${liste.nom}`} disabled={idx === listes.length - 1}
-              onClick={() => executer(() => checklistApi.ordonnerListes(deplacer(listes, idx, 1)))}>↓</button>
-            <button type="button" aria-label={`Supprimer ${liste.nom}`}
-              onClick={() => supprimer(liste.nom, (force) => checklistApi.supprimerListe(liste.id, force))}>🗑</button>
+            <button type="button" disabled={idx === 0}
+              onClick={() => executer(() => checklistApi.ordonnerListes(deplacer(listes, idx, -1)))}><span className="sr-only">Monter {liste.nom}</span><span aria-hidden="true">↑</span></button>
+            <button type="button" disabled={idx === listes.length - 1}
+              onClick={() => executer(() => checklistApi.ordonnerListes(deplacer(listes, idx, 1)))}><span className="sr-only">Descendre {liste.nom}</span><span aria-hidden="true">↓</span></button>
+            <button type="button"
+              onClick={() => supprimer(liste.nom, (force) => checklistApi.supprimerListe(liste.id, force))}><span className="sr-only">Supprimer {liste.nom}</span><span aria-hidden="true">🗑</span></button>
           </div>
 
           {liste.items.map((item, i) => (
@@ -93,7 +95,7 @@ export function GestionChecklists() {
           ))}
 
           <NouvelItem onAjouter={(libelle, type) => executer(() => checklistApi.creerItem(liste.id, libelle, type))} />
-        </div>
+        </section>
       ))}
 
       <form
@@ -106,7 +108,8 @@ export function GestionChecklists() {
           setNouvelle('')
         }}
       >
-        <input className={styles.dformInput} aria-label="Nom de la nouvelle checklist" maxLength={200} placeholder="Nouvelle checklist"
+        <label className="sr-only" htmlFor="nouvelle-checklist">Nom de la nouvelle checklist</label>
+        <input className={styles.dformInput} id="nouvelle-checklist" maxLength={200} placeholder="Nouvelle checklist"
           value={nouvelle} onChange={(e) => setNouvelle(e.target.value)} />
         <button type="submit">Ajouter la liste</button>
       </form>
@@ -114,12 +117,16 @@ export function GestionChecklists() {
   )
 }
 
-function SelectType(props: { value: TypeChecklistItem; disabled?: boolean; onChange: (t: TypeChecklistItem) => void }) {
+function SelectType(props: { libelle: string; value: TypeChecklistItem; disabled?: boolean; onChange: (t: TypeChecklistItem) => void }) {
+  const id = useId()
   return (
-    <select aria-label="Type" value={props.value} disabled={props.disabled}
+    <>
+    <label className="sr-only" htmlFor={id}>{props.libelle}</label>
+    <select id={id} value={props.value} disabled={props.disabled}
       onChange={(e) => props.onChange(e.target.value as TypeChecklistItem)}>
       {Object.entries(TYPES).map(([code, libelle]) => <option key={code} value={code}>{libelle}</option>)}
     </select>
+    </>
   )
 }
 
@@ -136,9 +143,10 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
   const [saisie, setSaisie] = useState(item.libelle)
   return (
     <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+      <label className="sr-only" htmlFor={`libelle-${item.id}`}>Libellé de l'item</label>
       <input
         className={styles.dformInput}
-        aria-label="Libellé de l'item"
+        id={`libelle-${item.id}`}
         maxLength={500}
         value={saisie}
         onChange={(e) => setSaisie(e.target.value)}
@@ -147,10 +155,10 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
           if (libelle && libelle !== item.libelle) onModifier(libelle, item.type)
         }}
       />
-      <SelectType value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type)} />
-      <button type="button" aria-label={`Monter ${item.libelle}`} disabled={premier} onClick={() => onDeplacer(-1)}>↑</button>
-      <button type="button" aria-label={`Descendre ${item.libelle}`} disabled={dernier} onClick={() => onDeplacer(1)}>↓</button>
-      <button type="button" aria-label={`Supprimer ${item.libelle}`} onClick={onSupprimer}>🗑</button>
+      <SelectType libelle={`Type de ${item.libelle}`} value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type)} />
+      <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {item.libelle}</span><span aria-hidden="true">↑</span></button>
+      <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {item.libelle}</span><span aria-hidden="true">↓</span></button>
+      <button type="button" onClick={onSupprimer}><span className="sr-only">Supprimer {item.libelle}</span><span aria-hidden="true">🗑</span></button>
     </div>
   )
 }
@@ -158,6 +166,7 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
 function NouvelItem({ onAjouter }: { onAjouter: (libelle: string, type: TypeChecklistItem) => void }) {
   const [libelle, setLibelle] = useState('')
   const [type, setType]       = useState<TypeChecklistItem>('CASE')
+  const id = useId()
 
   return (
     <form
@@ -169,9 +178,10 @@ function NouvelItem({ onAjouter }: { onAjouter: (libelle: string, type: TypeChec
         setLibelle('')
       }}
     >
-      <input className={styles.dformInput} aria-label="Nouvel item" maxLength={500} placeholder="Nouvel item"
+      <label className="sr-only" htmlFor={`${id}-item`}>Nouvel item</label>
+      <input className={styles.dformInput} id={`${id}-item`} maxLength={500} placeholder="Nouvel item"
         value={libelle} onChange={(e) => setLibelle(e.target.value)} />
-      <SelectType value={type} onChange={setType} />
+      <SelectType libelle="Type du nouvel item" value={type} onChange={setType} />
       <button type="submit">Ajouter</button>
     </form>
   )

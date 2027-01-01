@@ -5,13 +5,13 @@ import { NumberInput } from '../NumberInput'
 
 describe('NumberInput', () => {
   it('affiche la valeur initiale', () => {
-    render(<NumberInput value={5} onChange={() => {}} />)
+    render(<NumberInput libelle="Effectif" value={5} onChange={() => {}} />)
     expect(screen.getByRole('spinbutton')).toHaveValue(5)
   })
 
   it('accepte la saisie clavier', async () => {
     const onChange = vi.fn()
-    render(<NumberInput value={3} onChange={onChange} />)
+    render(<NumberInput libelle="Effectif" value={3} onChange={onChange} />)
     const input = screen.getByRole('spinbutton')
     await userEvent.clear(input)
     await userEvent.type(input, '8')
@@ -20,57 +20,57 @@ describe('NumberInput', () => {
 
   it('appelle onChange avec valeur - 1 au clic sur −', async () => {
     const onChange = vi.fn()
-    render(<NumberInput value={5} onChange={onChange} />)
-    await userEvent.click(screen.getByLabelText('Diminuer'))
+    render(<NumberInput libelle="Effectif" value={5} onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: /Diminuer/ }))
     expect(onChange).toHaveBeenCalledWith(4)
   })
 
   it('appelle onChange avec valeur + 1 au clic sur +', async () => {
     const onChange = vi.fn()
-    render(<NumberInput value={5} onChange={onChange} />)
-    await userEvent.click(screen.getByLabelText('Augmenter'))
+    render(<NumberInput libelle="Effectif" value={5} onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: /Augmenter/ }))
     expect(onChange).toHaveBeenCalledWith(6)
   })
 
   it('désactive − quand valeur = min', () => {
-    render(<NumberInput value={0} onChange={() => {}} min={0} />)
-    expect(screen.getByLabelText('Diminuer')).toBeDisabled()
+    render(<NumberInput libelle="Effectif" value={0} onChange={() => {}} min={0} />)
+    expect(screen.getByRole('button', { name: /Diminuer/ })).toBeDisabled()
   })
 
   it('désactive + quand valeur = max', () => {
-    render(<NumberInput value={10} onChange={() => {}} max={10} />)
-    expect(screen.getByLabelText('Augmenter')).toBeDisabled()
+    render(<NumberInput libelle="Effectif" value={10} onChange={() => {}} max={10} />)
+    expect(screen.getByRole('button', { name: /Augmenter/ })).toBeDisabled()
   })
 
   it('ne passe pas en dessous du min', async () => {
     const onChange = vi.fn()
-    render(<NumberInput value={0} onChange={onChange} min={0} />)
-    await userEvent.click(screen.getByLabelText('Diminuer'))
+    render(<NumberInput libelle="Effectif" value={0} onChange={onChange} min={0} />)
+    await userEvent.click(screen.getByRole('button', { name: /Diminuer/ }))
     expect(onChange).not.toHaveBeenCalled()
   })
 
   it('ne dépasse pas le max', async () => {
     const onChange = vi.fn()
-    render(<NumberInput value={5} onChange={onChange} max={5} />)
-    await userEvent.click(screen.getByLabelText('Augmenter'))
+    render(<NumberInput libelle="Effectif" value={5} onChange={onChange} max={5} />)
+    await userEvent.click(screen.getByRole('button', { name: /Augmenter/ }))
     expect(onChange).not.toHaveBeenCalled()
   })
 
   it('est désactivé quand disabled=true', () => {
-    render(<NumberInput value={5} onChange={() => {}} disabled />)
-    expect(screen.getByLabelText('Diminuer')).toBeDisabled()
-    expect(screen.getByLabelText('Augmenter')).toBeDisabled()
+    render(<NumberInput libelle="Effectif" value={5} onChange={() => {}} disabled />)
+    expect(screen.getByRole('button', { name: /Diminuer/ })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /Augmenter/ })).toBeDisabled()
   })
 
-  it('affiche aria-label sur le groupe', () => {
-    render(<NumberInput value={5} onChange={() => {}} aria-label="Nombre d'adultes" />)
-    expect(screen.getByRole('group', { name: "Nombre d'adultes" })).toBeInTheDocument()
+  it('nomme le champ avec le libellé', () => {
+    render(<NumberInput libelle="Nombre d'adultes" value={5} onChange={() => {}} />)
+    expect(screen.getByRole('spinbutton', { name: "Nombre d'adultes" })).toBeInTheDocument()
   })
 
   it('signale un champ quitté vide au lieu de revenir au minimum', () => {
     const onChange = vi.fn()
     const onVide = vi.fn()
-    render(<NumberInput value={30} min={1} onChange={onChange} onVide={onVide} />)
+    render(<NumberInput libelle="Effectif" value={30} min={1} onChange={onChange} onVide={onVide} />)
     const champ = screen.getByRole('spinbutton')
     fireEvent.change(champ, { target: { value: '' } })
     fireEvent.blur(champ)

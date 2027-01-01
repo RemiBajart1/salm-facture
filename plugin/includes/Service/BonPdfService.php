@@ -83,6 +83,7 @@ class BonPdfService {
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<title>Bon de réservation $numero</title>
 <style>
   body { font-family: DejaVu Sans, sans-serif; font-size: 10pt; color: #1a1a1a; }
   h1 { font-size: 18pt; color: #003366; margin: 14px 0 2px 0; }

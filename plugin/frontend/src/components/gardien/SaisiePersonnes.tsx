@@ -113,7 +113,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
     return (
       <div className={styles.scrollArea}>
         <div className={styles.warnBox}>
-          <span>🔒</span>
+          <span aria-hidden="true">🔒</span>
           <span>
             La facture a été émise — la saisie des personnes est verrouillée.
             Pour modifier, annulez la facture depuis le récapitulatif.
@@ -168,7 +168,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
     <>
       <div className={styles.scrollArea}>
         <div className={styles.tealBox}>
-          <span>ℹ️</span>
+          <span aria-hidden="true">ℹ️</span>
           <span>
             Saisissez les personnes présentes {aLaJournee ? 'ce jour-là' : <strong>pour chaque nuit</strong>}. Le minimum
             facturé est de <strong>{sejour.minPersonnesTotal} personnes</strong>{aLaJournee ? '' : ' par nuit'}.
@@ -178,8 +178,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         {saveError && <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />}
 
         {nuits.map((nuit, index) => (
-          <section key={nuit.date} className={styles.card} aria-label={`Nuit du ${formatJour(nuit.date)}`}>
-            <div className={styles.cardTitle}>Nuit du {formatJour(nuit.date)}</div>
+          <fieldset key={nuit.date} className={`${styles.card} ${styles.carteChamps}`}>
+            <legend><h2 className={styles.cardTitle}>Nuit du {formatJour(nuit.date)}</h2></legend>
             {index > 0 && (
               <button type="button" className="btn-secondary" onClick={() => recopierNuitPrecedente(index)}>
                 Recopier la nuit précédente
@@ -194,7 +194,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                   value={nbDe(nuit.categories, cat.id)}
                   onChange={(v) => modifierNuit(nuit.date, { categories: modifierCategorie(nuit.categories, cat.id, v) })}
                   max={200}
-                  aria-label={`Nombre de ${cat.nom}`}
+                  libelle={`Nombre de ${cat.nom}`}
                 />
               </div>
             ))}
@@ -204,7 +204,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                 value={nuit.nbAdultes}
                 onChange={(v) => modifierNuit(nuit.date, { nbAdultes: v })}
                 max={200}
-                aria-label="Nombre d'adultes"
+                libelle="Nombre d'adultes"
               />
             </div>
             <div className={styles.formGroup}>
@@ -213,7 +213,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                 value={nuit.nbEnfants}
                 onChange={(v) => modifierNuit(nuit.date, { nbEnfants: v })}
                 max={200}
-                aria-label="Nombre d'enfants"
+                libelle="Nombre d'enfants"
               />
             </div>
             {nuit.nbAdultes + nuit.nbEnfants !== total(nuit.categories) && (
@@ -221,12 +221,12 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                 Adultes + enfants doit être égal à {total(nuit.categories)} personnes.
               </div>
             )}
-          </section>
+          </fieldset>
         ))}
 
         {journees.length > 0 && (
           <div className={styles.card}>
-            <div className={styles.cardTitle}>{aLaJournee ? 'Personnes présentes' : 'Venus à la journée, sans dormir'}</div>
+            <h2 className={styles.cardTitle}>{aLaJournee ? 'Personnes présentes' : 'Venus à la journée, sans dormir'}</h2>
             {journees.map((journee) => presences.map((cat) => (
               <div key={`${journee.date}-${cat.id}`} className={styles.formGroup}>
                 <div className={styles.formLabel}>{formatJour(journee.date)}</div>
@@ -235,7 +235,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
                   onChange={(v) => setJournees((prec) => prec.map((j) =>
                     j.date === journee.date ? { ...j, categories: modifierCategorie(j.categories, cat.id, v) } : j))}
                   max={200}
-                  aria-label={`${cat.nom}, ${formatJour(journee.date)}`}
+                  libelle={`${cat.nom}, ${formatJour(journee.date)}`}
                 />
               </div>
             )))}
@@ -244,7 +244,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
 
         {aLaJournee && (
           <div className={styles.calcCard}>
-            <div className={styles.cardTitle}>Calcul automatique</div>
+            <h2 className={styles.cardTitle}>Calcul automatique</h2>
             <div className={`${styles.recapLine} ${journee.forfait ? styles.recapLineForfait : ''}`}>
               <span className={styles.recapLbl}>
                 Journée : {journee.total} présents{journee.forfait && ` → forfait ${sejour.minPersonnesTotal}`}
@@ -256,7 +256,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
 
         {calcul && !aLaJournee && (
           <div className={styles.calcCard}>
-            <div className={styles.cardTitle}>Calcul automatique</div>
+            <h2 className={styles.cardTitle}>Calcul automatique</h2>
             {calcul.details.map((d, i) => (
               <div key={d.nuit} className={`${styles.recapLine} ${d.forfait ? styles.recapLineForfait : ''}`}>
                 <span className={styles.recapLbl}>
@@ -295,7 +295,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
           onClick={handleSubmit}
           disabled={saving || incoherente}
         >
-          {saving ? 'Enregistrement...' : 'Suivant — Suppléments →'}
+          {saving ? 'Enregistrement...' : <>Suivant — Suppléments <span aria-hidden="true">→</span></>}
         </button>
       </div>
     </>

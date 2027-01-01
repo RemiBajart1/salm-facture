@@ -19,28 +19,30 @@
   --cream-dk: #ede7d9;
   --cream-dkr: #ddd5c2;
 
-  --warm: #c8793a;
+  --warm: #874a19;
   --warm-dim: rgba(200, 121, 58, 0.12);
   --warm-lt: #e8935a;
 
-  --teal: #1a7a7a;
+  --teal: #146060;
   --teal-dim: rgba(26, 122, 122, 0.1);
   --teal-lt: #2a9a9a;
 
   --blue: #2a4a7c;
   --blue-dim: rgba(42, 74, 124, 0.08);
 
-  --red: #c0392b;
+  --red: #a93226;
   --red-dim: rgba(192, 57, 43, 0.08);
 
   --green-dim: rgba(42, 92, 63, 0.08);
 
   --text: #1a2f1f;
   --text-mid: #3d5c44;
-  --text-muted: #7a9481;
+  --text-muted: #4f6656;
 
   --border: #c8d8c4;
-  --border-dk: #a0b89a;
+  --border-dk: #6b8563;
+  /* Bordure des champs et contrôles : 3:1 minimum (WCAG 1.4.11) */
+  --border-ui: #6b8563;
   --white: #fff;
 
   --shadow: 0 2px 10px rgba(42, 92, 63, 0.1);
@@ -104,7 +106,7 @@ textarea {
 }
 
 .btn-primary.warm:active {
-  background: #b86e30;
+  background: #7a4217;
 }
 
 .btn-secondary {
@@ -117,4 +119,73 @@ textarea {
   font-weight: 600;
   color: var(--text);
   cursor: pointer;
+}
+
+/* ── Accessibilité ── */
+/* Limité à l'application : l'administration WordPress garde son apparence.
+   `:where` n'ajoute aucune priorité, les styles des composants restent maîtres. */
+:where(#root) :focus-visible {
+  outline: 3px solid var(--forest-dk);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--white);
+}
+
+:where(#root) button {
+  min-width: 24px;
+  min-height: 24px;
+}
+
+/* Administration WordPress : ses coches sont dimensionnées pour des cases de 16 px */
+#root input[type='checkbox']:checked::before {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+#root input[type='radio']:checked::before {
+  width: 50%;
+  height: 50%;
+  margin: 25%;
+}
+
+/* Lu par les lecteurs d'écran, invisible à l'écran */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Éléments natifs porteurs de sémantique, sans leur apparence par défaut */
+:where(#root) fieldset {
+  min-width: 0;
+  border: none;
+}
+
+:where(#root) output {
+  display: block;
+}
+
+/* Bouton radio ou case masqués : le focus se voit sur son libellé */
+:where(#root) label:has(> input.sr-only:focus-visible) {
+  outline: 3px solid var(--forest-dk);
+  outline-offset: 2px;
+}
+
+/* Repère visible des champs obligatoires, sans modifier le texte du libellé */
+.requis::after {
+  content: ' *';
+  color: var(--red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(#root) *,
+  :where(#root) *::before,
+  :where(#root) *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

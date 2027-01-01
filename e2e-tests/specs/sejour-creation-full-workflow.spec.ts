@@ -61,13 +61,13 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     await page.fill('#date-arrivee', friday1)
     await page.fill('#date-depart', monday1)
 
-    await page.check('input[aria-label="Activer Extérieur"]')
-    await page.fill('input[aria-label="Effectif Extérieur"]', '25')
+    await page.getByRole('checkbox', { name: 'Activer Extérieur' }).check()
+    await page.getByLabel('Effectif Extérieur').fill('25')
 
-    await page.check('input[aria-label="Activer Membre de l\'union"]')
-    await page.fill('input[aria-label="Effectif Membre de l\'union"]', '5')
+    await page.getByRole('checkbox', { name: "Activer Membre de l'union" }).check()
+    await page.getByLabel("Effectif Membre de l'union").fill('5')
 
-    await page.fill('#min-personnes', '35')
+    await page.getByLabel('Minimum total facturé', { exact: true }).fill('35')
 
     await page.click('button:has-text("Enregistrer le séjour")')
     await expect(page.locator('text=Séjour enregistré')).toBeVisible({ timeout: 10_000 })
@@ -90,8 +90,8 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     // Vérifier les séjours dans la liste
     // ──────────────────────────────────────────────────────────────
     await page.click('button:has-text("Séjours")')
-    await expect(page.locator('text=Jean Dupont')).toBeVisible({ timeout: 5_000 })
-    await expect(page.locator('text=Marie Martin')).toBeVisible({ timeout: 5_000 })
+    await expect(page.locator('td strong', { hasText: 'Jean Dupont' }).first()).toBeVisible({ timeout: 5_000 })
+    await expect(page.locator('td strong', { hasText: 'Marie Martin' }).first()).toBeVisible({ timeout: 5_000 })
   })
 
   test('Gardien saisit les données et encaisse (rôle gardien requis dans main.tsx)', async ({ page }) => {
@@ -107,13 +107,13 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     await page.click('button:has-text("Saisir le séjour")')
     await expect(page.locator('text=Personnes')).toBeVisible()
 
-    const inputMembre = page.locator('input[aria-label*="Membre"]')
-    const inputExterieur = page.locator('input[aria-label*="Extérieur"]')
+    const inputMembre = page.getByRole('spinbutton', { name: /Membre/ })
+    const inputExterieur = page.getByRole('spinbutton', { name: /Extérieur/ })
 
     if (await inputMembre.isVisible()) await inputMembre.fill('5')
     if (await inputExterieur.isVisible()) await inputExterieur.fill('22')
 
-    const inputAdultes = page.locator('input[aria-label*="adultes"]')
+    const inputAdultes = page.getByRole('spinbutton', { name: /adultes/ })
     if (await inputAdultes.isVisible()) await inputAdultes.fill('18')
 
     await page.click('button:has-text("Suivant — Suppléments")')
@@ -122,7 +122,7 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     // ──────────────────────────────────────────────────────────────
     // Supplément catalogue + ligne libre
     // ──────────────────────────────────────────────────────────────
-    const btnAssiette = page.locator('button[aria-label="Augmenter Assiette cassée"]')
+    const btnAssiette = page.getByRole('button', { name: 'Augmenter Assiette cassée' })
     if (await btnAssiette.isVisible()) {
       await btnAssiette.click()
       await btnAssiette.click()
@@ -143,7 +143,7 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     await page.click('button:has-text("Encaisser")')
     await expect(page.locator('text=Encaissement')).toBeVisible({ timeout: 5_000 })
 
-    await page.click('button:has-text("Virement")')
+    await page.click('label:has-text("Virement")')
     await page.click('button:has-text("Confirmer l\'encaissement")')
     await expect(page.locator('text=Succès')).toBeVisible({ timeout: 10_000 })
   })

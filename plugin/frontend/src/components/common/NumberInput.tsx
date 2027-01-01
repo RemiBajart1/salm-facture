@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import styles from './NumberInput.module.css'
 
 interface NumberInputProps {
@@ -7,10 +7,9 @@ interface NumberInputProps {
   min?: number
   max?: number
   disabled?: boolean
-  'aria-label'?: string
-  /** Libellé du champ de saisie, quand le groupe n'en porte pas */
-  inputLabel?: string
-  /** Complète « Diminuer » / « Augmenter » pour distinguer les boutons */
+  /** Nom du champ, lu par les lecteurs d'écran */
+  libelle: string
+  /** Complète « Diminuer » / « Augmenter » ; à défaut, le libellé */
   suffixeBoutons?: string
   /** Champ quitté vide : à défaut, la valeur revient au minimum */
   onVide?: () => void
@@ -22,11 +21,11 @@ export function NumberInput({
   min = 0,
   max = 999,
   disabled = false,
-  'aria-label': ariaLabel,
-  inputLabel,
+  libelle,
   suffixeBoutons,
   onVide,
 }: NumberInputProps) {
+  const id = useId()
   const [inputValue, setInputValue] = useState(String(value))
 
   // Resynchronisation pendant le rendu : un effet différé pourrait écraser une saisie en cours
@@ -36,7 +35,7 @@ export function NumberInput({
     setInputValue(String(value))
   }
 
-  const suffixe = suffixeBoutons ? ` ${suffixeBoutons}` : ''
+  const suffixe = suffixeBoutons ?? libelle
 
   const handleDecrement = () => {
     if (value > min) onChange(value - 1)
@@ -70,17 +69,19 @@ export function NumberInput({
   }
 
   return (
-    <div className={styles.container} role="group" aria-label={ariaLabel}>
+    <div className={styles.container}>
       <button
         type="button"
         className={styles.btn}
         onClick={handleDecrement}
         disabled={disabled || value <= min}
-        aria-label={`Diminuer${suffixe}`}
       >
-        −
+        <span aria-hidden="true">−</span>
+        <span className="sr-only">Diminuer {suffixe}</span>
       </button>
+      <label className="sr-only" htmlFor={id}>{libelle}</label>
       <input
+        id={id}
         type="number"
         className={styles.input}
         value={inputValue}
@@ -89,16 +90,15 @@ export function NumberInput({
         min={min}
         max={max}
         disabled={disabled}
-        aria-label={inputLabel}
       />
       <button
         type="button"
         className={styles.btn}
         onClick={handleIncrement}
         disabled={disabled || value >= max}
-        aria-label={`Augmenter${suffixe}`}
       >
-        +
+        <span aria-hidden="true">+</span>
+        <span className="sr-only">Augmenter {suffixe}</span>
       </button>
     </div>
   )

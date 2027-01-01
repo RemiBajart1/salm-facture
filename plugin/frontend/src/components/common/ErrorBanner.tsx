@@ -9,16 +9,16 @@ interface ErrorBannerProps {
 export function ErrorBanner({ message, onDismiss }: ErrorBannerProps) {
   return (
     <div className={styles.banner} role="alert">
-      <span className={styles.icon}>⚠️</span>
+      <span className={styles.icon} aria-hidden="true">⚠️</span>
       <span className={styles.message}>{message}</span>
       {onDismiss && (
         <button
           type="button"
           className={styles.dismiss}
           onClick={onDismiss}
-          aria-label="Fermer"
         >
-          ✕
+          <span aria-hidden="true">✕</span>
+          <span className="sr-only">Fermer</span>
         </button>
       )}
     </div>
