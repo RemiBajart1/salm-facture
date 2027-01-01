@@ -9,6 +9,7 @@ use Locagest\Repository\FactureRepository;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -45,7 +46,7 @@ class PaiementService {
             'notes'         => $data['notes'] ?? '',
         ] );
 
-        $paiement = [ 'id' => $id ] + $data + [ 'sejour_id' => $sejour_id ];
+        Transaction::verifier( $id ?: false );
 
         return array_map( $this->sans_chemin( ... ), $this->paiement_repo->find_by_sejour( $sejour_id ) );
     }

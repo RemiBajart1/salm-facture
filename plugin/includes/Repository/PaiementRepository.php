@@ -18,7 +18,7 @@ class PaiementRepository {
     public function find_by_sejour( int $sejour_id ): array {
         global $wpdb;
         return $wpdb->get_results(
-            $wpdb->prepare( "SELECT * FROM {$this->table} WHERE sejour_id = %d ORDER BY date_paiement ASC", $sejour_id ),
+            $wpdb->prepare( "SELECT * FROM {$this->table} WHERE sejour_id = %d ORDER BY date_paiement ASC, id ASC", $sejour_id ),
             ARRAY_A
         ) ?: [];
     }

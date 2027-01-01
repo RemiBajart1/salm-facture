@@ -65,7 +65,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $paiements = Mockery::mock( PaiementRepository::class );
         $paiements->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->paiements );
         $paiements->shouldReceive( 'create' )->andReturnUsing( function ( array $p ) {
-            $this->paiements[] = $p;
+            $this->paiements[] = [ 'id' => count( $this->paiements ) + 1 ] + $p;
             return count( $this->paiements );
         } );
         $lignes = Mockery::mock( LigneSejourRepository::class );
@@ -307,6 +307,16 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->service->regler( 1, [ 'mode' => 'ESPECES' ], [], false );
 
         $this->assertSame( [ 40.0 ], $this->paiements_pdf );
+    }
+
+    public function test_un_complement_diminue_par_un_avoir_ne_liste_que_le_solde_regle(): void {
+        $this->facturer_et_encaisser();
+        $this->corriger_la_casse( 40.0 );
+        $this->corriger_la_casse( 10.0 );
+
+        $this->service->regler( 1, [ 'mode' => 'ESPECES' ], [], false );
+
+        $this->assertSame( [ 10.0 ], $this->paiements_pdf );
     }
 
     public function test_un_paiement_saisi_a_part_regle_la_facture_dans_la_meme_ecriture(): void {

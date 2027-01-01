@@ -354,6 +354,8 @@ class FactureService {
             'type'                         => $type,
             'statut'                       => 'EMISE',
             'facture_origine_id'           => $origine ? (int) $origine['id'] : null,
+            // Repère : ce qui a été payé avant ce document ne le règle pas.
+            'paiement_anterieur_id'        => (int) max( [ 0, ...array_column( $this->paiement_repo->find_by_sejour( $sejour_id ), 'id' ) ] ),
             'locataire_nom_snapshot'       => $locataire['nom']      ?? '',
             'locataire_email_snapshot'     => $locataire['email']    ?? '',
             'locataire_adresse_snapshot'   => $locataire['adresse']  ?? '',
@@ -420,23 +422,14 @@ class FactureService {
         foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
             if ( $document['type'] !== 'AVOIR' && $document['statut'] === 'EMISE' ) {
                 // Un complément ne liste que ce qui l'a réglé, pas les paiements de la facture d'origine.
-                $regles   = $document['type'] === 'COMPLEMENT' ? self::derniers_paiements( $paiements, (float) $document['montant_total'] ) : $paiements;
+                $regles   = $document['type'] === 'COMPLEMENT'
+                    ? array_values( array_filter( $paiements, fn( $p ) => (int) $p['id'] > (int) $document['paiement_anterieur_id'] ) )
+                    : $paiements;
                 $derniere = $this->acquitter( $document, $regles, $ecrits );
             }
         }
         $this->compenser( $sejour_id );
         return $derniere;
-    }
-
-    /** Les paiements les plus récents qui couvrent le montant, dans leur ordre d'origine. */
-    private static function derniers_paiements( array $paiements, float $montant ): array {
-        $retenus = [];
-        foreach ( array_reverse( $paiements ) as $p ) {
-            if ( round( $montant, 2 ) <= 0 ) break;
-            array_unshift( $retenus, $p );
-            $montant -= (float) $p['montant'];
-        }
-        return $retenus;
     }
 
     /**

@@ -14,6 +14,7 @@ class Migration215 {
         $colonnes = [
             'type'                  => "ENUM('FACTURE','COMPLEMENT','AVOIR') NOT NULL DEFAULT 'FACTURE'",
             'facture_origine_id'    => 'BIGINT UNSIGNED NULL',
+            'paiement_anterieur_id' => 'BIGINT UNSIGNED NOT NULL DEFAULT 0',
             'lignes_snapshot'       => 'LONGTEXT NULL',
             'periode_snapshot'      => 'VARCHAR(255) NULL',
             'mention_tva_snapshot'  => "VARCHAR(200) NOT NULL DEFAULT ''",
