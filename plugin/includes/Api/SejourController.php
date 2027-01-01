@@ -160,9 +160,16 @@ class SejourController {
         ] );
 
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/paiements/(?P<pid>\d+)/photo', [
-            'methods'             => 'POST',
-            'callback'            => [ $this, 'upload_photo_cheque' ],
-            'permission_callback' => $gardien_resp,
+            [
+                'methods'             => 'GET',
+                'callback'            => [ $this, 'get_photos_cheque' ],
+                'permission_callback' => $gardien_resp,
+            ],
+            [
+                'methods'             => 'POST',
+                'callback'            => [ $this, 'upload_photo_cheque' ],
+                'permission_callback' => $gardien_resp,
+            ],
         ] );
     }
 
@@ -369,8 +376,16 @@ class SejourController {
         if ( $refus = $this->refus_masque( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
-            $this->paiement_service->list_by_sejour( (int) $request->get_param( 'id' ) )
+            $this->paiement_service->list_pour_consultation( (int) $request->get_param( 'id' ), $this->est_restreint( $request ) )
         );
+    }
+
+    public function get_photos_cheque( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( fn() => [ 'photos' => $this->paiement_service->urls_photos(
+            (int) $request->get_param( 'id' ), (int) $request->get_param( 'pid' ), $this->est_restreint( $request )
+        ) ] );
     }
 
     public function upload_photo_cheque( \WP_REST_Request $request ): \WP_REST_Response {

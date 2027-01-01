@@ -127,7 +127,8 @@ export interface Paiement {
   dateEncaissement: string
   numeroCheque?: string | null
   banqueEmettrice?: string | null
-  chequePhotoUrl?: string | null
+  /** Nombre de photos de chèque consultables par l'utilisateur */
+  nbPhotos?: number
   enregistrePar?: string
   createdAt?: string
 }

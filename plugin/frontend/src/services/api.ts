@@ -185,7 +185,7 @@ function mapPaiement(p: any): Paiement {
     dateEncaissement: p.date_paiement ?? p.dateEncaissement ?? '',
     numeroCheque:    p.reference ?? p.numeroCheque ?? null,
     banqueEmettrice: p.banque_emettrice ?? p.banqueEmettrice ?? null,
-    chequePhotoUrl:  p.cheque_photo_url ?? null,
+    nbPhotos:        Number(p.nb_photos ?? 0),
     enregistrePar:   p.enregistre_par ?? undefined,
     createdAt:       p.created_at,
   }
@@ -481,6 +481,10 @@ export const sejourApi = {
 
   addPaiement: async (id: string, data: CreatePaiementRequest) =>
     mapPaiement(await request<unknown>('POST', `/sejours/${id}/paiements`, toWPCreatePaiement(data))),
+
+  /** Liens temporaires vers les photos de chèque d'un paiement. */
+  getPhotosCheque: async (id: string, paiementId: string) =>
+    (await request<{ photos: string[] }>('GET', `/sejours/${id}/paiements/${paiementId}/photo`)).photos,
 
   getPaiements: async (id: string) => {
     const data = await request<unknown[]>('GET', `/sejours/${id}/paiements`)

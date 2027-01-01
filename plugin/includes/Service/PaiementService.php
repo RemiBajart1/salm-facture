@@ -7,6 +7,7 @@ namespace Locagest\Service;
 use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
@@ -57,7 +58,53 @@ class PaiementService {
             }
         }
 
-        return $this->paiement_repo->find_by_sejour( $sejour_id );
+        return array_map( $this->sans_chemin( ... ), $this->paiement_repo->find_by_sejour( $sejour_id ) );
+    }
+
+    /** Le chemin interne des photos ne sort pas de l'API. */
+    private function sans_chemin( array $paiement ): array {
+        unset( $paiement['photo_cheque_path'] );
+        return $paiement;
+    }
+
+    /** Durée pendant laquelle le gardien revoit les photos de chèque après le départ. */
+    private const JOURS_CONSULTATION_GARDIEN = 7;
+
+    /**
+     * Paiements d'un séjour : le chemin des photos est remplacé par leur nombre, nul si
+     * elles ne sont plus consultables.
+     */
+    public function list_pour_consultation( int $sejour_id, bool $gardien_seul ): array {
+        $visibles = $this->photos_consultables( $this->sejour_service->find_or_fail( $sejour_id ), $gardien_seul );
+
+        return array_map( function ( array $paiement ) use ( $visibles ): array {
+            $nb = $visibles ? count( $this->chemins_photos( $paiement ) ) : 0;
+            return $this->sans_chemin( $paiement ) + [ 'nb_photos' => $nb ];
+        }, $this->paiement_repo->find_by_sejour( $sejour_id ) );
+    }
+
+    /** Liens temporaires vers les photos de chèque d'un paiement. */
+    public function urls_photos( int $sejour_id, int $paiement_id, bool $gardien_seul ): array {
+        if ( ! $this->photos_consultables( $this->sejour_service->find_or_fail( $sejour_id ), $gardien_seul ) ) {
+            throw new ForbiddenException( "Les photos ne sont plus consultables : le séjour est terminé depuis plus d'une semaine." );
+        }
+        foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
+            if ( (int) $paiement['id'] === $paiement_id ) {
+                return array_map( fn( $chemin ) => $this->file_service->url_temporaire( $chemin ), $this->chemins_photos( $paiement ) );
+            }
+        }
+        throw new NotFoundException( "Paiement #$paiement_id introuvable pour ce séjour." );
+    }
+
+    private function photos_consultables( array $sejour, bool $gardien_seul ): bool {
+        if ( ! $gardien_seul ) return true;
+
+        $limite = date( 'Y-m-d', strtotime( $sejour['date_fin'] . ' +' . self::JOURS_CONSULTATION_GARDIEN . ' days' ) );
+        return current_time( 'Y-m-d' ) <= $limite;
+    }
+
+    private function chemins_photos( array $paiement ): array {
+        return (array) ( json_decode( (string) ( $paiement['photo_cheque_path'] ?? '' ), true ) ?: [] );
     }
 
     /** Refuse de toucher aux justificatifs d'une facture réglée. */

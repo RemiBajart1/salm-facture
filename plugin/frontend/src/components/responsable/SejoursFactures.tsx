@@ -16,6 +16,7 @@ import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
+import { PhotosCheque } from '../common/PhotosCheque'
 import { statutAffiche, type CleStatut } from '../../utils/statut'
 
 const TAILLES_PAGE = [10, 25, 100]
@@ -813,6 +814,7 @@ export function SejoursFactures() {
                           <span className={modal.paiementMode}>{p.mode}</span>
                         </div>
                         <div className={modal.paiementDate}>{formatDateCourt(p.dateEncaissement)}</div>
+                        {!!p.nbPhotos && <PhotosCheque sejourId={detail.id} paiementId={p.id} />}
                       </div>
                     ))}
                   </div>
