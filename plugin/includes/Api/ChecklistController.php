@@ -41,7 +41,7 @@ class ChecklistController {
     }
 
     public function pour_sejour( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->service->pour_sejour( (int) $request['id'] ) );
+        return ExceptionHandler::handle( fn() => $this->service->pour_sejour( (int) $request['id'], Auth::est_gestionnaire( $request ) ) );
     }
 
     public function saisir( \WP_REST_Request $request ): \WP_REST_Response {
