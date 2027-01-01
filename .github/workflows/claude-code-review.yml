@@ -41,6 +41,10 @@ jobs:
           # ne nettoie pas) et prend le pas sur le jeton de claude[bot]
           persist-credentials: false
 
+      # Une PR ne doit pas pouvoir fournir elle-même ces fichiers
+      - name: Supprimer les fichiers de synthèse préexistants
+        run: rm -rf revue.md corps.md
+
       - name: Run Claude Code Review
         id: claude-review
         uses: anthropics/claude-code-action@v1
@@ -58,7 +62,31 @@ jobs:
             Les tests sont exécutés par le workflow CI : n'affirme pas les avoir lancés.
             Ignore la section « Humour » du CLAUDE.md : ton strictement professionnel.
 
-            Publie toujours ton résultat sur la PR : les remarques précises en commentaires
-            de ligne (avec `confirmed: true`), puis un commentaire de synthèse avec `gh pr comment`.
+            Publie les remarques précises en commentaires de ligne (avec `confirmed: true`).
+            Écris toujours la synthèse dans le fichier `revue.md`, à la racine du dépôt : ne la
+            publie pas toi-même. Elle remplace la précédente : elle doit couvrir toute la PR,
+            pas seulement le dernier push.
           claude_args: |
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,Write,Bash(gh pr diff:*),Bash(gh pr view:*)"
+
+      # Un seul commentaire de synthèse par PR, mis à jour à chaque push
+      - name: Publier la synthèse
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ ! -s revue.md ]; then
+            echo "::warning::Aucune synthèse produite par la revue"
+            exit 0
+          fi
+          marque='<!-- revue-claude -->'
+          { echo "$marque"; cat revue.md; printf '\n\n_Revue à jour au commit %s._\n' "${SHA:0:7}"; } > corps.md
+          id=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marque\"))) | .id" | head -n 1)
+          if [ -n "$id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$id" -F body=@corps.md > /dev/null
+          else
+            gh pr comment "$PR" --repo "$REPO" --body-file corps.md
+          fi
