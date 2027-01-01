@@ -401,8 +401,7 @@ class SejourController {
 
     /** Ni resp. location ni trésorier : accès limité tant que la réservation n'est pas confirmée. */
     private function est_restreint( \WP_REST_Request $request ): bool {
-        $roles = (array) $request->get_param( '_jwt_user_roles' );
-        return ! array_intersect( $roles, [ 'locagest_resp_location', 'locagest_tresorier' ] );
+        return ! Auth::est_gestionnaire( $request );
     }
 
     private function visible( \WP_REST_Request $request, array $sejour ): array {

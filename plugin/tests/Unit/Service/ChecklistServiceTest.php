@@ -92,6 +92,16 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->pour_sejour( 1 );
     }
 
+    public function test_un_compte_gestionnaire_consulte_la_checklist_d_un_sejour_annule(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )
+            ->andReturn( [ 'id' => 1, 'statut' => 'ANNULE', 'date_debut' => '2025-07-01', 'date_fin' => '2025-07-03' ] );
+        $this->repo->shouldReceive( 'find_saisies' )->andReturn( [] );
+        $this->repo->shouldReceive( 'find_items' )->andReturn( [] );
+        $this->repo->shouldReceive( 'find_listes' )->andReturn( [] );
+
+        $this->assertFalse( $this->service->pour_sejour( 1, true )['modifiable'] );
+    }
+
     public function test_pour_sejour_passe_est_en_lecture_seule_et_exclut_les_listes_posterieures(): void {
         $this->sejour( '2025-07-01', '2025-07-03' );
         $this->repo->shouldReceive( 'find_saisies' )->andReturn( [ 5 => '1' ] );
