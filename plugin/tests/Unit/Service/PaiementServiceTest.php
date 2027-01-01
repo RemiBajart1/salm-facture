@@ -29,6 +29,8 @@ class PaiementServiceTest extends LocagestUnitTestCase {
         $this->sejour_service = Mockery::mock( SejourService::class );
         $this->file_service   = Mockery::mock( FileService::class );
 
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null )->byDefault();
+
         $this->service = new PaiementService(
             $this->paiement_repo,
             $this->facture_repo,

@@ -133,6 +133,8 @@ export interface Facture {
   /** Reste dû sur le séjour ; négatif : à rembourser. */
   solde: number
   correctionOuverte: boolean
+  /** Les avoirs ont annulé tout ce qui avait été facturé. */
+  annuleeParAvoir?: boolean
   /** Première facture émise depuis plus de 4 h : prévenir avant de corriger. */
   correctionTardive: boolean
   documents: DocumentFacture[]

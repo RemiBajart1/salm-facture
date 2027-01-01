@@ -730,7 +730,7 @@ export function SejoursFactures() {
                 {!editing && (
                   <div className={modal.section}>
                     <h3 className={modal.sectionTitle}>Facture</h3>
-                    {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture && !correction && (
+                    {detailFacture !== 'none' && detailFacture && (detail.statut !== 'ANNULE' || detailFacture.correctionOuverte) && !correction && (
                       <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
                         {detailFacture.correctionOuverte ? 'Reprendre la correction' : 'Encaisser ou corriger la facture'}
                       </button>
@@ -821,7 +821,7 @@ export function SejoursFactures() {
                   <div className={modal.section}>
                     <CorrigerSaisie
                       sejourId={detail.id}
-                      etapeInitiale={detailFacture !== 'none' && detailFacture && !detailFacture.correctionOuverte ? 'recapitulatif' : 'personnes'}
+                      etapeInitiale={detail.statut === 'ANNULE' || (detailFacture !== 'none' && detailFacture && !detailFacture.correctionOuverte) ? 'recapitulatif' : 'personnes'}
                       onClose={() => openDetail(detail)}
                     />
                   </div>

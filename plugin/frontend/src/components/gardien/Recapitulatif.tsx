@@ -31,9 +31,12 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
-  const [motif, setMotif] = useState<MotifCorrection>('MONTANT')
+  const [motifChoisi, setMotif] = useState<MotifCorrection>('MONTANT')
+  const [nom, setNom] = useState('')
+  const [adresse, setAdresse] = useState('')
   const [version, setVersion] = useState(0)
-  const estTresorier = useAuth().user?.role === 'tresorier'
+  const role = useAuth().user?.role
+  const estTresorier = role === 'tresorier'
 
   useEffect(() => {
     if (!sejour) return
@@ -69,6 +72,10 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const enCorrection = !!facture?.correctionOuverte
   const verrouillee = factureVerrouille(facture?.statut, enCorrection)
   const corrigePayee = enCorrection && facture?.statut === 'PAYEE'
+  const annule = sejour?.statut === 'ANNULE'
+  // Les montants d'une annulation se refont depuis « Annuler la réservation » : ici, le destinataire seul.
+  const motif = annule ? 'ADMINISTRATIF' : motifChoisi
+  const corrigeDestinataire = enCorrection && (estTresorier || role === 'resp_location') && (!corrigePayee || motif === 'ADMINISTRATIF')
   const aRegler = !!facture && !enCorrection && facture.solde > 0.005
 
   const executer = async (action: () => Promise<void>, echec: string) => {
@@ -86,7 +93,10 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
   const etablir = (envoyerEmail: boolean) => executer(async () => {
     if (!sejour) return
-    const etablie = await sejourApi.generateFacture(sejour.id, envoyerEmail, corrigePayee ? motif : undefined)
+    const etablie = await sejourApi.generateFacture(
+      sejour.id, envoyerEmail, corrigePayee ? motif : undefined,
+      corrigeDestinataire && (nom || adresse) ? { nom, adresse } : undefined,
+    )
     onFactureGenerated?.(etablie)
     // Relecture : elle apporte le solde et les liens vers les PDF.
     const relue = await sejourApi.getFacture(sejour.id).catch(() => etablie)
@@ -195,7 +205,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
         )}
         {facture && <DocumentsFacture documents={facture.documents} />}
 
-        {corrigePayee && estTresorier && (
+        {corrigePayee && estTresorier && !annule && (
           <fieldset className={styles.card}>
             <legend>Motif de la correction</legend>
             <label>
@@ -205,6 +215,20 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             <label>
               <input type="radio" name="motif" checked={motif === 'ADMINISTRATIF'} onChange={() => setMotif('ADMINISTRATIF')} />
               {' '}Erreur administrative (nom, adresse, libellé) : avoir total et nouvelle facture
+            </label>
+          </fieldset>
+        )}
+
+        {corrigeDestinataire && (
+          <fieldset className={styles.card}>
+            <legend>Destinataire à corriger (laisser vide pour ne rien changer)</legend>
+            <label className={styles.formLabel}>
+              Nom
+              <input className={styles.formInput} value={nom} onChange={(e) => setNom(e.target.value)} placeholder={sejour?.nomLocataire} />
+            </label>
+            <label className={styles.formLabel}>
+              Adresse
+              <input className={styles.formInput} value={adresse} onChange={(e) => setAdresse(e.target.value)} />
             </label>
           </fieldset>
         )}

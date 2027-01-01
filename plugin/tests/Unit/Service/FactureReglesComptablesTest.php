@@ -30,6 +30,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
     private array $factures = [];
     private array $paiements = [];
     private array $supplements = [];
+    private array $config = [];
     private array $numeros = [ 'FAC' => 0, 'AV' => 0 ];
     private FactureService $service;
 
@@ -69,7 +70,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $lignes->shouldReceive( 'delete_calculated_lines', 'create' );
         $lignes->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->supplements );
         $config = Mockery::mock( ConfigSiteRepository::class );
-        $config->shouldReceive( 'get_all' )->andReturn( [] );
+        $config->shouldReceive( 'get_all' )->andReturnUsing( fn() => $this->config );
         $sejours = Mockery::mock( SejourService::class );
         $sejours->shouldReceive( 'get_detail' )->andReturn( [
             'id' => 1, 'statut' => 'PLANIFIE', 'locataire_id' => 0, 'date_debut' => '2027-03-05', 'date_fin' => '2027-03-07',
@@ -226,6 +227,66 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->assertSame( 'AVOIR', $avoir['type'] );
         $this->assertSame( -(float) $facture['montant_total'], (float) $avoir['montant_total'] );
         $this->assertSame( 'PAYEE', $avoir['statut'] );
+    }
+
+    public function test_apres_un_avoir_total_la_nouvelle_facture_d_annulation_donne_un_solde_juste(): void {
+        $this->service->generer( 1, false );
+        $this->service->annuler( 1, 'SANS_FRAIS', false, false );
+        $this->assertSame( [ 'PAYEE', 'PAYEE' ], array_column( $this->factures, 'statut' ), 'Rien ne reste à régler.' );
+
+        $this->assertSame( [ 'message' => 'Réservation annulée.' ], $this->service->annuler( 1, 'SANS_FRAIS', false, false ) );
+        $this->assertCount( 2, $this->factures, 'Pas d\'avoir à 0 €.' );
+
+        $acompte = $this->service->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'EMISE', $acompte['statut'] );
+        $this->assertNull( $acompte['facture_origine_id'] );
+        $du = array_filter( $this->factures, fn( $f ) => $f['statut'] !== 'INVALIDE' );
+        $this->assertSame( (float) $acompte['montant_total'], round( array_sum( array_column( $du, 'montant_total' ) ), 2 ) );
+    }
+
+    private function corriger_la_casse( ?float $montant ): array {
+        $this->service->ouvrir_correction( 1, true );
+        $this->supplements = [];
+        if ( $montant ) $this->casse( $montant );
+        return $this->service->generer( 1, false, true, 'MONTANT' );
+    }
+
+    public function test_un_avoir_compense_un_complement_impaye(): void {
+        $this->facturer_et_encaisser();
+        $this->corriger_la_casse( 40.0 );
+        $this->corriger_la_casse( null );
+
+        $this->assertSame( [ 'PAYEE', 'PAYEE', 'PAYEE' ], array_column( $this->factures, 'statut' ) );
+    }
+
+    public function test_un_complement_compense_un_avoir_non_rembourse(): void {
+        $this->casse( 40.0 );
+        $this->facturer_et_encaisser();
+        $this->corriger_la_casse( null );
+        $this->corriger_la_casse( 40.0 );
+
+        $this->assertSame( [ 'PAYEE', 'PAYEE', 'PAYEE' ], array_column( $this->factures, 'statut' ) );
+    }
+
+    public function test_une_erreur_administrative_ne_change_aucun_montant(): void {
+        $facture = $this->facturer_et_encaisser();
+        $this->service->ouvrir_correction( 1, true );
+        // Une saisie modifiée entre-temps ne passe pas par ce motif.
+        $this->casse( 99.0 );
+
+        $nouvelle = $this->service->generer( 1, false, true, 'ADMINISTRATIF' );
+
+        $this->assertSame( (float) $facture['montant_total'], (float) $nouvelle['montant_total'] );
+        $this->assertSame( 'PAYEE', $nouvelle['statut'] );
+    }
+
+    public function test_une_correction_garde_les_tarifs_de_la_facture(): void {
+        $this->service->generer( 1, false );
+        $this->config = [ 'energie_prix_nuit' => '500' ];
+        $this->service->ouvrir_correction( 1, false );
+
+        $this->assertSame( 160.0, (float) $this->service->generer( 1, false )['montant_energie'] );
     }
 
     public function test_annuler_un_sejour_paye_est_reserve_au_tresorier(): void {

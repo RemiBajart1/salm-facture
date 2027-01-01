@@ -28,6 +28,7 @@ class CacheStatistiquesTest extends LocagestUnitTestCase {
     }
 
     public function test_les_totaux_ne_sont_recalcules_qu_apres_une_modification(): void {
+        \Brain\Monkey\Functions\when( 'current_time' )->justReturn( '2027-01-01' );
         $calculs = 0;
         $lire    = function ( int $annee = 2027 ) use ( &$calculs ): array {
             return CacheStatistiques::lire_ou_calculer( $annee, function ( int $an ) use ( &$calculs ): array {

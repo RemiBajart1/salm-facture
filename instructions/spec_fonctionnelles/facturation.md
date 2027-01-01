@@ -36,7 +36,11 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
 
 #### Corriger une facture `PAYEE`
-**Le trésorier seul**, y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative.
+**Le trésorier seul**, y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
+- Toute correction garde les tarifs d'énergie et de taxe de la facture, même s'ils ont changé depuis.
+- Le resp. location et le trésorier peuvent, pendant une correction, changer le nom et l'adresse du destinataire ; c'est la seule correction possible ici sur une facture d'annulation.
+- Avoirs et factures se compensent : quand rien n'est plus dû, aucun document ne reste « à régler » ni « à rembourser ».
+- Une facture entièrement annulée par un avoir peut être suivie d'une nouvelle, sans « annule et remplace ».
 
 | Nature de l'erreur | Documents | Argent |
 |---|---|---|

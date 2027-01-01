@@ -74,7 +74,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.14.0';
+    private const DB_VERSION        = '1.15.0';
 
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;

@@ -23,6 +23,11 @@ class LocataireRepository {
         ) ?: null;
     }
 
+    public function update( int $id, array $data ): void {
+        global $wpdb;
+        Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
+    }
+
     /** Recherche par nom ou email (LIKE, max 20 résultats). */
     public function search( string $q ): array {
         global $wpdb;

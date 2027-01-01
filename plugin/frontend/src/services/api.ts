@@ -176,6 +176,7 @@ function mapFacture(f: any): Facture {
     statut:              f.statut,
     solde:               Number(f.solde ?? 0),
     correctionOuverte:   !!f.correction_ouverte,
+    annuleeParAvoir:     !!f.annulee_par_avoir,
     correctionTardive:   !!f.correction_tardive,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     documents:           (f.documents ?? []).map((d: any) => ({
@@ -480,8 +481,8 @@ export const sejourApi = {
   },
 
   /** Établit la facture, ou le document qui la corrige. Le motif ne sert que pour une facture payée. */
-  generateFacture: async (id: string, envoyerEmail = false, motif?: MotifCorrection) =>
-    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail, motif })),
+  generateFacture: async (id: string, envoyerEmail = false, motif?: MotifCorrection, locataire?: { nom?: string; adresse?: string }) =>
+    mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail, motif, locataire })),
 
   /** Encaisse le solde : la facture devient payée. La photo est exigée pour un chèque. */
   reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: Blob[] }) => {

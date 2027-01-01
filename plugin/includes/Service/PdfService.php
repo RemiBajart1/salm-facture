@@ -189,7 +189,10 @@ HTML;
             $mode = match ( $p['mode'] ) { 'CHEQUE' => 'Chèque', 'VIREMENT' => 'Virement', default => 'Espèces' };
             $date = date( 'd/m/Y', strtotime( $p['date_paiement'] ) );
             $ref  = esc( (string) ( $p['reference'] ?? '' ) );
-            $montant = number_format( abs( (float) $p['montant'] ), 2, ',', ' ' );
+            // Sur une facture, un remboursement se lit en négatif ; sur l'avoir, il est son objet.
+            $rendu   = (float) $p['montant'] < 0;
+            if ( $rendu && ! $avoir ) $mode = "Remboursement ($mode)";
+            $montant = number_format( $avoir ? abs( (float) $p['montant'] ) : (float) $p['montant'], 2, ',', ' ' );
             $total  += (float) $p['montant'];
             $lignes .= "<tr><td>$mode</td><td>$date</td><td>$ref</td><td class=\"right\">$montant €</td></tr>";
         }

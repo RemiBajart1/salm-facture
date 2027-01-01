@@ -50,6 +50,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $transaction = Mockery::mock( \Locagest\Utils\Transaction::class );
         $transaction->shouldReceive( 'executer' )->andReturnUsing( fn( $ecritures ) => $ecritures() );
         $this->facture_repo->shouldReceive( 'verrouiller_sejour' );
+        $this->facture_repo->shouldReceive( 'find_documents' )->andReturn( [] )->byDefault();
 
         $this->service = new FactureService(
             $this->facture_repo,

@@ -3,7 +3,7 @@ import { NumberInput } from '../common/NumberInput'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { adminApi, sejourApi } from '../../services/api'
+import { adminApi, sejourApi, messageRefus } from '../../services/api'
 import { factureVerrouille } from '../../utils/facture'
 import type { ConfigItem, LigneSejour } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
@@ -186,7 +186,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
       onNavigate('recapitulatif')
     } catch (err) {
       console.error('Erreur sauvegarde suppléments:', err)
-      setSaveError('Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }

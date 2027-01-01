@@ -8,6 +8,7 @@ use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -32,6 +33,9 @@ class PaiementService {
     public function enregistrer( int $sejour_id, array $data ): array {
         $this->sejour_service->find_or_fail( $sejour_id );
         $this->validate( $data );
+        if ( ! empty( $this->facture_repo->find_active_by_sejour( $sejour_id )['correction_ouverte_le'] ) ) {
+            throw new ConflictException( "Terminez ou abandonnez la correction avant d'encaisser." );
+        }
         $id = $this->paiement_repo->create( [
             'sejour_id'     => $sejour_id,
             'montant'       => (float) $data['montant'],

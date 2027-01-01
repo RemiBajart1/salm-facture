@@ -316,7 +316,9 @@ class SejourController {
             $params        = (array) $request->get_json_params();
             $envoyer_email = (bool) ( $params['envoyer_email'] ?? true );
             $facture       = $this->facture_service->generer(
-                (int) $request->get_param( 'id' ), $envoyer_email, $this->est_tresorier( $request ), $params['motif'] ?? null
+                (int) $request->get_param( 'id' ), $envoyer_email, $this->est_tresorier( $request ), $params['motif'] ?? null,
+                // Le gardien ne change pas le destinataire.
+                $this->est_restreint( $request ) ? [] : (array) ( $params['locataire'] ?? [] )
             );
             AuditLog::log( $request, 'facture.etablir', [ 'sejour_id' => (int) $request->get_param( 'id' ), 'numero' => $facture['numero'] ?? null ] );
             return new \WP_REST_Response( $facture, 201 );
