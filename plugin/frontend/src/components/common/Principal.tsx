@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { useRattrapageFocus } from '../../hooks/useRattrapageFocus'
 
 /**
@@ -8,6 +8,7 @@ import { useRattrapageFocus } from '../../hooks/useRattrapageFocus'
 export function Principal({ className, children }: { className?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   useRattrapageFocus(ref)
-  const Balise = (document.querySelector('[role="main"]') ? 'div' : 'main') as 'div'
+  // Décidé une fois : changer de balise remonterait toute la page
+  const [Balise] = useState(() => (document.querySelector('[role="main"]') ? 'div' : 'main') as 'div')
   return <Balise ref={ref} className={className}>{children}</Balise>
 }
