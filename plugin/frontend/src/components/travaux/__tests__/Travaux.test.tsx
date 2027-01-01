@@ -47,26 +47,36 @@ describe('Travaux', () => {
 
     await userEvent.type(screen.getByLabelText('Filtrer les pièces'), 'etage')
     expect(screen.queryByRole('option', { name: 'Chaufferie' })).not.toBeInTheDocument()
-    await userEvent.selectOptions(screen.getByLabelText('Pièce *'), '2')
-    await userEvent.type(screen.getByLabelText('Titre *'), 'Lit cassé')
-    await userEvent.type(screen.getByLabelText('Description du problème *'), 'Pied cassé')
-    await userEvent.click(screen.getByRole('button', { name: '✓ Enregistrer' }))
+    await userEvent.selectOptions(screen.getByLabelText('Pièce'), '2')
+    await userEvent.type(screen.getByLabelText('Titre'), 'Lit cassé')
+    await userEvent.type(screen.getByLabelText('Description du problème'), 'Pied cassé')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
     await waitFor(() => expect(recu).toEqual({
       titre: 'Lit cassé', piece_id: 2, precision_lieu: '', description: 'Pied cassé', urgent: false, sejour_id: null,
     }))
-    expect(await screen.findByRole('button', { name: '✏️ Modifier' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Modifier' })).toBeInTheDocument()
   })
 
   it('garde la saisie après un retour à la liste', async () => {
     render(<Travaux />)
     await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
-    await userEvent.type(screen.getByLabelText('Titre *'), 'Vitre')
+    await userEvent.type(screen.getByLabelText('Titre'), 'Vitre')
 
-    await userEvent.click(screen.getByRole('button', { name: '← Tous les travaux' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tous les travaux' }))
     await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
 
-    expect(screen.getByLabelText('Titre *')).toHaveValue('Vitre')
+    expect(screen.getByLabelText('Titre')).toHaveValue('Vitre')
+  })
+
+  it("ouvre le formulaire malgré un brouillon illisible", async () => {
+    localStorage.setItem('locagest-travail-nouveau', '{"titre":')
+    render(<Travaux />)
+
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
+
+    expect(screen.getByLabelText('Titre')).toHaveValue('')
+    expect(localStorage.getItem('locagest-travail-nouveau')).toBeNull()
   })
 
   it('ajoute une réponse avec son statut', async () => {
@@ -85,6 +95,6 @@ describe('Travaux', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Ajouter la réponse' }))
 
     await waitFor(() => expect(recu).toEqual({ statut: 'RESOLU', commentaire: '' }))
-    expect(screen.queryByRole('button', { name: '✏️ Modifier' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Modifier' })).not.toBeInTheDocument()
   })
 })

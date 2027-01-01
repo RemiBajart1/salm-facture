@@ -28,7 +28,7 @@ export function Travaux() {
   if (ouvert !== null) {
     return (
       <div className={styles.scrollArea}>
-        <button type="button" className={styles.libreBtn} onClick={() => setOuvert(null)}>← Tous les travaux</button>
+        <button type="button" className={styles.libreBtn} onClick={() => setOuvert(null)}><span aria-hidden="true">←</span> Tous les travaux</button>
         {ouvert === 'nouveau' ? (
           <TravailForm
             brouillon="nouveau"
@@ -59,35 +59,43 @@ export function Travaux() {
       <button type="button" className="btn-primary" onClick={() => setOuvert('nouveau')}>+ Nouveau signalement</button>
 
       <div className={styles.formGroup}>
-        <select className={styles.formInput} aria-label="Filtrer par statut" value={statut} onChange={(e) => setStatut(e.target.value)}>
+        <label className="sr-only" htmlFor="travaux-statut">Filtrer par statut</label>
+        <select className={styles.formInput} id="travaux-statut" value={statut} onChange={(e) => setStatut(e.target.value)}>
           <option value="A_TRAITER">Non résolus</option>
           <option value="">Tous les statuts</option>
           {Object.entries(STATUTS).map(([valeur, libelle]) => <option key={valeur} value={valeur}>{libelle}</option>)}
         </select>
-        <select className={styles.formInput} aria-label="Filtrer par lieu" value={lieuActif} onChange={(e) => setLieu(e.target.value)}>
+        <label className="sr-only" htmlFor="travaux-lieu">Filtrer par lieu</label>
+        <select className={styles.formInput} id="travaux-lieu" value={lieuActif} onChange={(e) => setLieu(e.target.value)}>
           <option value="">Tous les lieux</option>
           {lieux.map((l) => <option key={l} value={l}>{l}</option>)}
         </select>
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '8px 0' }}>
-          <input type="checkbox" checked={urgentsSeuls} onChange={(e) => setUrgentsSeuls(e.target.checked)} />
+          <input type="checkbox" style={{ width: 24, height: 24 }} checked={urgentsSeuls} onChange={(e) => setUrgentsSeuls(e.target.checked)} />
           Urgents seulement
         </label>
       </div>
 
-      {visibles.length === 0 && <div className={styles.emptyState}><p>Aucun signalement.</p></div>}
-      <div className={styles.sejourList}>
+      <output className={visibles.length === 0 ? styles.emptyState : 'sr-only'}>
+        {visibles.length === 0 ? 'Aucun signalement.' : `${visibles.length} signalement(s)`}
+      </output>
+      <ul className={styles.sejourList}>
         {visibles.map((t) => (
-          <button key={t.id} type="button" className={styles.sejourListCard} onClick={() => setOuvert(t.id)}>
+          <li key={t.id}>
+          <button type="button" className={styles.sejourListCard} onClick={() => setOuvert(t.id)}>
             <div className={styles.sejourListHeader}>
-              <div className={styles.sejourListDates}>{t.urgent && '🚨 '}{t.titre}</div>
+              <div className={styles.sejourListDates}>
+                {t.urgent && <><span aria-hidden="true">🚨</span> <span className="sr-only">Urgent : </span></>}{t.titre}
+              </div>
               <span className={styles.sejourListBadge}>{STATUTS[t.statut]}</span>
             </div>
             <div className={styles.sejourListSecondary}>
               {t.categorie} — {t.piece} · {new Date(t.date).toLocaleDateString('fr-FR')}
             </div>
           </button>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   )
 }

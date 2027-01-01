@@ -8,23 +8,26 @@ import type { ReponseTravail, StatutReponse } from '../../types'
 interface ReponseFormProps {
   reponse?: ReponseTravail
   onEnregistrer: (statut: StatutReponse, commentaire: string) => Promise<unknown>
+  onAnnuler?: () => void
 }
 
 /** Nouvelle réponse, ou modification d'une réponse existante. */
-export function ReponseForm({ reponse, onEnregistrer }: ReponseFormProps) {
+export function ReponseForm({ reponse, onEnregistrer, onAnnuler }: ReponseFormProps) {
   const [statut, setStatut] = useState<StatutReponse | ''>(reponse?.statut ?? '')
   const [commentaire, setCommentaire] = useState(reponse?.commentaire ?? '')
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  const [message, setMessage] = useState('')
   const id = reponse?.id ?? 'nouvelle'
 
   const enregistrer = async () => {
     if (!statut) return
     setErreur(null)
+    setMessage('')
     setEnvoi(true)
     try {
       await onEnregistrer(statut, commentaire)
-      if (!reponse) { setStatut(''); setCommentaire('') }
+      if (!reponse) { setStatut(''); setCommentaire(''); setMessage('Réponse ajoutée') }
     } catch (err) {
       setErreur(messageRefus(err, [400, 409]) ?? 'Non enregistré, veuillez réessayer.')
     } finally {
@@ -35,8 +38,8 @@ export function ReponseForm({ reponse, onEnregistrer }: ReponseFormProps) {
   return (
     <div className={styles.formGroup}>
       {erreur && <ErrorBanner message={erreur} />}
-      <label className={styles.formLabel} htmlFor={`statut-${id}`}>Statut</label>
-      <select id={`statut-${id}`} className={styles.formInput} value={statut}
+      <label className={`${styles.formLabel} requis`} htmlFor={`statut-${id}`}>Statut</label>
+      <select id={`statut-${id}`} required className={styles.formInput} value={statut}
         onChange={(e) => setStatut(e.target.value as StatutReponse)}>
         <option value="">— Choisir —</option>
         {Object.entries(STATUTS_REPONSE).map(([valeur, libelle]) => <option key={valeur} value={valeur}>{libelle}</option>)}
@@ -47,6 +50,8 @@ export function ReponseForm({ reponse, onEnregistrer }: ReponseFormProps) {
       <button type="button" className={styles.libreBtn} disabled={!statut || envoi} onClick={enregistrer}>
         {reponse ? 'Enregistrer la modification' : 'Ajouter la réponse'}
       </button>
+      {onAnnuler && <button type="button" className={styles.libreBtn} onClick={onAnnuler}>Annuler</button>}
+      <output>{message}</output>
     </div>
   )
 }

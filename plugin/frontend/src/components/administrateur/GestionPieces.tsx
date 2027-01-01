@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -8,7 +8,7 @@ import type { PieceCategorie } from '../../types'
 
 interface LigneProps {
   nom: string
-  /** Change après chaque écriture : le champ reprend la valeur enregistrée, même en cas d'échec */
+  /** Change après un échec : le champ reprend la valeur enregistrée */
   version: number
   premier: boolean
   dernier: boolean
@@ -18,33 +18,42 @@ interface LigneProps {
 }
 
 function Ligne({ nom, version, premier, dernier, onRenommer, onDeplacer, onRetirer }: LigneProps) {
+  const id = useId()
   return (
     <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+      <label className="sr-only" htmlFor={id}>Nom de {nom}</label>
       <input
         key={`${nom}-${version}`}
+        id={id}
         className={styles.dformInput}
-        aria-label={`Nom de ${nom}`}
         maxLength={100}
         defaultValue={nom}
         onBlur={(e) => {
           const saisi = e.target.value.trim()
-          if (saisi && saisi !== nom) onRenommer(saisi)
+          if (!saisi) e.target.value = nom
+          else if (saisi !== nom) onRenommer(saisi)
         }}
       />
-      <button type="button" aria-label={`Monter ${nom}`} disabled={premier} onClick={() => onDeplacer(-1)}>↑</button>
-      <button type="button" aria-label={`Descendre ${nom}`} disabled={dernier} onClick={() => onDeplacer(1)}>↓</button>
-      <button type="button" aria-label={`Retirer ${nom}`}
-        onClick={() => { if (window.confirm(`Retirer « ${nom} » de la liste ?`)) onRetirer() }}>🗑</button>
+      <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {nom}</span><span aria-hidden="true">↑</span></button>
+      <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {nom}</span><span aria-hidden="true">↓</span></button>
+      <button type="button"
+        onClick={() => { if (window.confirm(`Retirer « ${nom} » de la liste ?`)) onRetirer() }}><span className="sr-only">Retirer {nom}</span><span aria-hidden="true">🗑</span></button>
     </div>
   )
 }
 
-function Ajout({ libelle, onAjouter }: { libelle: string; onAjouter: (nom: string) => void }) {
+function Ajout({ libelle, onAjouter }: { libelle: string; onAjouter: (nom: string) => Promise<boolean> }) {
   const [nom, setNom] = useState('')
+  const id = useId()
   return (
     <form style={{ display: 'flex', gap: 8, marginTop: 8 }}
-      onSubmit={(e) => { e.preventDefault(); if (nom.trim()) { onAjouter(nom.trim()); setNom('') } }}>
-      <input className={styles.dformInput} aria-label={libelle} placeholder={libelle} maxLength={100}
+      onSubmit={async (e) => {
+        e.preventDefault()
+        // En cas d'échec, la saisie reste dans le champ
+        if (nom.trim() && await onAjouter(nom.trim())) setNom('')
+      }}>
+      <label className="sr-only" htmlFor={id}>{libelle}</label>
+      <input className={styles.dformInput} id={id} placeholder={libelle} maxLength={100}
         value={nom} onChange={(e) => setNom(e.target.value)} />
       <button type="submit">Ajouter</button>
     </form>
@@ -56,6 +65,7 @@ export function GestionPieces() {
   const [categories, setCategories] = useState<PieceCategorie[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
+  const [message, setMessage] = useState('')
 
   const recharger = useCallback(
     () => pieceApi.lister().then(setCategories).catch(() => setErreur('Impossible de charger les pièces.')),
@@ -65,13 +75,18 @@ export function GestionPieces() {
 
   const executer = async (action: () => Promise<unknown>) => {
     setErreur(null)
+    setMessage('')
+    let reussi = true
     try {
       await action()
     } catch {
+      reussi = false
       setErreur("La modification n'a pas été enregistrée.")
     }
     await recharger()
-    setVersion((v) => v + 1)
+    if (reussi) setMessage('Modification enregistrée')
+    else setVersion((v) => v + 1)
+    return reussi
   }
 
   if (!categories) return erreur ? <ErrorBanner message={erreur} /> : <LoadingSpinner message="Chargement..." />
@@ -79,6 +94,7 @@ export function GestionPieces() {
   return (
     <>
       {erreur && <ErrorBanner message={erreur} />}
+      <output>{message}</output>
       {categories.map((categorie, i) => (
         <details key={categorie.id} className={styles.dcard}>
           <summary>{categorie.nom} ({categorie.pieces.length})</summary>
@@ -105,11 +121,11 @@ export function GestionPieces() {
               />
             ))}
             <Ajout libelle={`Nouvelle pièce dans ${categorie.nom}`}
-              onAjouter={(nom) => void executer(() => pieceApi.creerPiece(categorie.id, nom))} />
+              onAjouter={(nom) => executer(() => pieceApi.creerPiece(categorie.id, nom))} />
           </div>
         </details>
       ))}
-      <Ajout libelle="Nouvelle catégorie" onAjouter={(nom) => void executer(() => pieceApi.creerCategorie(nom))} />
+      <Ajout libelle="Nouvelle catégorie" onAjouter={(nom) => executer(() => pieceApi.creerCategorie(nom))} />
     </>
   )
 }

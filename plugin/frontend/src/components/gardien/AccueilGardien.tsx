@@ -67,7 +67,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
       </fieldset>
 
       <button type="button" className={styles.libreBtn} onClick={onOuvrirTravaux}>
-        🔧 Travaux de la maison
+        <span aria-hidden="true">🔧</span> Travaux de la maison
       </button>
 
       {aRemplir && (

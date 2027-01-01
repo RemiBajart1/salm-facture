@@ -8,6 +8,25 @@ import type { PieceCategorie, SaisieTravail, Sejour } from '../../types'
 
 const VIDE: SaisieTravail = { titre: '', pieceId: '', precisionLieu: '', description: '', urgent: false, sejourId: null }
 
+interface Brouillon {
+  saisie: SaisieTravail
+  /** Version enregistrée au moment de la saisie, pour un signalement existant */
+  origine: string
+}
+
+function lireBrouillon(cle: string): Brouillon | null {
+  try {
+    const garde = JSON.parse(localStorage.getItem(cle) ?? 'null')
+    // Un brouillon d'un ancien format ne doit pas non plus faire planter l'écran
+    if (garde === null || (typeof garde.saisie?.titre === 'string' && typeof garde.saisie.description === 'string')) return garde
+  } catch { /* illisible */ }
+  localStorage.removeItem(cle)
+  return null
+}
+
+const signature = (s: Partial<SaisieTravail>) =>
+  JSON.stringify([s.titre, s.pieceId, s.precisionLieu, s.description, s.urgent, s.sejourId])
+
 interface TravailFormProps {
   /** Clé du brouillon gardé sur l'appareil tant que la saisie n'est ni enregistrée ni annulée */
   brouillon: string
@@ -19,10 +38,11 @@ interface TravailFormProps {
 
 export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, onAnnuler }: TravailFormProps) {
   const cle = `locagest-travail-${brouillon}`
-  const [saisie, setSaisie] = useState<SaisieTravail>(() => {
-    const garde = localStorage.getItem(cle)
-    return garde ? (JSON.parse(garde) as SaisieTravail) : { ...VIDE, ...initial }
-  })
+  // Seul un signalement existant (dont la pièce a un libellé) peut avoir changé entre-temps
+  const origine = libellePiece ? signature(initial ?? {}) : ''
+  const [garde] = useState(() => lireBrouillon(cle))
+  const [saisie, setSaisie] = useState<SaisieTravail>(garde?.saisie ?? { ...VIDE, ...initial })
+  const perime = garde !== null && garde.origine !== origine
   const [categories, setCategories] = useState<PieceCategorie[]>([])
   const [sejours, setSejours] = useState<Sejour[]>([])
   const [erreur, setErreur] = useState<string | null>(null)
@@ -38,7 +58,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
 
   const changer = (champs: Partial<SaisieTravail>) => {
     const suivante = { ...saisie, ...champs }
-    localStorage.setItem(cle, JSON.stringify(suivante))
+    localStorage.setItem(cle, JSON.stringify({ saisie: suivante, origine: garde?.origine ?? origine }))
     setSaisie(suivante)
   }
   const annuler = () => {
@@ -64,10 +84,15 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   return (
     <div className={styles.card}>
       <AvertissementDacp />
+      {perime && (
+        <div role="alert" className={styles.warnBox}>
+          Ce signalement a été modifié depuis votre saisie interrompue. Appuyez sur « Annuler » pour repartir de la version actuelle.
+        </div>
+      )}
       {erreur && <ErrorBanner message={erreur} />}
       <div className={styles.formGroup}>
-        <label className={styles.formLabel} htmlFor="travail-titre">Titre *</label>
-        <input id="travail-titre" className={styles.formInput} maxLength={200} value={saisie.titre}
+        <label className={`${styles.formLabel} requis`} htmlFor="travail-titre">Titre</label>
+        <input id="travail-titre" required className={styles.formInput} maxLength={200} value={saisie.titre}
           onChange={(e) => changer({ titre: e.target.value })} />
       </div>
       <SelectPiece categories={categories} valeur={saisie.pieceId} libelleActuel={libellePiece}
@@ -78,8 +103,8 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
           value={saisie.precisionLieu} onChange={(e) => changer({ precisionLieu: e.target.value })} />
       </div>
       <div className={styles.formGroup}>
-        <label className={styles.formLabel} htmlFor="travail-description">Description du problème *</label>
-        <textarea id="travail-description" className={styles.formInput} rows={4} maxLength={5000}
+        <label className={`${styles.formLabel} requis`} htmlFor="travail-description">Description du problème</label>
+        <textarea id="travail-description" required className={styles.formInput} rows={4} maxLength={5000}
           value={saisie.description} onChange={(e) => changer({ description: e.target.value })} />
       </div>
       <label style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '8px 0' }}>
@@ -101,7 +126,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
         </select>
       </div>
       <button type="button" className="btn-primary" disabled={!complet || envoi} onClick={enregistrer}>
-        {envoi ? 'Enregistrement…' : '✓ Enregistrer'}
+        {envoi ? 'Enregistrement…' : <><span aria-hidden="true">✓</span> Enregistrer</>}
       </button>
       <button type="button" className={styles.libreBtn} onClick={annuler}>Annuler</button>
     </div>

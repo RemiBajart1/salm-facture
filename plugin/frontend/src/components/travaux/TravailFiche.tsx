@@ -15,6 +15,7 @@ export function TravailFiche({ travailId }: { travailId: string }) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [edition, setEdition] = useState(false)
   const [reponseEditee, setReponseEditee] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
 
   const charger = useCallback(
     () => travailApi.get(travailId).then(setTravail).catch(() => setErreur('Impossible de charger le signalement.')),
@@ -29,23 +30,26 @@ export function TravailFiche({ travailId }: { travailId: string }) {
   return (
     <>
       {erreur && <ErrorBanner message={erreur} />}
+      <output>{message}</output>
       {edition ? (
         <TravailForm
           brouillon={travail.id}
           initial={travail}
           libellePiece={travail.piece}
           onAnnuler={() => setEdition(false)}
-          onEnregistrer={async (saisie) => { await travailApi.modifier(travail.id, saisie); await charger(); setEdition(false) }}
+          onEnregistrer={async (saisie) => { await travailApi.modifier(travail.id, saisie); await charger(); setEdition(false); setMessage('Signalement modifié') }}
         />
       ) : (
         <div className={styles.card}>
-          <div className={styles.cardTitle}>{travail.urgent && '🚨 '}{travail.titre}</div>
+          <h2 className={styles.cardTitle}>
+            {travail.urgent && <><span aria-hidden="true">🚨</span> <span className="sr-only">Urgent : </span></>}{travail.titre}
+          </h2>
           <p><strong>{STATUTS[travail.statut]}</strong></p>
-          <p>📍 {travail.categorie} — {travail.piece}{travail.precisionLieu && ` (${travail.precisionLieu})`}</p>
+          <p><span aria-hidden="true">📍</span> {travail.categorie} — {travail.piece}{travail.precisionLieu && ` (${travail.precisionLieu})`}</p>
           <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0' }}>{travail.description}</p>
           <p style={{ fontSize: 12 }}>Signalé le {dateHeure(travail.date)}{travail.auteur && ` par ${travail.auteur}`}</p>
           {travail.modifiable && (
-            <button type="button" className={styles.libreBtn} onClick={() => setEdition(true)}>✏️ Modifier</button>
+            <button type="button" className={styles.libreBtn} onClick={() => { setMessage(''); setEdition(true) }}><span aria-hidden="true">✏️</span> Modifier</button>
           )}
           <Photos
             photos={travail.photos}
@@ -58,22 +62,24 @@ export function TravailFiche({ travailId }: { travailId: string }) {
 
       {travail.reponses.map((reponse) => (
         <div key={reponse.id} className={styles.card}>
-          <div className={styles.cardTitle}>{STATUTS[reponse.statut]}</div>
+          <h2 className={styles.cardTitle}>{STATUTS[reponse.statut]}</h2>
           <p style={{ fontSize: 12 }}>{dateHeure(reponse.date)}{reponse.auteur && ` — ${reponse.auteur}`}</p>
           {reponseEditee === reponse.id ? (
             <ReponseForm
               reponse={reponse}
+              onAnnuler={() => setReponseEditee(null)}
               onEnregistrer={async (statut, commentaire) => {
                 await travailApi.modifierReponse(travail.id, reponse.id, statut, commentaire)
                 await charger()
                 setReponseEditee(null)
+                setMessage('Réponse modifiée')
               }}
             />
           ) : (
             <>
               <p style={{ whiteSpace: 'pre-wrap' }}>{reponse.commentaire}</p>
-              <button type="button" className={styles.libreBtn} onClick={() => setReponseEditee(reponse.id)}>
-                ✏️ Modifier la réponse
+              <button type="button" className={styles.libreBtn} onClick={() => { setMessage(''); setReponseEditee(reponse.id) }}>
+                <span aria-hidden="true">✏️</span> Modifier la réponse<span className="sr-only"> du {dateHeure(reponse.date)}</span>
               </button>
             </>
           )}
@@ -81,7 +87,7 @@ export function TravailFiche({ travailId }: { travailId: string }) {
       ))}
 
       <div className={styles.card}>
-        <div className={styles.cardTitle}>Répondre</div>
+        <h2 className={styles.cardTitle}>Répondre</h2>
         <AvertissementDacp />
         <ReponseForm onEnregistrer={async (statut, commentaire) => {
           await travailApi.repondre(travail.id, statut, commentaire)

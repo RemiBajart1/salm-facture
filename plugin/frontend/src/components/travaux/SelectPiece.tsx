@@ -26,24 +26,28 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
 
   return (
     <div className={styles.formGroup}>
-      <label className={styles.formLabel} htmlFor="travail-piece">Pièce *</label>
+      <label className="sr-only" htmlFor="travail-filtre-piece">Filtrer les pièces</label>
       <input
         className={styles.formInput}
+        id="travail-filtre-piece"
         type="search"
-        aria-label="Filtrer les pièces"
         placeholder="Tapez pour filtrer (ex : chambre 2)"
         value={filtre}
         onChange={(e) => setFiltre(e.target.value)}
       />
-      <select id="travail-piece" className={styles.formInput} value={valeur} onChange={(e) => onChange(e.target.value)}>
+      <label className={`${styles.formLabel} requis`} htmlFor="travail-piece">Pièce</label>
+      <select id="travail-piece" required className={styles.formInput} value={valeur} onChange={(e) => onChange(e.target.value)}>
         <option value="">— Choisir —</option>
-        {retiree && <option value={valeur}>{libelleActuel}</option>}
+        {retiree && <option value={valeur}>{libelleActuel ?? 'Pièce indisponible : choisissez-en une autre'}</option>}
         {visibles.map((c) => (
           <optgroup key={c.id} label={c.nom}>
             {c.pieces.map((p) => <option key={p.id} value={p.id}>{p.nom}</option>)}
           </optgroup>
         ))}
       </select>
+      <output className="sr-only">
+        {recherche && `${visibles.reduce((n, c) => n + c.pieces.length, 0)} pièce(s) proposée(s)`}
+      </output>
     </div>
   )
 }

@@ -24,6 +24,8 @@ class TravailServiceTest extends LocagestUnitTestCase {
     private TravailService $service;
     private TravailRepository $repo;
     private PieceRepository $piece_repo;
+    private SejourService $sejour_service;
+    private PhotoService $photo_service;
 
     protected function setUp(): void {
         parent::setUp();
@@ -31,9 +33,9 @@ class TravailServiceTest extends LocagestUnitTestCase {
         Functions\when( 'get_userdata' )->justReturn( false );
         $this->repo       = Mockery::mock( TravailRepository::class );
         $this->piece_repo = Mockery::mock( PieceRepository::class );
-        $this->service    = new TravailService(
-            $this->repo, $this->piece_repo, Mockery::mock( SejourService::class ), Mockery::mock( PhotoService::class )
-        );
+        $this->sejour_service = Mockery::mock( SejourService::class );
+        $this->photo_service  = Mockery::mock( PhotoService::class );
+        $this->service        = new TravailService( $this->repo, $this->piece_repo, $this->sejour_service, $this->photo_service );
     }
 
     private function existant( array $reponses = [] ): void {
@@ -95,6 +97,39 @@ class TravailServiceTest extends LocagestUnitTestCase {
 
         $this->expectException( NotFoundException::class );
         $this->service->modifier_reponse( 1, 9, [ 'statut' => 'RESOLU' ] );
+    }
+
+    public function test_modifie_une_reponse_du_signalement(): void {
+        $this->existant( [ [ 'id' => '3' ] ] );
+        $this->repo->shouldReceive( 'update_reponse' )->once()->with( 3, 'RESOLU', 'Fait' );
+
+        $this->service->modifier_reponse( 1, 3, [ 'statut' => 'RESOLU', 'commentaire' => 'Fait' ] );
+    }
+
+    public function test_n_ajoute_pas_de_photo_apres_une_reponse(): void {
+        $this->existant( [ [ 'id' => 3 ] ] );
+        $this->photo_service->shouldNotReceive( 'ajouter' );
+
+        $this->expectException( ConflictException::class );
+        $this->service->ajouter_photos( 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7 );
+    }
+
+    public function test_ne_supprime_pas_de_photo_apres_une_reponse(): void {
+        $this->existant( [ [ 'id' => 3 ] ] );
+        $this->photo_service->shouldNotReceive( 'supprimer' );
+
+        $this->expectException( ConflictException::class );
+        $this->service->supprimer_photo( 1, 2 );
+    }
+
+    public function test_refuse_un_sejour_inconnu(): void {
+        $this->piece_repo->shouldReceive( 'find_piece' )->andReturn( [ 'actif' => '1' ] );
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->with( 99 )
+            ->andThrow( new NotFoundException( 'Séjour #99 introuvable.' ) );
+        $this->repo->shouldNotReceive( 'create' );
+
+        $this->expectException( NotFoundException::class );
+        $this->service->creer( self::SAISIE + [ 'sejour_id' => 99 ], 7 );
     }
 
     public function test_les_chambres_par_defaut_sont_detaillees(): void {
