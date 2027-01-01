@@ -6,7 +6,7 @@
  * Version:           0.1.0
  * Requires at least: 6.0
  * Requires PHP:      8.2
- * Author:            UCJG Salm
+ * Author:            Rémi Bajart
  * License:           GPL v2 or later
  * Text Domain:       locagest
  */
