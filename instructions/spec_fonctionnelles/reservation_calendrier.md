@@ -70,7 +70,7 @@ Les prix sont copiés en snapshot à la création, comme pour toute création de
 3. **Un formulaire public ne modifie jamais un locataire existant.** Seuls le resp. location et le trésorier modifient une fiche. Si l'email est connu, le séjour est rattaché à la fiche sans l'écraser (voir [Coordonnées différentes](#coordonnées-différentes-de-la-fiche-connue)).
 4. **Données non fiables** : nettoyage à l'entrée, échappement à l'affichage et dans les PDF.
 5. Les gardiens ne voient que les dates tant que le séjour n'est pas confirmé (règle existante).
-6. **Synchronisation** : la confirmation et l'annulation dans LocaGest se répercutent dans le calendrier. Si le calendrier refuse, l'utilisateur est averti ; l'action LocaGest est conservée.
+6. **Synchronisation** : la confirmation et l'annulation dans LocaGest se répercutent dans le calendrier. Si le calendrier refuse, l'utilisateur est averti, l'action LocaGest est conservée et le séjour est marqué « À resynchroniser » (voir [Rattrapage](#rattrapage-dune-synchronisation-refusée)).
 7. La création automatique est tracée dans le journal d'audit.
 
 ## Écran (resp. location)
@@ -111,6 +111,14 @@ Facturation : [facturation.md §4.1 bis](facturation.md). Pour une demande web d
 - Reprise d'un séjour déjà saisi à la main (mêmes dates) : rien n'est créé, le resp. location rattache la réservation au séjour.
 - À la mise en service, les séjours à venir de LocaGest absents du calendrier y sont ajoutés.
 - Email du plugin à l'approbation : vérifier dans ses réglages s'il est envoyé, puis le conserver ou non.
+
+## Rattrapage d'une synchronisation refusée
+
+Vaut pour toute écriture vers le calendrier : confirmation, annulation, changement de dates, blocage d'un séjour saisi à la main. Dans ce dernier cas, le séjour est conservé même si le calendrier refuse.
+
+- Le séjour reste marqué **« À resynchroniser »** tant que le calendrier n'a pas accepté ; le repère est visible dans la liste et sur la fiche (resp. location).
+- Une écriture automatique suivante (confirmation, changement de dates, annulation) envoie **tout l'état du séjour** (dates et statut) : si le calendrier l'accepte, le repère disparaît aussi.
+- L'action **« Resynchroniser »** renvoie au calendrier l'état actuel du séjour (dates et statut). Elle crée la réservation si le séjour n'en a pas encore dans le calendrier (sans recréer de séjour en retour), la met à jour sinon. En cas de succès, le repère disparaît ; chaque tentative est tracée dans le journal d'audit.
 
 ## Hors périmètre
 

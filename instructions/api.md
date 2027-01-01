@@ -87,7 +87,7 @@ SES_FROM=noreply@ucjgsalm.org
 
 ## Demande depuis le calendrier *(TODO)*
 
-Routes à définir : reprise des demandes manquantes, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
+Routes à définir : reprise des demandes manquantes, resynchronisation d'un séjour, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
 
 ## Saisie des effectifs
 
