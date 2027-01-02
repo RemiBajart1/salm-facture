@@ -77,7 +77,8 @@ class SejourService {
             $locataire_id = $this->locataire_repo->upsert_by_email(
                 $loc['nom'] ?? '',
                 $loc['email'],
-                Coordonnees::nettoyer( $loc )
+                // Un champ laissé vide à la réservation ne vide pas la fiche d'un locataire connu.
+                array_filter( Coordonnees::nettoyer( $loc ), 'strlen' )
             );
         }
 

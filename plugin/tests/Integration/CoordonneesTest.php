@@ -42,6 +42,24 @@ class CoordonneesTest extends LocagestIntegrationTestCase {
         $sejours->update_coordonnees( $id, [ 'adresse' => '3 rue Autre' ] );
     }
 
+    public function test_reserver_pour_un_locataire_connu_ne_vide_pas_sa_fiche(): void {
+        $fiche = [ 'nom' => 'Exemple', 'email' => 'connu@example.test' ];
+        $this->sejour( $fiche + [ 'telephone' => '06 12 34 56 78', 'adresse' => '1 rue Ancienne', 'code_postal' => '67000', 'ville' => 'Strasbourg' ] );
+        $id      = $this->sejour( $fiche + [ 'adresse' => '', 'ville' => 'Schiltigheim' ] );
+        $sejours = $this->make_plugin()->sejour_service();
+
+        $detail = $sejours->get_detail( $id );
+        $this->assertSame(
+            [ '06 12 34 56 78', '1 rue Ancienne', '67000', 'Schiltigheim' ],
+            [ $detail['locataire_telephone_snapshot'], $detail['locataire_adresse_snapshot'], $detail['locataire_code_postal_snapshot'], $detail['locataire_ville_snapshot'] ]
+        );
+
+        // En modification, un champ envoyé vide l'efface ; un champ absent reste.
+        $detail = $sejours->update_sejour( $id, [ 'locataire' => $fiche + [ 'telephone' => '' ] ] );
+        $this->assertSame( '', $detail['locataire_telephone_snapshot'] );
+        $this->assertSame( '1 rue Ancienne', $detail['locataire_adresse_snapshot'] );
+    }
+
     public function test_une_adresse_corrigee_sur_la_facture_remplace_aussi_la_localite(): void {
         $plugin  = $this->make_plugin();
         $id      = $this->sejour( [ 'nom' => 'Exemple', 'email' => 'correction@example.test', 'adresse' => '1 rue Ancienne', 'code_postal' => '67000', 'ville' => 'Strasbourg' ] );
