@@ -56,6 +56,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Conservation des demandes refusées ? | 1 an ; resp. location prévenu une semaine avant la suppression. |
 | Email d'annulation ? | Automatique. |
 | Éviter la double facturation d'un séjour repris ? | Case « Déjà facturé hors LocaGest », cochée par défaut pour un séjour terminé : pas de facture, hors totaux. |
+| Case « Déjà facturé » cochée à tort ? | Le resp. location la décoche depuis la fiche du séjour, tant qu'aucune facture n'existe ; tracé. |
 | Réservation à la journée en ligne ? | Case « seulement pour la journée » ; la date entière est occupée ; arrivée de 8 h à 20 h. |
 | Charte ? | Charte YMCA et style du site. |
 | Intégration au site ? | Module dans une page WordPress ; calendrier des disponibilités utilisable seul, sans modification. |

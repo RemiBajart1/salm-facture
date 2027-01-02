@@ -32,6 +32,7 @@ Case modifiable par le resp. location avant enregistrement, cochée par défaut 
 
 - Cochée : aucune facture possible (`409`), séjour exclu des totaux et du CA.
 - Décochée : séjour facturable normalement, par exemple quand il est repris pour un problème de facturation.
+- Cochée à tort : le resp. location peut la **décocher depuis la fiche du séjour**, tant qu'aucune facture n'existe ; l'action est tracée dans le journal d'audit. Elle ne peut pas y être recochée *(proposé)*.
 
 ## Tables lues (préfixe WordPress, `mod921_` sur le test)
 
