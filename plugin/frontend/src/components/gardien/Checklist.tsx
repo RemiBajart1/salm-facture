@@ -137,18 +137,19 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       {data.checklists.length === 0 && (
         <div className={styles.emptyState}><p>Aucune checklist pour ce séjour.</p></div>
       )}
-      {data.checklists.map((liste) => (
-        <details
-          key={liste.id}
-          className={styles.card}
-          // Une liste contenant une erreur reste dépliée : le message ne doit pas être masqué.
-          open={!repliees[liste.id] || liste.items.some((i) => erreurs[i.id])}
-          onToggle={(e) => {
-            const repliee = !e.currentTarget.open
-            setRepliees((prev) => ({ ...prev, [liste.id]: repliee }))
-          }}
-        >
-          <summary className={styles.listeTitre}>
+      {data.checklists.map((liste) => {
+        // Une liste contenant une erreur reste dépliée : le message ne doit pas être masqué.
+        const enErreur = liste.items.some((i) => erreurs[i.id])
+        return (
+        <details key={liste.id} className={styles.card} open={enErreur || !repliees[liste.id]}>
+          <summary
+            className={styles.listeTitre}
+            // Seul l'état ouvre et ferme la liste : le navigateur ne doit pas la replier de lui-même.
+            onClick={(e) => {
+              e.preventDefault()
+              if (!enErreur) setRepliees((prev) => ({ ...prev, [liste.id]: !prev[liste.id] }))
+            }}
+          >
             <h2 className={styles.cardTitle}>
               {liste.nom} ({liste.items.filter((i) => i.valeur !== '').length}/{liste.items.length})
             </h2>
@@ -202,7 +203,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
             )
           })}
         </details>
-      ))}
+        )
+      })}
     </div>
   )
 }

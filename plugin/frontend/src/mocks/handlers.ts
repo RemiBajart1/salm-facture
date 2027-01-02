@@ -176,7 +176,7 @@ const mockChecklists = [
     { id: 2, libelle: "Si bus ou demande particulière : ouverture portail arrière", type: 'CASE', valeur: '' },
     { id: 3, libelle: "Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur", type: 'CASE', valeur: '' },
     { id: 4, libelle: "Température du chauffe-eau 1", type: 'TEMPERATURE', valeur: '', aide: "Température affichée sur le cadran du chauffe-eau." },
-    { id: 25, libelle: "Température du chauffe-eau 2", type: 'TEMPERATURE', valeur: '' },
+    { id: 26, libelle: "Température du chauffe-eau 2", type: 'TEMPERATURE', valeur: '' },
     { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'POUBELLES', valeur: '' },
     { id: 6, libelle: "Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine", type: 'CASE', valeur: '' },
     { id: 24, libelle: "Relevé de la cuve à fioul (litres)", type: 'LITRES', valeur: '' },

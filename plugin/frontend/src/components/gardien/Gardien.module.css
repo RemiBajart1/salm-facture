@@ -877,6 +877,8 @@
 
 /* Titre d'une liste de checklist, cliquable pour la replier */
 .listeTitre {
+  min-height: 24px;
+  padding: 4px 0;
   cursor: pointer;
 }
 

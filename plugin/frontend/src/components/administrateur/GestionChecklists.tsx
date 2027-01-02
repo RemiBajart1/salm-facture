@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -26,14 +26,20 @@ export function GestionChecklists() {
   )
   useEffect(() => { void recharger() }, [recharger])
 
-  const executer = async (action: () => Promise<unknown>) => {
-    setError(null)
-    try {
-      await action()
-    } catch {
-      setError("La modification n'a pas été enregistrée.")
-    }
-    await recharger()
+  /** Modifications à la suite : deux envois rapprochés ne doivent pas arriver dans le désordre. */
+  const envois = useRef<Promise<void>>(Promise.resolve())
+
+  const executer = (action: () => Promise<unknown>) => {
+    envois.current = envois.current.then(async () => {
+      setError(null)
+      try {
+        await action()
+      } catch {
+        setError("La modification n'a pas été enregistrée.")
+      }
+      await recharger()
+    })
+    return envois.current
   }
 
   /** Toujours confirmer ; le serveur répond 409 si des saisies existent : seconde confirmation. */
@@ -140,6 +146,8 @@ interface LigneItemProps {
 function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer }: LigneItemProps) {
   const [saisie, setSaisie] = useState(item.libelle)
   const [aide, setAide]     = useState(item.aide)
+  // Chaque envoi porte toute la ligne : le type vient de la saisie, pas du dernier rechargement.
+  const [type, setType]     = useState(item.type)
   return (
     <div style={{ marginBottom: 12 }}>
     <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
@@ -152,10 +160,10 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
         onChange={(e) => setSaisie(e.target.value)}
         onBlur={(e) => {
           const libelle = e.target.value.trim()
-          if (libelle && libelle !== item.libelle) onModifier(libelle, item.type, aide.trim())
+          if (libelle && libelle !== item.libelle) onModifier(libelle, type, aide.trim())
         }}
       />
-      <SelectType libelle={`Type de ${item.libelle}`} value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type, aide.trim())} />
+      <SelectType libelle={`Type de ${item.libelle}`} value={type} disabled={item.nbSaisies > 0} onChange={(choisi) => { setType(choisi); onModifier(saisie.trim() || item.libelle, choisi, aide.trim()) }} />
       <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {item.libelle}</span><span aria-hidden="true">↑</span></button>
       <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {item.libelle}</span><span aria-hidden="true">↓</span></button>
       <button type="button" onClick={onSupprimer}><span className="sr-only">Supprimer {item.libelle}</span><span aria-hidden="true">🗑</span></button>
@@ -170,7 +178,7 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
       onChange={(e) => setAide(e.target.value)}
       onBlur={(e) => {
         const texte = e.target.value.trim()
-        if (texte !== item.aide) onModifier(saisie.trim() || item.libelle, item.type, texte)
+        if (texte !== item.aide) onModifier(saisie.trim() || item.libelle, type, texte)
       }}
     />
     </div>
