@@ -351,12 +351,14 @@ export interface CalculHebergementResult {
 
 /* ── Checklists ── */
 
-export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES'
+export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES' | 'TEMPERATURE' | 'POUBELLES'
 
 export interface ChecklistItem {
   id: string
   libelle: string
   type: TypeChecklistItem
+  /** Texte d'aide saisi par l'administrateur ; vide = pas de (?) */
+  aide: string
   valeur: string
   nbSaisies: number
 }

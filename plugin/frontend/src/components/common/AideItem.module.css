@@ -1,0 +1,26 @@
+.aide[open] {
+  flex-basis: 100%;
+}
+
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.bouton::-webkit-details-marker {
+  display: none;
+}
+
+.texte {
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.4;
+}

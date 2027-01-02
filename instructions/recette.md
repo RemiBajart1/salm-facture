@@ -47,6 +47,11 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Saisie sur téléphone** : boutons − / + et saisie directe au clavier ; bornes 0 et 40 000 L
 - [ ] **Mise à jour d'une base existante** : le relevé apparaît dans les listes d'ouverture et de fermeture, une seule fois
 
+## Checklist : températures, poubelles, aide, repliage
+- [ ] **Mise à jour d'une base existante** : les deux températures de chauffe-eau et les compteurs de poubelles apparaissent ; les anciennes saisies sont conservées
+- [ ] Aide (?) : saisie par l'administrateur, dépliée par le gardien sur téléphone
+- [ ] Listes repliables : au doigt et au clavier, à 320 px
+
 ## Rôles cumulés
 - [ ] **Compte avec plusieurs rôles LocaGest** dans WordPress : la barre propose un écran par rôle, l'accueil suit la priorité trésorier, responsable location, gardien, administrateur
 - [ ] **Trésorier aussi responsable location** : confirmation et bons de réservation disponibles depuis « Séjours & factures »
