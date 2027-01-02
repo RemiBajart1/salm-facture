@@ -322,9 +322,7 @@ Spec : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md
 
 Workflow `.github/workflows/deploy.yml` (« Déploiement »), lancé à la main depuis `main` uniquement : CI complète (dont tests d'intégration) et paquet → test (`staging`) → production (`prod`). Le même paquet est envoyé aux deux environnements ; la production n'est déployée que si le test a réussi.
 
-Transfert SFTP sans shell, limité au dossier du plugin (les fichiers en trop y sont supprimés). 
-
-Le transfert n'est pas atomique : pendant son exécution le site peut renvoyer des erreurs. Déployer en production en dehors des séjours (en semaine).
+Transfert SFTP sans shell. Le plugin est envoyé en entier dans `wp-content/locagest-nouveau`, puis échangé avec `wp-content/plugins/locagest` par deux renommages : WordPress ne charge jamais un plugin à moitié copié, et un envoi interrompu laisse l'ancienne version en place. Si le second renommage échoue, le script remet l'ancienne ; si la connexion est alors coupée, relancer le déploiement. Seule subsiste la fraction de seconde entre les deux renommages. Le dossier du plugin est remplacé : tout fichier ajouté à la main sur le serveur est perdu.
 
 ### Version et release notes
 
