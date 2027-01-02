@@ -63,6 +63,7 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 | Cas | Règle |
 |---|---|
 | Une seule date dans `bookingdates` (aucun cas sur la base de test le 02/01/2027) | *(proposé)* signalée en prévisualisation ; le resp. location confirme qu'il s'agit d'une journée ou corrige les dates |
+| Nombre de personnes hors de 1 à 69 (l'historique va jusqu'à 70) | signalé en prévisualisation ; le resp. location le corrige avant de reprendre |
 | Heure d'arrivée | `1400`, `14h`, `14`, `14:00` → 14:00 ; illisible → vide, saisie d'origine dans `notes` ; autres minutes (16:45) conservées *(proposé)* |
 | `Gardien1`, `remark` | ajoutés à `notes` *(proposé)* |
 | Email vide ou invalide | signalé en prévisualisation ; le resp. location le complète avant de reprendre |
