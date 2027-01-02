@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from './ErrorBanner'
+import { ChoixPhotos } from './ChoixPhotos'
 import { messageRefus } from '../../services/api'
-import { FormatPhotoError, reduirePhoto } from '../../utils/photo'
+import { FormatPhotoError, reduirePhotos } from '../../utils/photo'
 import type { Photo } from '../../types'
 
 interface PhotosProps {
@@ -12,7 +13,7 @@ interface PhotosProps {
   onSupprimer: (id: string) => Promise<unknown>
 }
 
-/** Vignettes, ajout (appareil photo ou fichiers) et suppression. */
+/** Vignettes, ajout (appareil photo ou galerie) et suppression. */
 export function Photos({ photos, modifiable, onAjouter, onSupprimer }: PhotosProps) {
   const [envoi, setEnvoi] = useState(false)
   const [message, setMessage] = useState('')
@@ -58,20 +59,11 @@ export function Photos({ photos, modifiable, onAjouter, onSupprimer }: PhotosPro
       {photos.length === 0 && !modifiable && <p>Aucune photo.</p>}
       <output className="sr-only">{message}</output>
       {modifiable && (
-        <label className={styles.libreBtn} style={{ display: 'block', textAlign: 'center', cursor: 'pointer' }}>
-          {envoi ? 'Envoi…' : <><span aria-hidden="true">📷</span> Ajouter des photos</>}
-          <input
-            type="file"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            onChange={(e) => {
-              const fichiers = Array.from(e.target.files ?? [])
-              e.target.value = ''
-              if (fichiers.length && !envoi) void executer(async () => onAjouter(await Promise.all(fichiers.map(reduirePhoto))), 'Envoi des photos…', 'Photos ajoutées')
-            }}
-          />
-        </label>
+        <>
+          {envoi && <p aria-hidden="true">Envoi…</p>}
+          <ChoixPhotos envoi={envoi} onChoisir={(fichiers) =>
+            void executer(async () => onAjouter(await reduirePhotos(fichiers)), 'Envoi des photos…', 'Photos ajoutées')} />
+        </>
       )}
     </div>
   )

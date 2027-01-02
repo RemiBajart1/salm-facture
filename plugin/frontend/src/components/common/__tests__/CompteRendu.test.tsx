@@ -8,7 +8,7 @@ import { CompteRendu } from '../CompteRendu'
 
 const BASE = '/wp-json/locagest/v1'
 
-vi.mock('../../../utils/photo', () => ({ reduirePhoto: async (f: File) => f, FormatPhotoError: class extends Error {} }))
+vi.mock('../../../utils/photo', () => ({ reduirePhotos: async (f: File[]) => f, FormatPhotoError: class extends Error {} }))
 
 function reponse(modifiable: boolean) {
   return http.get(`${BASE}/sejours/1/compte-rendu`, () => HttpResponse.json({
@@ -90,7 +90,7 @@ describe('CompteRendu', () => {
     render(<CompteRendu sejourId="1" />)
     const photo = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 
-    await userEvent.upload(await screen.findByLabelText(/Ajouter des photos/), photo)
+    await userEvent.upload(await screen.findByLabelText(/Choisir dans la galerie/), photo)
 
     await waitFor(() => expect(envoi).toHaveBeenCalledWith('1', [photo]))
   })

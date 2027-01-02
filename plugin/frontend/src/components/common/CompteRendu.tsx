@@ -5,6 +5,7 @@ import { ErrorBanner } from './ErrorBanner'
 import { Photos } from './Photos'
 import { AvertissementDacp } from './AvertissementDacp'
 import { TravailForm } from '../travaux/TravailForm'
+import { messagePhotos } from '../travaux/statuts'
 import { ApiError, compteRenduApi, travailApi } from '../../services/api'
 import type { CompteRenduSejour } from '../../types'
 
@@ -25,6 +26,7 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
   const [erreur, setErreur] = useState<string | null>(null)
   const [enregistre, setEnregistre] = useState(false)
   const [travail, setTravail] = useState<'non' | 'saisie' | 'ajoute'>('non')
+  const [photosPerdues, setPhotosPerdues] = useState(0)
   /** Dernier commentaire et version connus du serveur. */
   const serveur = useRef<{ texte: string; version: number | null }>({ texte: '', version: null })
   /** Version sur laquelle repose le texte affiché : elle ne bouge pas quand un autre gardien écrit. */
@@ -168,7 +170,7 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
           <output>
             {travail === 'ajoute' && (
               <span className={styles.infoBox} style={{ display: 'block' }}>
-                <span aria-hidden="true">✓</span> Travail ajouté. Vous pouvez y joindre des photos depuis « Travaux de la maison ».
+                <span aria-hidden="true">✓</span> Travail ajouté. {messagePhotos(photosPerdues)}
               </span>
             )}
           </output>
@@ -177,7 +179,10 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
               brouillon={`cr-${sejourId}`}
               initial={{ description: commentaire.trim(), sejourId }}
               onAnnuler={() => setTravail('non')}
-              onEnregistrer={async (saisie) => { await travailApi.creer(saisie); setTravail('ajoute') }}
+              onEnregistrer={async (saisie, photos) => {
+                setPhotosPerdues((await travailApi.creer(saisie, photos)).nonEnvoyees)
+                setTravail('ajoute')
+              }}
             />
           )}
         </>

@@ -154,6 +154,8 @@ function nouveauTravail(id: number, s: { titre: string; piece_id: number; precis
     statut: 'NOUVEAU',
     auteur: 'Gardien Test',
     date: new Date().toISOString(),
+    nb_reponses: 0,
+    derniere_activite: new Date().toISOString(),
     modifiable: true,
     photos: [] as { id: number; url: string }[],
     reponses: [] as { id: number; statut: string; commentaire: string; auteur: string; date: string }[],
@@ -336,6 +338,8 @@ export const handlers = [
       travail.reponses.push({ id: travail.reponses.length + 1, statut, commentaire, auteur: 'Gardien Test', date: new Date().toISOString() })
       travail.statut = statut
       travail.modifiable = false
+      travail.nb_reponses = travail.reponses.length
+      travail.derniere_activite = new Date().toISOString()
     }
     return HttpResponse.json({ ok: true })
   }),

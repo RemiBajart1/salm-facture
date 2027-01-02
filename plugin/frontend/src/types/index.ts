@@ -405,6 +405,9 @@ export interface Travail extends SaisieTravail {
   statut: StatutTravail
   auteur: string | null
   date: string
+  nbReponses: number
+  /** Date de la dernière réponse, sinon du signalement */
+  derniereActivite: string
 }
 
 export interface ReponseTravail {

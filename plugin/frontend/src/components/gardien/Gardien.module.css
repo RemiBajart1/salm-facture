@@ -840,3 +840,65 @@
     padding: 12px 8px;
   }
 }
+
+/* ── Liste déroulante filtrable ── */
+.comboLigne {
+  display: flex;
+  gap: 6px;
+}
+
+.comboBouton {
+  flex: 0 0 48px;
+  background: var(--cream);
+  border: 1.5px solid var(--border-ui);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.comboListe,
+.comboListe ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.comboListe {
+  max-height: 280px;
+  overflow-y: auto;
+  background: white;
+  border: 1.5px solid var(--border-ui);
+  border-radius: var(--radius-sm);
+}
+
+.comboCategorie {
+  display: block;
+  padding: 10px 14px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--forest-dk);
+}
+
+.comboOption {
+  display: block;
+  width: 100%;
+  padding: 11px 22px;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: 16px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.comboOption:hover,
+.comboOption[aria-current] {
+  background: var(--green-dim);
+}
+
+/* Le contour de focus ne doit pas être rogné par le défilement */
+.comboOption:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}

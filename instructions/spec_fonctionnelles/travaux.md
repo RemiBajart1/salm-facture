@@ -98,7 +98,7 @@ La réponse est modifiable par tous les gardiens :
     - Toilettes Coté Parking
     - Couloir Parking
     - Cuisine 2e étage
-La pièce est choisie dans la liste ci-dessus (une entrée par chambre), filtrable par saisie de texte, avec une précision libre facultative.
+La pièce est choisie dans la liste ci-dessus (une entrée par chambre) : un seul champ, liste déroulante dans laquelle on écrit pour filtrer (sans tenir compte des accents), avec une précision libre facultative. Le lieu s'affiche toujours avec sa catégorie : « 2e étage / Toilettes côté Parking ».
 L'administrateur configure les catégories et les pièces : ajout, renommage, retrait, ordre.
 
 ## Lien avec les comptes-rendus
@@ -115,5 +115,8 @@ Voir [Compte-rendu de séjour](compte_rendu_sejour.md).
 - Une pièce ou une catégorie retirée n'est plus proposée mais reste affichée sur les anciens signalements.
 - La liste masque par défaut les travaux résolus ; filtres par statut, lieu et urgence.
 - Depuis un compte-rendu : la description reprend le commentaire et le séjour est lié.
-- Photos : mêmes règles que les comptes-rendus. Avertissement « pas de données personnelles » à la saisie.
+- Photos : prises avec l'appareil ou choisies dans la galerie, dès la création du signalement ; **pas de limite de nombre**. Réduction, formats et accès comme les comptes-rendus. Avertissement « pas de données personnelles » à la saisie.
+- Les photos sont envoyées une par une. Si l'envoi de certaines échoue, le signalement reste créé et le gardien est invité à les ajouter depuis la fiche.
+- La liste est triée par dernière activité (signalement ou dernière réponse), les plus récentes d'abord ; les urgents ne sont plus placés en tête. Modifier une réponse ne change pas sa date.
+- La liste est paginée (10, 25 ou 100 ; 10 par défaut) et indique le nombre de réponses de chaque signalement.
 - Les exemples ci-dessus ne sont créés qu'en développement (mock).

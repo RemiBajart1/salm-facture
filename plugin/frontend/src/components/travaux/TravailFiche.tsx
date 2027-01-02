@@ -6,11 +6,11 @@ import { Photos } from '../common/Photos'
 import { AvertissementDacp } from '../common/AvertissementDacp'
 import { TravailForm } from './TravailForm'
 import { ReponseForm } from './Reponse'
-import { STATUTS } from './statuts'
+import { STATUTS, lieu } from './statuts'
 import { travailApi } from '../../services/api'
 import type { TravailDetail } from '../../types'
 
-export function TravailFiche({ travailId }: { travailId: string }) {
+export function TravailFiche({ travailId, avertissement }: { travailId: string; avertissement?: string }) {
   const [travail, setTravail] = useState<TravailDetail | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [edition, setEdition] = useState(false)
@@ -30,12 +30,13 @@ export function TravailFiche({ travailId }: { travailId: string }) {
   return (
     <>
       {erreur && <ErrorBanner message={erreur} />}
+      {avertissement && <ErrorBanner message={avertissement} />}
       <output>{message}</output>
       {edition ? (
         <TravailForm
           brouillon={travail.id}
           initial={travail}
-          libellePiece={travail.piece}
+          libellePiece={lieu(travail.categorie, travail.piece)}
           onAnnuler={() => setEdition(false)}
           onEnregistrer={async (saisie) => { await travailApi.modifier(travail.id, saisie); await charger(); setEdition(false); setMessage('Signalement modifié') }}
         />
@@ -45,7 +46,7 @@ export function TravailFiche({ travailId }: { travailId: string }) {
             {travail.urgent && <><span aria-hidden="true">🚨</span> <span className="sr-only">Urgent : </span></>}{travail.titre}
           </h2>
           <p><strong>{STATUTS[travail.statut]}</strong></p>
-          <p><span aria-hidden="true">📍</span> {travail.categorie} — {travail.piece}{travail.precisionLieu && ` (${travail.precisionLieu})`}</p>
+          <p><span aria-hidden="true">📍</span> {lieu(travail.categorie, travail.piece)}{travail.precisionLieu && ` (${travail.precisionLieu})`}</p>
           <p style={{ whiteSpace: 'pre-wrap', margin: '8px 0' }}>{travail.description}</p>
           <p style={{ fontSize: 12 }}>Signalé le {dateHeure(travail.date)}{travail.auteur && ` par ${travail.auteur}`}</p>
           {travail.modifiable && (

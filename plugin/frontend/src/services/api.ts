@@ -719,6 +719,8 @@ function mapTravail(t: any): Travail {
     statut:        t.statut,
     auteur:        t.auteur,
     date:          t.date,
+    nbReponses:    t.nb_reponses,
+    derniereActivite: t.derniere_activite,
   }
 }
 
@@ -730,6 +732,9 @@ const toWPTravail = (s: SaisieTravail) => ({
   urgent:         s.urgent,
   sejour_id:      s.sejourId === null ? null : Number(s.sejourId),
 })
+
+/** Une photo par requête : PHP limite le nombre et le poids des fichiers d'un même envoi. */
+const envoyerPhotoTravail = (id: string, image: Blob) => envoyerPhotos(`/travaux/${id}/photos`, [image])
 
 export const travailApi = {
   lister: async () => (await request<unknown[]>('GET', '/travaux')).map(mapTravail),
@@ -746,12 +751,19 @@ export const travailApi = {
     }
   },
 
-  creer: async (saisie: SaisieTravail) =>
-    String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id),
+  /** Un échec de photo ne fait pas échouer l'appel : le signalement existe déjà, le renvoyer le doublerait. */
+  creer: async (saisie: SaisieTravail, photos: Blob[] = []) => {
+    const id = String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id)
+    let nonEnvoyees = 0
+    for (const photo of photos) await envoyerPhotoTravail(id, photo).catch(() => { nonEnvoyees++ })
+    return { id, nonEnvoyees }
+  },
 
   modifier: (id: string, saisie: SaisieTravail) => request<void>('PUT', `/travaux/${id}`, toWPTravail(saisie)),
 
-  ajouterPhotos: (id: string, images: Blob[]) => envoyerPhotos(`/travaux/${id}/photos`, images),
+  ajouterPhotos: async (id: string, images: Blob[]) => {
+    for (const image of images) await envoyerPhotoTravail(id, image)
+  },
 
   supprimerPhoto: (id: string, photoId: string) => request<void>('DELETE', `/travaux/${id}/photos/${photoId}`),
 

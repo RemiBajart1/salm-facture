@@ -5,6 +5,7 @@ import { ErrorBanner } from '../common/ErrorBanner'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
 import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
 import { TravailForm } from '../travaux/TravailForm'
+import { messagePhotos } from '../travaux/statuts'
 import { checklistApi, travailApi } from '../../services/api'
 import { ChampNombre } from '../common/ChampNombre'
 import { lireMontant } from '../../utils/saisie'
@@ -21,6 +22,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const envois = useRef<Promise<unknown>>(Promise.resolve())
 
   const [signalement, setSignalement] = useState<'ferme' | 'saisie' | 'envoye'>('ferme')
+  const [photosPerdues, setPhotosPerdues] = useState(0)
   const boutonSignaler = useRef<HTMLButtonElement>(null)
   const fermerSignalement = (etat: 'ferme' | 'envoye') => {
     setSignalement(etat)
@@ -112,7 +114,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       <output>
         {signalement === 'envoye' && (
           <span className={styles.infoBox} style={{ display: 'block' }}>
-            <span aria-hidden="true">✓</span> Signalement envoyé. Vous pouvez y joindre des photos depuis « Travaux de la maison ».
+            <span aria-hidden="true">✓</span> Signalement envoyé. {messagePhotos(photosPerdues)}
           </span>
         )}
       </output>
@@ -122,7 +124,10 @@ export function Checklist({ sejourId }: { sejourId: string }) {
           // Un séjour annulé ou non confirmé ne peut pas être lié ; le signalement reste possible.
           initial={{ sejourId: data.modifiable ? sejourId : null }}
           onAnnuler={() => fermerSignalement('ferme')}
-          onEnregistrer={async (saisie) => { await travailApi.creer(saisie); fermerSignalement('envoye') }}
+          onEnregistrer={async (saisie, photos) => {
+            setPhotosPerdues((await travailApi.creer(saisie, photos)).nonEnvoyees)
+            fermerSignalement('envoye')
+          }}
         />
       )}
       {data.checklists.length === 0 && (

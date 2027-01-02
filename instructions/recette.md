@@ -20,7 +20,10 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Mise à jour d'une installation existante** : les tables sont créées au premier chargement
 
 ## Travaux
-- [ ] **Signalement sur téléphone** : saisie complète puis photos depuis la fiche ; filtre des pièces au clavier du téléphone (avec et sans accents)
+- [ ] **Signalement sur téléphone** (iPhone et Android) : saisie complète avec photos dès la création ; « Prendre une photo » ouvre l'appareil, « Choisir dans la galerie » permet plusieurs photos
+- [ ] **Liste des pièces sur téléphone** : écrire pour filtrer (avec et sans accents), faire défiler, choisir au doigt ; le clavier ne masque pas la liste
+- [ ] **Nombreuses photos** (plus de 20) sur un signalement, en 4G : toutes sont envoyées
+- [ ] **Liste** : un signalement commenté remonte en tête ; nombre de réponses ; pagination 10 / 25 / 100
 - [ ] **Suivi** : réponse, changement de statut, modification d'une réponse ; le signalement n'est plus modifiable après la première réponse
 - [ ] **Filtres** : statut, lieu, urgents ; les résolus sont masqués par défaut
 - [ ] **Depuis un compte-rendu** : « Ajouter un travail à prévoir » reprend le commentaire et le séjour

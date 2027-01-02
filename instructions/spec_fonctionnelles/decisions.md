@@ -91,6 +91,9 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Que préremplir depuis un compte-rendu ? | La description (le commentaire) et le séjour. |
 | Créer les exemples de la spec en base ? | Non, mock de développement seulement. |
 | Avertissement sur les données personnelles ? | Oui, comme pour les comptes-rendus. |
+| Saisie du lieu : deux champs (filtre et liste) ? | Un seul : liste déroulante filtrable par saisie. Lieu affiché avec sa catégorie. |
+| Combien de photos par signalement ? | Pas de limite (appareil photo ou galerie). |
+| Ordre et taille de la liste des travaux ? | Par date, réponses comprises, plus récent d'abord ; pagination 10 / 25 / 100 ; nombre de réponses affiché. |
 
 ## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
 
