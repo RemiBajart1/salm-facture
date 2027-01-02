@@ -41,6 +41,7 @@ class AcompteService {
             'modifiable'      => ! $this->facture_service->est_facture( $sejour_id ),
             'facture'         => $this->facture_service->acompte_en_vigueur( $sejour_id )['numero'] ?? null,
             'acompte'         => $acompte,
+            'recu_carte'      => round( (float) array_sum( array_column( $this->paiements_carte( $sejour_id ), 'montant' ) ), 2 ),
         ];
     }
 
@@ -121,11 +122,16 @@ class AcompteService {
 
     /** Un paiement CB ne se remplace ni ne se supprime par une saisie. */
     private function exiger_sans_cb( int $sejour_id ): void {
-        foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
-            if ( ( $paiement['type'] ?? '' ) === 'ACOMPTE' && ( $paiement['mode'] ?? '' ) === 'CB' ) {
-                throw new ConflictException( "L'acompte est payé par carte : il ne se saisit pas à la main." );
-            }
+        if ( $this->paiements_carte( $sejour_id ) ) {
+            throw new ConflictException( "L'acompte est payé par carte : il ne se saisit pas à la main." );
         }
+    }
+
+    private function paiements_carte( int $sejour_id ): array {
+        return array_values( array_filter(
+            $this->paiement_repo->find_by_sejour( $sejour_id ),
+            fn( $p ) => ( $p['type'] ?? '' ) === 'ACOMPTE' && ( $p['mode'] ?? '' ) === 'CB'
+        ) );
     }
 
     private static function photos( array $paiement ): array {

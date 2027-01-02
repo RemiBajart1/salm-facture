@@ -29,6 +29,18 @@ class PaiementCbTest extends LocagestUnitTestCase {
         $this->assertSame( 403, $controller->demander( $this->requete( [ 'objet' => 'SOLDE' ], [ 'locagest_resp_location' ] ) )->get_status() );
     }
 
+    public function test_le_gardien_passe_par_le_controle_de_visibilite_pas_le_resp_location(): void {
+        $service = Mockery::mock( PaiementCbService::class );
+        $service->shouldReceive( 'exiger_visible_au_gardien' )->twice()->with( 3 );
+        $service->shouldReceive( 'etat' )->twice()->andReturn( [] );
+        $service->shouldReceive( 'verifier' )->once()->andReturn( 0 );
+        $controller = new PaiementCbController( $service );
+
+        $controller->etat( $this->requete( [], [ 'locagest_gardien' ] ) );
+        $controller->etat( $this->requete( [], [ 'locagest_gardien', 'locagest_resp_location' ] ) );
+        $controller->verifier( $this->requete( [], [ 'locagest_gardien' ] ) );
+    }
+
     public function test_une_notification_sans_jeton_est_ignoree(): void {
         $service = Mockery::mock( PaiementCbService::class );
         $service->shouldNotReceive( 'notifier' );

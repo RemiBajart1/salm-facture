@@ -59,7 +59,7 @@ class PagePaiement {
 
         $libelle = htmlspecialchars( $page['libelle'], ENT_QUOTES, 'UTF-8' );
         $montant = number_format( (float) $page['montant'], 2, ',', ' ' );
-        $corps   = "<p>$libelle</p><p class=\"montant\">$montant €</p>";
+        $corps   = "<p>$libelle</p>" . ( $page['montant'] > 0 ? "<p class=\"montant\">$montant €</p>" : '' );
         $corps  .= match ( $page['etat'] ) {
             'REGLE'        => '<p><strong>Ce paiement est déjà réglé.</strong> Merci.</p>',
             'SANS_OBJET'   => "<p><strong>Ce lien n'est plus à payer.</strong> En cas de doute, contactez votre gardien.</p>",

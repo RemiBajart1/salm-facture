@@ -659,6 +659,20 @@ export const handlers = [
   /* Signalement de bug */
   http.post(`${BASE}/signalements`, () => HttpResponse.json({ numero: 101 }, { status: 201 })),
 
+  /* Paiement par carte */
+  http.get(`${BASE}/sejours/:id/paiements-cb`, () =>
+    HttpResponse.json({ disponible: true, reste_acompte: 720, reste_solde: 1144 })),
+  http.post(`${BASE}/sejours/:id/paiements-cb`, async ({ request }) => {
+    const { montant } = await request.json() as { montant: number }
+    return HttpResponse.json({
+      montant,
+      lien: 'https://exemple.test/?locagest_paiement=demo',
+      qr: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4=',
+    }, { status: 201 })
+  }),
+  http.post(`${BASE}/sejours/:id/paiements-cb/envoyer`, () => new HttpResponse(null, { status: 204 })),
+  http.post(`${BASE}/sejours/:id/paiements-cb/verifier`, () => HttpResponse.json({ nouveaux: 0 })),
+
   /* Config site */
   http.get(`${BASE}/admin/config`, () => HttpResponse.json(mockConfig)),
 

@@ -242,6 +242,7 @@ export function SejoursFactures() {
     setActionMsg('Séjour mis à jour.')
   }
 
+  const [referenceManquante, setReferenceManquante] = useState<DocumentFacture['id'] | null>(null)
   const saisieRemboursement = (avoir: DocumentFacture) => ({ mode: 'VIREMENT' as ModePaiement, date: aujourdhui(), reference: '', ...remboursements[avoir.id] })
   const saisirRemboursement = (avoir: DocumentFacture, saisie: { mode?: ModePaiement; date?: string; reference?: string }) =>
     setRemboursements((prev) => ({ ...prev, [avoir.id]: { ...prev[avoir.id], ...saisie } }))
@@ -249,6 +250,10 @@ export function SejoursFactures() {
   const rembourser = async (avoir: DocumentFacture) => {
     const { mode, date, reference } = saisieRemboursement(avoir)
     if (!detail) return
+    if (mode === 'CB' && !reference.trim()) {
+      setReferenceManquante(avoir.id)
+      return
+    }
     const montant = formatEuros(-avoir.montantTotal)
     if (!window.confirm(`Confirmer le remboursement de ${montant} par ${MODES[mode]} (${avoir.numero}) ?`)) return
     setActionError(null)
@@ -725,6 +730,7 @@ export function SejoursFactures() {
                   <AcompteSection
                     sejour={detail}
                     estTresorier={isTresorier}
+                    estRespLocation={isRespLocation}
                     onChange={() => { sejourApi.getPaiements(detail.id).then(setDetailPaiements).catch(() => {}) }}
                   />
                 )}
@@ -742,6 +748,7 @@ export function SejoursFactures() {
                           <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
                             <option value="VIREMENT">Virement</option>
                             <option value="CHEQUE">Chèque</option>
+                            {detailPaiements.some((p) => p.mode === 'CB' && p.montant > 0) && <option value="CB">Carte (annulée dans HelloAsso)</option>}
                           </select>
                         </label>
                         <label>
@@ -749,9 +756,15 @@ export function SejoursFactures() {
                           <input type="date" required max={aujourdhui()} className={styles.dformInput} value={saisieRemboursement(avoir).date} onChange={(e) => saisirRemboursement(avoir, { date: e.target.value })} />
                         </label>
                         <label>
-                          Coordonnées du paiement (facultatif){' '}
-                          <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
+                          {saisieRemboursement(avoir).mode === 'CB' ? "Référence de l'annulation HelloAsso *" : 'Coordonnées du paiement (facultatif)'}{' '}
+                          <input className={styles.dformInput} required={saisieRemboursement(avoir).mode === 'CB'} value={saisieRemboursement(avoir).reference}
+                            aria-invalid={referenceManquante === avoir.id || undefined}
+                            aria-describedby={referenceManquante === avoir.id ? `reference-manquante-${avoir.id}` : undefined}
+                            onChange={(e) => { setReferenceManquante(null); saisirRemboursement(avoir, { reference: e.target.value }) }} />
                         </label>
+                        {referenceManquante === avoir.id && (
+                          <p role="alert" id={`reference-manquante-${avoir.id}`}>Indiquez la référence de l'annulation dans HelloAsso.</p>
+                        )}
                         <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>
                           Noter le remboursement
                         </button>

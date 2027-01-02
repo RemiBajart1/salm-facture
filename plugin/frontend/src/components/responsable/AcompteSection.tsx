@@ -3,6 +3,7 @@ import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { PhotosCheque } from '../common/PhotosCheque'
+import { PaiementCarte } from '../common/PaiementCarte'
 import { acompteApi, messageRefus } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { aujourdhui, formatDateCourt } from '../../utils/dates'
@@ -13,12 +14,14 @@ import type { Acompte, Sejour } from '../../types'
 interface Props {
   sejour: Sejour
   estTresorier: boolean
+  /** Seul le resp. location propose un paiement de l'acompte par carte. */
+  estRespLocation?: boolean
   /** La liste des paiements du séjour a changé. */
   onChange: () => void
 }
 
 /** Confirmation de la réception de l'acompte (resp. location et trésorier ; virement : trésorier). */
-export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
+export function AcompteSection({ sejour, estTresorier, estRespLocation = false, onChange }: Props) {
   const [data, setData]           = useState<Acompte | null>(null)
   const [montant, setMontant]     = useState('')
   const [date, setDate]           = useState(aujourdhui)
@@ -88,7 +91,12 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
 
   const recu = data?.acompte
   // Une facture d'acompte émise ne se corrige que par le trésorier.
-  const saisissable = !!data?.modifiable && sejour.statut !== 'ANNULE' && (estTresorier || !recu)
+  const saisissable = !!data?.modifiable && !data.recuCarte && sejour.statut !== 'ANNULE' && (estTresorier || !recu)
+
+  const recharger = () => {
+    acompteApi.get(sejour.id).then(afficher).catch(() => setError("Impossible de charger l'acompte."))
+    onChange()
+  }
 
   return (
     <div className={modal.section}>
@@ -100,10 +108,16 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
         <p>
           {recu
             ? `Reçu le ${formatDateCourt(recu.dateEncaissement)} : ${formatEuros(recu.montant)} par ${recu.mode === 'VIREMENT' ? 'virement' : 'chèque'}${recu.numeroCheque ? ` n° ${recu.numeroCheque}` : ''}. Facture ${data.facture}.`
-            : 'Réception non confirmée.'}
+            : data.recuCarte
+              ? `Reçu par carte : ${formatEuros(data.recuCarte)}.${data.facture ? ` Facture ${data.facture}.` : ''}${!data.facture && data.modifiable && sejour.statut !== 'ANNULE' ? " La facture d'acompte sera établie quand la somme demandée sera atteinte." : ''}`
+              : 'Réception non confirmée.'}
         </p>
       )}
       {recu && !!recu.nbPhotos && <PhotosCheque sejourId={sejour.id} paiementId={recu.id} precision="acompte" />}
+      {/* Sans objet quand l'acompte est saisi à la main ou le séjour facturé. */}
+      {data?.modifiable && !recu && sejour.statut !== 'ANNULE' && (
+        <PaiementCarte sejourId={sejour.id} objet="ACOMPTE" peutProposer={estRespLocation} onPaiement={recharger} />
+      )}
 
       {saisissable && (
         <form onSubmit={enregistrer}>

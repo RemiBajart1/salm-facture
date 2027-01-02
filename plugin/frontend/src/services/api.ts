@@ -29,7 +29,7 @@ import type { Acompte, DocumentHistorique,
   SaisieTravail,
   StatutReponse,
   Travail,
-  TravailDetail, MotifCorrection } from '../types'
+  TravailDetail, MotifCorrection, EtatPaiementCarte, LienPaiementCarte, ObjetPaiementCarte } from '../types'
 
 function apiBase(): string {
   return window.locagestConfig?.apiBase ?? '/wp-json/locagest/v1'
@@ -517,10 +517,11 @@ export const sejourApi = {
   generateFacture: async (id: string, envoyerEmail = false, motif?: MotifCorrection, locataire?: { nom?: string; adresse?: string }) =>
     mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail, motif, locataire })),
 
-  /** Encaisse le solde : la facture devient payée. La photo est exigée pour un chèque. */
-  reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: Blob[] }) => {
+  /** Sans montant : tout le solde, la facture devient payée. La photo est exigée pour un chèque. */
+  reglerFacture: async (id: string, data: { mode: ModePaiement; montant?: number; reference?: string; photos?: Blob[] }) => {
     const form = new FormData()
     form.append('mode', data.mode)
+    if (data.montant !== undefined) form.append('montant', data.montant.toFixed(2))
     if (data.reference) form.append('reference', data.reference)
     data.photos?.forEach((file) => form.append('photo[]', file))
     return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
@@ -833,9 +834,27 @@ function mapAcompte(a: any): Acompte {
     montantPropose: Number(a.montant_propose),
     modifiable:     Boolean(a.modifiable),
     facture:        a.facture ?? null,
+    recuCarte:      Number(a.recu_carte ?? 0),
     emailEnvoye:    a.email_envoye,
     acompte:        a.acompte ? mapPaiement(a.acompte) : null,
   }
+}
+
+export const paiementCarteApi = {
+  etat: async (sejourId: string): Promise<EtatPaiementCarte> => {
+    const e = await request<{ disponible: boolean; reste_acompte: number; reste_solde: number }>('GET', `/sejours/${sejourId}/paiements-cb`)
+    return { disponible: e.disponible, resteAcompte: Number(e.reste_acompte), resteSolde: Number(e.reste_solde) }
+  },
+
+  creer: (sejourId: string, objet: ObjetPaiementCarte, montant: number) =>
+    request<LienPaiementCarte>('POST', `/sejours/${sejourId}/paiements-cb`, { objet, montant }),
+
+  envoyer: (sejourId: string, objet: ObjetPaiementCarte, montant: number) =>
+    request<void>('POST', `/sejours/${sejourId}/paiements-cb/envoyer`, { objet, montant }),
+
+  /** Nombre de paiements que HelloAsso vient de confirmer. */
+  verifier: async (sejourId: string) =>
+    (await request<{ nouveaux: number }>('POST', `/sejours/${sejourId}/paiements-cb/verifier`)).nouveaux,
 }
 
 export const acompteApi = {

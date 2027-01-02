@@ -7,6 +7,8 @@ namespace Locagest\Tests\Unit\Service;
 use Locagest\Repository\PaiementCbRepository;
 use Locagest\Repository\PaiementRepository;
 use Locagest\Service\BonReservationService;
+use Locagest\Service\EmailService;
+use Locagest\Service\LienPaiement;
 use Locagest\Service\FactureService;
 use Locagest\Service\HelloAssoClient;
 use Locagest\Service\PaiementCbService;
@@ -24,13 +26,17 @@ class PaiementCbServiceTest extends LocagestUnitTestCase {
     private function service( array $checkouts, HelloAssoClient $client ): PaiementCbService {
         $repo = Mockery::mock( PaiementCbRepository::class );
         $repo->shouldReceive( 'checkouts' )->andReturn( $checkouts );
+        $paiements = Mockery::mock( PaiementRepository::class );
+        $paiements->shouldReceive( 'find_by_sejour' )->andReturn( [] );
         return new PaiementCbService(
             $repo,
-            Mockery::mock( PaiementRepository::class ),
+            $paiements,
             Mockery::mock( FactureService::class ),
             Mockery::mock( SejourService::class ),
             Mockery::mock( BonReservationService::class ),
             $client,
+            Mockery::mock( LienPaiement::class ),
+            Mockery::mock( EmailService::class ),
         );
     }
 

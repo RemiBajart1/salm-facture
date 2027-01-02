@@ -1,6 +1,6 @@
 # Module — Paiement CB HelloAsso
 
-> Statut : en cours de développement. Livré : côté serveur (liens, page de paiement, confirmation). À faire : écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, annulation.
+> Statut : en cours de développement. Livré : liens, page de paiement, confirmation, écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, remboursement CB d'un avoir, chèque ou espèces partiels. À faire : annulation d'un paiement CB sans avoir (voir « Annulation »).
 
 | Rôle | Accès |
 |---|---|
@@ -65,6 +65,9 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 - Seul le trésorier annule un paiement CB (erreur, double paiement).
 - Il rembourse dans HelloAsso, puis saisit la référence de l'annulation dans LocaGest. Quand un avoir existe, la saisie se fait dans son remboursement ([facturation.md](facturation.md#annulation-et-remboursement)), qui accepte alors le mode CB.
+- Le remboursement CB d'un avoir exige la référence, et la somme rendue ne dépasse pas ce qui a été payé par carte.
+- **À trancher** : l'annulation d'un paiement CB quand aucun avoir n'existe.
+- L'alerte au trésorier est un e-mail à tous les utilisateurs de ce rôle.
 - LocaGest n'appelle pas l'API de remboursement : le droit nécessaire est réservé aux partenaires HelloAsso (déduit de leur documentation).
 
 ## Règles techniques
@@ -92,7 +95,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Sur l'hébergement mutualisé OVH, l'adresse IP vue par le serveur est-elle bien celle de HelloAsso ?
 - HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
 
-## Questions ouvertes
+## Acompte payé par carte
 
-1. **Acompte CB partiel puis annulation** : sans facture d'acompte, aucun avoir n'est émis et le remboursement ne peut pas être noté dans LocaGest.
-2. **Acompte demandé abaissé à la somme déjà reçue par CB** : aucune facture d'acompte n'est établie, et la saisie manuelle est refusée.
+- Annulation après un acompte reçu en partie : la facture d'acompte est établie pour la somme reçue, puis l'avoir est émis.
+- Le resp. location abaisse l'acompte à la somme déjà reçue : la facture d'acompte est établie aussitôt.
