@@ -18,20 +18,17 @@
   text-decoration: none;
 }
 
+/* Forme, et pas seulement couleur */
 .menu .link.active {
   background: white;
   color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
 }
 
 .menu .link:focus-visible {
   outline: 3px solid white;
   outline-offset: 2px;
   box-shadow: none;
-}
-
-/* Forme, et pas seulement couleur */
-.menu .link.active {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-  text-decoration-thickness: 2px;
 }

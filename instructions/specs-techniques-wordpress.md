@@ -41,7 +41,7 @@ locagest_demande_cb           Liens de paiement CB (jeton, montant, objet)
 locagest_checkout_cb          Checkouts HelloAsso d'un lien, en attente ou payés
 locagest_facture_sequence     Numérotation FAC-YYYY-NNN atomique par année
 locagest_checklist            Listes de contrôle (gérées par l'Administrateur)
-locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE, LITRES, TEMPERATURE, POUBELLES), avec texte d'aide
+locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE, LITRES, TEMPERATURE, POUBELLES, POUBELLES_ORDURES, POUBELLES_RECYCLABLE), avec texte d'aide
 locagest_checklist_saisie     Valeurs saisies par séjour et par item (sans snapshot)
 locagest_compte_rendu         Compte-rendu d'un séjour (un par séjour)
 locagest_photo                Photos jointes (`objet`, `objet_id`) ; fichiers dans uploads/locagest/photos, non chiffrés

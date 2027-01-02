@@ -12,11 +12,11 @@ export interface EntreeMenu {
  */
 export const MENU: EntreeMenu[] = [
   { route: '/tableau-de-bord', libelle: 'Tableau de bord', roles: ['tresorier'] },
-  { route: '/gardien', libelle: 'Mes séjours', roles: ['gardien'] },
   { route: '/nouveau-sejour', libelle: 'Nouveau séjour', roles: ['resp_location'] },
   { route: '/sejours', libelle: 'Séjours & factures', roles: ['resp_location', 'tresorier'] },
   { route: '/planning', libelle: 'Planning des gardes', roles: ['resp_location'] },
   { route: '/indisponibilites', libelle: 'Dates indisponibles', roles: ['resp_location'] },
+  { route: '/gardien', libelle: 'Mes séjours', roles: ['gardien'] },
   { route: '/configuration', libelle: 'Configuration', roles: ['tresorier', 'resp_location', 'administrateur'] },
 ]
 

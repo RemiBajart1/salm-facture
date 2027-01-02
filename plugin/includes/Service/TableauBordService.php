@@ -51,14 +51,15 @@ class TableauBordService {
             // Un relevé saisi d'avance sur un séjour futur n'est pas un stock constaté.
             if ( $date > $jour ) continue;
             $releves[] = [
+                'sejour'    => $r['date_debut'],
                 'date'      => $date,
                 'moment'    => $a_l_arrivee ? 'ARRIVEE' : 'DEPART',
                 'locataire' => (string) $r['locataire'],
                 'litres'    => (int) $r['valeur'],
             ];
         }
-        // À date égale, le départ d'un groupe précède l'arrivée du suivant.
-        usort( $releves, fn( $a, $b ) => [ $a['date'], $b['moment'] ] <=> [ $b['date'], $a['moment'] ] );
-        return $releves;
+        // À date égale, le groupe arrivé le premier passe avant ; pour un même séjour, l'arrivée avant le départ.
+        usort( $releves, fn( $a, $b ) => [ $a['date'], $a['sejour'], $a['moment'] ] <=> [ $b['date'], $b['sejour'], $b['moment'] ] );
+        return array_map( fn( $r ) => array_diff_key( $r, [ 'sejour' => 0 ] ), $releves );
     }
 }

@@ -113,11 +113,11 @@ class Plugin {
      */
     private const PAGES_MENU = [
         '/tableau-de-bord'  => [ 'Tableau de bord', [ 'locagest_tresorier' ] ],
-        '/gardien'          => [ 'Mes séjours', [ 'locagest_gardien' ] ],
         '/nouveau-sejour'   => [ 'Nouveau séjour', [ 'locagest_resp_location' ] ],
         '/sejours'          => [ 'Séjours & factures', [ 'locagest_resp_location', 'locagest_tresorier' ] ],
         '/planning'         => [ 'Planning des gardes', [ 'locagest_resp_location' ] ],
         '/indisponibilites' => [ 'Dates indisponibles', [ 'locagest_resp_location' ] ],
+        '/gardien'          => [ 'Mes séjours', [ 'locagest_gardien' ] ],
         '/configuration'    => [ 'Configuration', [ 'locagest_tresorier', 'locagest_resp_location', 'locagest_administrateur' ], [
             'facturation' => [ 'Données facturation', [ 'locagest_tresorier' ] ],
             'tarifs'      => [ 'Tarifs / personne', [ 'locagest_tresorier' ] ],

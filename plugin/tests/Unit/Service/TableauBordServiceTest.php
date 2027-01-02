@@ -40,4 +40,18 @@ class TableauBordServiceTest extends LocagestUnitTestCase {
         $this->assertSame( [ 'ARRIVEE', 'DEPART' ], array_column( $fioul, 'moment' ) );
         $this->assertSame( [ 7800, 7100 ], array_column( $fioul, 'litres' ) );
     }
+
+    public function test_a_date_egale_les_releves_suivent_l_ordre_reel(): void {
+        $veille  = [ 'date_debut' => '2026-12-18', 'date_fin' => '2026-12-19', 'locataire' => 'Barr' ];
+        $journee = [ 'date_debut' => '2026-12-19', 'date_fin' => '2026-12-19', 'locataire' => 'Martin' ];
+        $releves = [
+            $journee + [ 'item_id' => '25', 'valeur' => '7900' ],
+            $journee + [ 'item_id' => '24', 'valeur' => '8000' ],
+            $veille + [ 'item_id' => '25', 'valeur' => '8100' ],
+        ];
+
+        $fioul = ( new TableauBordService( $this->repo( [], $releves ) ) )->consulter( '2027-01-02' )['fioul'];
+
+        $this->assertSame( [ 8100, 8000, 7900 ], array_column( $fioul, 'litres' ) );
+    }
 }

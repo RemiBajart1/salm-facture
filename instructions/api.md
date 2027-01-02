@@ -114,7 +114,7 @@ SES_FROM=noreply@ucjgsalm.org
 | PUT | `/sejours/{id}/checklists/items/{item}` | gardien | `{valeur}` ; vide = efface la saisie. `409` si le séjour est annulé ou non confirmé ; les dates ne bloquent pas |
 | GET / POST | `/admin/checklists` | administrateur | Lister / créer une liste `{nom}` |
 | PUT / DELETE | `/admin/checklists/{id}` | administrateur | Renommer / supprimer (`409` si saisies, sauf `?force=1`) |
-| POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE`, `TEXTE`, `LITRES` (saisie : entier de 0 à 40 000), `TEMPERATURE` (0 à 99) ou `POUBELLES` (0 à 10) |
+| POST | `/admin/checklists/{id}/items` | administrateur | `{libelle, type}` avec `type` = `CASE`, `NOMBRE`, `TEXTE`, `LITRES` (saisie : entier de 0 à 40 000), `TEMPERATURE` (0 à 99), `POUBELLES`, `POUBELLES_ORDURES` ou `POUBELLES_RECYCLABLE` (0 à 10) |
 | PUT / DELETE | `/admin/checklists/items/{id}` | administrateur | Modifier `{libelle, type, aide?}` (`aide` : 500 caractères, vide = retirée) / supprimer (même confirmation) |
 | PUT | `/admin/checklists/ordre`, `/admin/checklists/items/ordre` | administrateur | `{ids}` dans le nouvel ordre |
 

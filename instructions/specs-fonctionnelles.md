@@ -21,9 +21,9 @@ Le trésorier et le responsable location peuvent aussi être gardiens. Les rôle
 | Entrée | Rôles |
 |---|---|
 | Tableau de bord | trésorier |
-| Mes séjours | gardien |
 | Nouveau séjour, Planning des gardes, Dates indisponibles | resp. location |
 | Séjours & factures | resp. location, trésorier |
+| Mes séjours | gardien |
 | Configuration (sous-onglets, voir [configuration.md](spec_fonctionnelles/configuration.md)) | trésorier, resp. location, administrateur |
 
 Pour les comptes ayant un rôle LocaGest, LocaGest est accessible par la barre du haut de WordPress (dans l'administration comme sur le site, quand la barre est affichée) et, dans l'administration, par le menu de gauche.
