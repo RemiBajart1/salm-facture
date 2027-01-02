@@ -89,6 +89,13 @@ class SignalementServiceTest extends LocagestUnitTestCase {
         $this->assertStringNotContainsString( 'exemple.fr', $this->envoi['body'] );
     }
 
+    public function test_detecte_une_adresse_encodee_ou_coupee_dans_la_page(): void {
+        foreach ( [ '/gardien?q=jean%40exemple.fr', '/' . str_repeat( 'a', 185 ) . '?q=jean@exemple.fr' ] as $page ) {
+            $this->creer( [ 'page' => $page ] + self::SAISIE );
+            $this->assertStringContainsString( 'non transmise', $this->envoi['body'] );
+        }
+    }
+
     public function test_exige_la_confirmation(): void {
         $this->expectException( InvalidInputException::class );
         $this->creer( [ 'confirmation' => false ] + self::SAISIE );

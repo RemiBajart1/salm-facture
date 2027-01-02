@@ -103,11 +103,12 @@ class SignalementService {
 
     /** Ajoutée par l'application : l'utilisateur ne peut pas la corriger, elle n'est donc jamais un motif de refus. */
     private function page( mixed $valeur ): string {
-        $page = mb_substr( is_string( $valeur ) ? $valeur : '', 0, 200 );
+        // Détection sur la valeur entière et décodée : ni « %40 » ni la coupe ne doivent masquer une adresse.
+        $page = is_string( $valeur ) ? $valeur : '';
         foreach ( self::DONNEES_PERSONNELLES as $motif ) {
-            if ( preg_match( $motif, $page ) ) return 'non transmise';
+            if ( preg_match( $motif, urldecode( $page ) ) ) return 'non transmise';
         }
-        return Texte::nettoyer( $page, 200, 'Page' );
+        return Texte::nettoyer( mb_substr( $page, 0, 200 ), 200, 'Page' );
     }
 
     /**
