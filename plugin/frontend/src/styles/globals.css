@@ -1,18 +1,18 @@
 /* ── Design tokens — LocaGest (fidèle à la maquette) ── */
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap');
 
-/* Tout est limité à #root : l'application s'affiche aussi dans une page du site,
+/* Tout est limité à #locagest-root : l'application s'affiche aussi dans une page du site,
    dont le thème ne doit pas être modifié. `:where` n'ajoute aucune priorité. */
-:where(#root),
-:where(#root) *,
-:where(#root) *::before,
-:where(#root) *::after {
+:where(#locagest-root),
+:where(#locagest-root) *,
+:where(#locagest-root) *::before,
+:where(#locagest-root) *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-#root {
+#locagest-root {
   --forest: #2a5c3f;
   --forest-mid: #3a7a56;
   --forest-lt: #5a9e74;
@@ -55,8 +55,15 @@
   --radius-sm: 9px;
 }
 
-#root {
+#locagest-root {
   height: 100%;
+  /* Valeurs que le thème de la page ne doit pas imposer */
+  font-size: 16px;
+  font-weight: 400;
+  line-height: normal;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
   font-family: 'Source Sans 3', sans-serif;
   color: var(--text);
   background: #e8e4d8;
@@ -65,17 +72,17 @@
 }
 
 /* ── Utilitaires globaux ── */
-:where(#root) button {
+:where(#locagest-root) button {
   font-family: 'Source Sans 3', sans-serif;
   cursor: pointer;
 }
 
-:where(#root) :is(input, select, textarea) {
+:where(#locagest-root) :is(input, select, textarea) {
   font-family: 'Source Sans 3', sans-serif;
 }
 
 /* ── Btn primaire global (réutilisé dans plusieurs composants) ── */
-:where(#root) .btn-primary {
+:where(#locagest-root) .btn-primary {
   background: var(--forest);
   border: none;
   border-radius: var(--radius-sm);
@@ -89,20 +96,20 @@
   letter-spacing: 0.03em;
 }
 
-:where(#root) .btn-primary:active {
+:where(#locagest-root) .btn-primary:active {
   background: var(--forest-mid);
   transform: scale(0.98);
 }
 
-:where(#root) .btn-primary.warm {
+:where(#locagest-root) .btn-primary.warm {
   background: var(--warm);
 }
 
-:where(#root) .btn-primary.warm:active {
+:where(#locagest-root) .btn-primary.warm:active {
   background: #7a4217;
 }
 
-:where(#root) .btn-secondary {
+:where(#locagest-root) .btn-secondary {
   background: var(--cream-dk);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
@@ -115,32 +122,32 @@
 }
 
 /* ── Accessibilité ── */
-:where(#root) :focus-visible {
+:where(#locagest-root) :focus-visible {
   outline: 3px solid var(--forest-dk);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--white);
 }
 
-:where(#root) button {
+:where(#locagest-root) button {
   min-width: 24px;
   min-height: 24px;
 }
 
 /* Administration WordPress : ses coches sont dimensionnées pour des cases de 16 px */
-#root input[type='checkbox']:checked::before {
+#locagest-root input[type='checkbox']:checked::before {
   width: 100%;
   height: 100%;
   margin: 0;
 }
 
-#root input[type='radio']:checked::before {
+#locagest-root input[type='radio']:checked::before {
   width: 50%;
   height: 50%;
   margin: 25%;
 }
 
 /* Lu par les lecteurs d'écran, invisible à l'écran */
-:where(#root) .sr-only {
+:where(#locagest-root) .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -150,31 +157,31 @@
 }
 
 /* Éléments natifs porteurs de sémantique, sans leur apparence par défaut */
-:where(#root) fieldset {
+:where(#locagest-root) fieldset {
   min-width: 0;
   border: none;
 }
 
-:where(#root) output {
+:where(#locagest-root) output {
   display: block;
 }
 
 /* Bouton radio ou case masqués : le focus se voit sur son libellé */
-:where(#root) label:has(> input.sr-only:focus-visible) {
+:where(#locagest-root) label:has(> input.sr-only:focus-visible) {
   outline: 3px solid var(--forest-dk);
   outline-offset: 2px;
 }
 
 /* Repère visible des champs obligatoires, sans modifier le texte du libellé */
-:where(#root) .requis::after {
+:where(#locagest-root) .requis::after {
   content: ' *';
   color: var(--red);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :where(#root) *,
-  :where(#root) *::before,
-  :where(#root) *::after {
+  :where(#locagest-root) *,
+  :where(#locagest-root) *::before,
+  :where(#locagest-root) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;

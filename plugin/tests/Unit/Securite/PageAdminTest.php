@@ -22,7 +22,7 @@ class PageAdminTest extends LocagestUnitTestCase {
     public function test_un_compte_avec_un_role_locagest_obtient_l_application(): void {
         $this->connecter( [ 'locagest_gardien' ] );
 
-        $this->expectOutputString( '<div id="root"></div>' );
+        $this->expectOutputString( '<div id="locagest-root"></div>' );
         $this->plugin()->render_admin_page();
     }
 
@@ -34,7 +34,7 @@ class PageAdminTest extends LocagestUnitTestCase {
         $html = (string) ob_get_clean();
 
         $this->assertStringContainsString( "n'a pas les droits nécessaires", $html );
-        $this->assertStringNotContainsString( 'id="root"', $html );
+        $this->assertStringNotContainsString( 'id="locagest-root"', $html );
     }
 
     public function test_l_application_n_est_pas_chargee_sans_role_locagest(): void {
@@ -97,6 +97,7 @@ class PageAdminTest extends LocagestUnitTestCase {
         Functions\when( 'get_permalink' )->justReturn( 'https://exemple.test/gardiens' );
         Functions\when( 'wp_login_url' )->justReturn( 'https://exemple.test/wp-login.php' );
         Functions\when( 'esc_url' )->returnArg();
+        Functions\when( 'is_singular' )->justReturn( true );
     }
 
     public function test_le_shortcode_propose_la_connexion_a_un_visiteur(): void {
@@ -106,7 +107,7 @@ class PageAdminTest extends LocagestUnitTestCase {
         $html = $this->plugin()->render_shortcode_gardien();
 
         $this->assertStringContainsString( 'wp-login.php', $html );
-        $this->assertStringNotContainsString( 'id="root"', $html );
+        $this->assertStringNotContainsString( 'id="locagest-root"', $html );
     }
 
     public function test_le_shortcode_est_refuse_sans_le_role_gardien(): void {
@@ -127,8 +128,19 @@ class PageAdminTest extends LocagestUnitTestCase {
             $config = $c;
         } );
 
-        $this->assertSame( '<div id="root"></div>', $this->plugin()->render_shortcode_gardien() );
+        $this->assertSame( '<div id="locagest-root"></div>', $this->plugin()->render_shortcode_gardien() );
         $this->assertSame( [ 'locagest_gardien' ], $config['roles'] );
         $this->assertTrue( $config['embarque'] );
+    }
+
+    public function test_la_balise_est_en_module_avec_un_theme_sans_html5(): void {
+        $tag = '<script id="x-js-extra" type="text/javascript">var a;</script>'
+            . '<script type="text/javascript" src="app.js" id="x-js"></script>';
+
+        $this->assertSame(
+            '<script id="x-js-extra" type="text/javascript">var a;</script>'
+            . '<script type="module" src="app.js" id="x-js"></script>',
+            Plugin::en_module( $tag ),
+        );
     }
 }

@@ -76,4 +76,15 @@ class AuthentificationTest extends LocagestUnitTestCase {
         $this->assertStringContainsString( 'user=3 PATCH /locagest/v1/admin/config status=200', $lignes[0] );
         $this->assertStringContainsString( 'user=0 DELETE', $lignes[1] );
     }
+
+    public function test_un_jeton_limite_au_gardien_ne_donne_pas_les_autres_droits(): void {
+        Functions\when( 'home_url' )->justReturn( 'https://exemple.test' );
+        $compte = new \WP_User( 1, [ 'locagest_gardien', 'locagest_tresorier' ] );
+        Functions\when( 'get_userdata' )->justReturn( $compte );
+        $jeton   = Auth::generate_token( $compte, [ 'locagest_gardien' ] )['token'];
+        $requete = new \WP_REST_Request( 'GET', '/', [ 'Authorization' => 'Bearer ' . $jeton ] );
+
+        $this->assertTrue( Auth::require_auth( $requete ) );
+        $this->assertSame( [ 'locagest_gardien' ], $requete->get_param( '_jwt_user_roles' ) );
+    }
 }

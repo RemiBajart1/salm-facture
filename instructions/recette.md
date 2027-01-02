@@ -62,4 +62,5 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 
 - [ ] Créer une page contenant `[locagest_gardien]` : en gardien, saisir un séjour complet sur téléphone et ordinateur.
 - [ ] Vérifier que l'en-tête, le menu et le pied de page du thème sont inchangés, et que l'application reste lisible.
+- [ ] Vérifier que la page LocaGest de l'administration reste correcte (marges et fond).
 - [ ] Visiteur non connecté : le lien de connexion ramène sur la page.

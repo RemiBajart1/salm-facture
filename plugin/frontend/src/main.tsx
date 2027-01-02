@@ -29,7 +29,7 @@ async function enableMocking() {
 enableMocking().then(() => {
   // Dans une page du site, les ancres du thème ne doivent pas changer d'écran
   const Router = window.locagestConfig?.embarque ? MemoryRouter : HashRouter
-  ReactDOM.createRoot(document.getElementById('root')!).render(
+  ReactDOM.createRoot(document.getElementById('locagest-root')!).render(
     <React.StrictMode>
       <Router>
         <AuthProvider>
