@@ -25,7 +25,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 **Numérotation** : unique, chronologique et continue, sans trou.
 
 #### Paiement (`EMISE` → `PAYEE`)
-- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas.
+- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas ; seule exception, le [lien de paiement CB et son QR code](paiement_cb_helloasso.md#lien-sur-les-documents-non-réglés) *(à développer)* ne sont pas reportés sur le PDF « réglé ».
 - Le PDF d'origine est conservé en plus.
 
 #### Corriger une facture `EMISE`
@@ -53,7 +53,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
 - « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
-- Date, mode (chèque ou virement) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
+- Date, mode (chèque, virement, ou [CB](paiement_cb_helloasso.md#annulation-dun-paiement-cb) *(à développer)*) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
 
 #### TVA
 L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
@@ -78,7 +78,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 - Sans frais : un avoir solde la facture d'acompte (et la facture du séjour s'il y en a une).
 - Avec frais (« acompte seul » ou « base forfaitaire ») : la facture d'annulation déduit l'acompte. Si l'acompte dépasse les frais, un **avoir de la différence** est établi à la place.
 - Demande non confirmée : « Annuler la demande » ; si un acompte est facturé, un avoir est émis.
-- **Seul le trésorier rembourse** un avoir : chèque ou virement, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
+- **Seul le trésorier rembourse** un avoir : chèque, virement ou CB annulée dans HelloAsso *(à développer)*, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
 
 #### Historique
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.

@@ -31,7 +31,7 @@ Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference
 - Tout document à régler porte le lien de paiement **et** son QR code : facture du séjour, facture complémentaire, facture d'annulation et, pour l'acompte, le bon de réservation **(à confirmer)**.
 - Le lien d'un document paie le reste dû au moment du clic.
 - Après « annule et remplace », l'ancien lien reste utilisable et présente le reste dû à jour.
-- Le PDF « réglé » ne porte plus le lien. Le PDF d'origine, conservé, le porte encore : le lien affiche alors « déjà réglé ».
+- Exception au contenu figé : le PDF « réglé » ne porte plus le lien. Le PDF d'origine, conservé, le porte encore : le lien affiche alors « déjà réglé ».
 - Sur une facture, le lien et le QR code font partie du contenu **figé à l'émission** ([immuabilité](facturation.md#47-immuabilité-des-factures)) : ils ne sont jamais ajoutés après coup, donc pas aux documents émis avant la mise en service.
 - Sans configuration HelloAsso, aucun lien ni QR code n'est ajouté.
 
