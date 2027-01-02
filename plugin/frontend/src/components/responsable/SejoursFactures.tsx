@@ -1,3 +1,4 @@
+import { SansGardien, sansGardien } from '../common/SansGardien'
 import { libelleProposition, libellesManques } from '../../utils/garde'
 import { adresseComplete } from '../../utils/adresse'
 import { messageRefus } from '../../services/api'
@@ -401,7 +402,7 @@ export function SejoursFactures() {
                   </td>
                   <td>{totalEffectifPrevu(sejour)} prévus</td>
                   <td>
-                    {sejour.gardiens?.map((g) => g.nom).join(', ') || '—'}
+                    {sansGardien(sejour) ? <SansGardien /> : sejour.gardiens?.map((g) => g.nom).join(', ') || '—'}
                     {libellesManques(sejour).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
                     {sejour.statut === 'NON_CONFIRME' && !!sejour.propositions?.length && <div>Un gardien s'est déjà proposé</div>}
                   </td>
