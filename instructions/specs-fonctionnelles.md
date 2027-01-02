@@ -79,3 +79,4 @@ Règle commune à tous les écrans (les gardiens ne sont pas à l'aise avec l'in
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) — signalement, suivi, résolution
 - [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation
+- [Paiement CB HelloAsso](spec_fonctionnelles/paiement_cb_helloasso.md) *(TODO)* — lien et QR code de paiement, confirmation, annulation

@@ -1,0 +1,92 @@
+# Module — Paiement CB HelloAsso
+
+> Statut : à développer. Les points marqués **(à confirmer)** sont listés dans [Questions ouvertes](#questions-ouvertes).
+
+| Rôle | Accès |
+|---|---|
+| **Trésorier**, **Administrateur** | ✏️ Saisir la configuration HelloAsso (`client_id`, `client_secret`, association) |
+| **Resp. location** | ✏️ Proposer un paiement CB de l'acompte |
+| **Gardien** | ✏️ Proposer un paiement CB du solde |
+| **Trésorier** | 👁️ Voir tous les paiements HelloAsso de tous les séjours · ✏️ Annuler un paiement CB |
+
+L'association a un compte HelloAsso pour encaisser les paiements CB.
+Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference/post_organizations-organizationslug-checkout-intents).
+
+## Montants et moyens de paiement
+
+- Un document peut être réglé en **plusieurs fois et par plusieurs moyens** (ex. : 800 € par chèque, le solde par CB). Il peut porter plusieurs lignes de chèque, de CB, etc.
+- Le gardien peut proposer un paiement CB d'un **montant partiel**.
+- Le montant proposé est au plus le reste dû.
+- La facture du séjour devient `PAYEE` quand les paiements reçus couvrent son montant ([facturation.md §1.2](facturation.md#12-règles-comptables--émission-paiement-correction)).
+
+## Proposer un paiement
+
+- Le resp. location propose le paiement de l'acompte : le locataire reçoit un lien par e-mail.
+- Le gardien, en face à face, envoie le lien par e-mail ou montre un QR code.
+- L'e-mail et le QR code portent **le même lien**.
+- Le groupe locataire paie en ligne par CB via HelloAsso, sans compte ni connexion à LocaGest.
+
+## Lien sur les documents non réglés
+
+- Tout document à régler porte le lien de paiement **et** son QR code : facture du séjour, facture complémentaire, facture d'annulation et, pour l'acompte, le bon de réservation **(à confirmer)**.
+- Le lien d'un document paie le reste dû au moment du clic.
+- Après « annule et remplace », l'ancien lien reste utilisable et présente le reste dû à jour.
+- Le PDF « réglé » ne porte plus le lien. Le PDF d'origine, conservé, le porte encore : le lien affiche alors « déjà réglé ».
+- Les documents émis avant la mise en service ne sont pas modifiés (immuabilité).
+- Sans configuration HelloAsso, aucun lien ni QR code n'est ajouté.
+
+## Éviter le double paiement
+
+La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage** : chaque checkout est indépendant, sans clé d'idempotence ni annulation d'un checkout non payé. Le contrôle est donc fait par LocaGest.
+
+- Le lien mène à une page de notre site, avec un jeton impossible à deviner. L'URL HelloAsso n'est valable que 15 minutes : elle n'est jamais envoyée directement.
+- Au clic, la page :
+  1. vérifie auprès de HelloAsso les checkouts encore en attente ;
+  2. affiche « déjà réglé » s'il ne reste rien à payer, sans créer de checkout ;
+  3. réutilise le checkout du même lien s'il a moins de 15 minutes ;
+  4. sinon crée un checkout du montant proposé, limité au reste dû.
+- Risque restant : deux personnes qui paient en même temps. Le trop-perçu est alors signalé au trésorier.
+- À tester dans le bac à sable : la même URL HelloAsso peut-elle être payée deux fois ? La documentation ne le dit pas.
+
+## Confirmation du paiement
+
+- Un paiement CB n'est confirmé que par HelloAsso. Ni le gardien ni un autre rôle ne le saisit à la main ; le mode « CB » n'est pas proposé à la saisie.
+- La notification (webhook) sert de déclencheur : le serveur **revérifie** le paiement par l'API (`GET checkout-intents/{id}`) avant de l'enregistrer.
+- Le bouton « Vérifier le paiement » relance cette vérification si la notification n'est pas arrivée.
+- Le retour du navigateur après paiement ne prouve rien : il n'affiche qu'un message.
+- Le gardien voit la confirmation dans l'application.
+- La confirmation d'un acompte établit la facture d'acompte, comme une saisie manuelle.
+- Un paiement reçu pendant une correction ou sur un séjour annulé est **toujours enregistré**, avec une alerte au trésorier.
+- La facture porte une ligne de règlement par paiement confirmé.
+
+## Annulation d'un paiement CB
+
+- Seul le trésorier annule un paiement CB (erreur, double paiement).
+- Il rembourse dans HelloAsso, puis saisit la référence de l'annulation dans LocaGest. Quand un avoir existe, la saisie se fait dans son remboursement ([facturation.md](facturation.md#annulation-et-remboursement)), qui accepte alors le mode CB.
+- LocaGest n'appelle pas l'API de remboursement : le droit nécessaire est réservé aux partenaires HelloAsso (déduit de leur documentation).
+
+## Règles techniques
+
+- API REST HelloAsso appelée **uniquement par le backend**. Le frontend ne contient aucun secret.
+- Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
+- Webhook : la signature HelloAsso est réservée aux partenaires. On filtre l'adresse IP de HelloAsso et on revérifie par l'API.
+- Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
+- Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
+- Le QR code est généré par le serveur (PDF et écran).
+
+## Sécurité
+
+- Le `client_secret` et les jetons sont chiffrés en base avec `LOCAGEST_ENCRYPTION_KEY` (`wp-config.php`), jamais dans le code ni en base en clair. L'API ne les renvoie jamais.
+- Données de paiement stockées : identifiants HelloAsso (checkout, paiement), séjour, montant, date, état, auteur de la demande, et référence d'annulation. **Aucune donnée de carte.**
+- La page de paiement n'affiche que l'objet, le montant et l'état.
+
+## À vérifier avant de développer
+
+- Les conditions de HelloAsso autorisent-elles l'encaissement de locations ?
+- HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
+
+## Questions ouvertes
+
+1. **Acompte non réglé** : la facture d'acompte n'est établie qu'à la réception. Le lien de l'acompte va-t-il bien sur le bon de réservation ?
+2. **Acompte payé en plusieurs fois** : le séjour n'a qu'une facture d'acompte. Proposition : l'établir quand la somme des paiements atteint l'acompte demandé.
+3. **Chèque ou espèces partiels par le gardien** : aujourd'hui il n'encaisse que le solde entier. Proposition : lui permettre un montant partiel, pour saisir « 800 € par chèque » avant la CB.

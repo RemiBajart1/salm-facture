@@ -204,3 +204,14 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Question | Décision |
 |---|---|
 | Le « Montant validé » peut-il différer de celui du gardien ? | Oui tant qu'aucune facture n'est émise ou payée ; ensuite le montant est figé. Pendant la correction d'une facture payée, trésorier seul. |
+
+## Paiement CB HelloAsso ([paiement_cb_helloasso.md](paiement_cb_helloasso.md), 2027-01-02)
+| Question | Décision |
+|---|---|
+| Quels montants ? | Partiels possibles ; plusieurs moyens et plusieurs paiements sur une même facture. |
+| Qui propose quoi ? | Resp. location : acompte. Gardien : solde, y compris partiel. |
+| Un acompte confirmé produit-il la facture d'acompte ? | Oui. |
+| Comment éviter le double paiement ? | Même lien pour l'e-mail et le QR code ; LocaGest refuse un nouveau checkout quand rien n'est dû (HelloAsso ne bloque pas). |
+| Paiement reçu pendant une correction ou sur un séjour annulé ? | Toujours enregistré, avec alerte au trésorier. |
+| Notification perdue ? | Bouton « Vérifier le paiement ». |
+| Lien sur les documents ? | Lien et QR code sur les documents non réglés, acompte comme solde. |
