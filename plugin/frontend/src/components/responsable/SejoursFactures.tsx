@@ -821,7 +821,7 @@ export function SejoursFactures() {
                   <div className={modal.section}>
                     <CorrigerSaisie
                       sejourId={detail.id}
-                      etapeInitiale={detail.statut === 'ANNULE' || (detailFacture !== 'none' && detailFacture && !detailFacture.correctionOuverte) ? 'recapitulatif' : 'personnes'}
+                      etapeInitiale={detail.statut === 'ANNULE' || (detailFacture !== 'none' && detailFacture && !detailFacture.correctionOuverte) ? 'recapitulatif' : 'coordonnees'}
                       onClose={() => openDetail(detail)}
                     />
                   </div>

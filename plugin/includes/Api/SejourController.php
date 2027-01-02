@@ -79,6 +79,12 @@ class SejourController {
             'permission_callback' => $gardien_resp,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/coordonnees', [
+            'methods'             => 'PATCH',
+            'callback'            => [ $this, 'patch_coordonnees' ],
+            'permission_callback' => $gardien_resp,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/personnes', [
             'methods'             => 'PATCH',
             'callback'            => [ $this, 'patch_personnes' ],
@@ -241,6 +247,18 @@ class SejourController {
         } );
     }
 
+    public function patch_coordonnees( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+        if ( $refus = $this->refus_correction( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $id     = (int) $request->get_param( 'id' );
+            $sejour = $this->sejour_service->update_coordonnees( $id, (array) $request->get_json_params() );
+            AuditLog::log( $request, 'sejour.coordonnees', [ 'sejour_id' => $id ] );
+            return $this->visible( $request, $sejour );
+        } );
+    }
+
     public function patch_horaires( \WP_REST_Request $request ): \WP_REST_Response {
         if ( $refus = $this->refus_masque( $request ) ) return $refus;
         if ( $refus = $this->refus_correction( $request ) ) return $refus;
@@ -317,7 +335,7 @@ class SejourController {
             $envoyer_email = (bool) ( $params['envoyer_email'] ?? true );
             $facture       = $this->facture_service->generer(
                 (int) $request->get_param( 'id' ), $envoyer_email, $this->est_tresorier( $request ), $params['motif'] ?? null,
-                // Le gardien ne change pas le destinataire.
+                // Le gardien ne change ici ni le nom ni l'adresse : il passe par l'étape « Coordonnées ».
                 $this->est_restreint( $request ) ? [] : (array) ( $params['locataire'] ?? [] )
             );
             AuditLog::log( $request, 'facture.etablir', [ 'sejour_id' => (int) $request->get_param( 'id' ), 'numero' => $facture['numero'] ?? null ] );

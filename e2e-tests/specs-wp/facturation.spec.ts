@@ -82,6 +82,9 @@ test('facture, remplacement, encaissement, avoir, remboursement et erreur admini
 
   // ── Saisie et première facture
   await bouton(gardien, /Association Exemple|Parcours E2E/).first().click()
+  await expect(gardien.getByRole('navigation', { name: 'Étapes de la facturation' })).toContainText('Récapitulatif')
+  await gardien.getByLabel('Adresse de facturation').fill('1 rue Initiale, Saisie par le gardien')
+  await bouton(gardien, /Suivant — Participants/).click()
   await bouton(gardien, /Suivant — Suppléments/).click()
   await bouton(gardien, /Suivant — Récapitulatif/).click()
   await bouton(gardien, 'Établir sans envoyer').click()
@@ -93,13 +96,14 @@ test('facture, remplacement, encaissement, avoir, remboursement et erreur admini
   const pdf1 = await pdfDe(gardien, sejourId, premiere.numero)
   expect(pdf1).toContain(`Facture ${premiere.numero}`)
   expect(pdf1).toContain('Association Exemple')
-  expect(pdf1).toContain('1 rue Initiale')
+  expect(pdf1).toContain('1 rue Initiale, Saisie par le gardien')
   expect(pdf1).toContain('TVA non applicable, art. 293 B du CGI')
   expect(pdf1).toContain('Total à régler')
   expect(pdf1).not.toContain('Annule et remplace')
 
   // ── Correction d'une facture émise
   await bouton(gardien, 'Corriger la facture').click()
+  await bouton(gardien, /Suivant — Participants/).click()
   await bouton(gardien, /Suivant — Suppléments/).click()
   await bouton(gardien, /Suivant — Récapitulatif/).click()
   await bouton(gardien, 'Établir sans envoyer').click()
@@ -133,6 +137,7 @@ test('facture, remplacement, encaissement, avoir, remboursement et erreur admini
   await ouvrirFiche()
   await bouton(tresorier, 'Encaisser ou corriger la facture').click()
   await bouton(tresorier, 'Corriger la facture').click()
+  await bouton(tresorier, /Suivant — Participants/).click()
   // Cinq personnes de moins chaque nuit
   await expect(tresorier.getByLabel("Nombre d'adultes").first()).toBeVisible()
   for (const champ of await tresorier.getByLabel(/^Nombre d(e |'adultes)/).all()) await champ.fill('45')
@@ -157,6 +162,7 @@ test('facture, remplacement, encaissement, avoir, remboursement et erreur admini
   await ouvrirFiche()
   await bouton(tresorier, 'Encaisser ou corriger la facture').click()
   await bouton(tresorier, 'Corriger la facture').click()
+  await bouton(tresorier, /Suivant — Participants/).click()
   await bouton(tresorier, /Suivant — Suppléments/).click()
   await bouton(tresorier, /Suivant — Récapitulatif/).click()
   await tresorier.getByRole('radio', { name: /Erreur administrative/ }).check()

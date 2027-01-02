@@ -118,7 +118,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       await sejourApi.ouvrirCorrection(sejour.id)
       // Séjour annulé : rien à ressaisir, seul le destinataire se corrige.
       if (annule) setVersion((v) => v + 1)
-      else onNavigate('personnes')
+      else onNavigate('coordonnees')
     }, "La correction n'a pas pu être ouverte.")
   }
 
