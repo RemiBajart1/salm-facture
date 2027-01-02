@@ -2,6 +2,10 @@
 
 Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).
 
+## Vue gardien sur mobile
+- [ ] **Pleine largeur** sur le site de test avec son thème : ni marge latérale, ni contenu coupé, ni défilement horizontal, y compris après rotation de l'écran
+- [ ] **Menu « Actions »** sur iPhone et Android : ouverture, fermeture, ouverture de la facture
+
 ## Compte-rendu de séjour
 - [ ] **Photo depuis un téléphone** (iPhone et Android) : appareil photo puis galerie, plusieurs photos d'un coup ; vérifier l'orientation, la netteté et le temps d'envoi en 4G
 - [ ] **Photo depuis un ordinateur** : JPG et PNG acceptés, message compréhensible pour un HEIC, refus à la 11ᵉ photo

@@ -179,3 +179,10 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 |---|---|
 | Le gardien peut-il changer l'adresse de facturation ? | Oui, en première étape, avant d'établir la facture. |
 | Comment montrer les étapes ? | Fil d'Ariane nommé : Coordonnées, Participants, Suppléments, Récapitulatif. |
+
+## Vue gardien sur mobile (2027-01-02)
+| Question | Décision |
+|---|---|
+| Que montre la carte d'un séjour ? | Dates, puis groupe et nom prénom. Pas de badge « À venir ». |
+| Actions sur mobile ? | Regroupées sous un menu « Actions » par séjour. |
+| Marges latérales ? | Supprimées sur la vue gardien. |

@@ -29,3 +29,12 @@ La liste doit comporter :
 Un fil d'Ariane nomme les quatre étapes : **Coordonnées**, **Participants**, **Suppléments**, **Récapitulatif**. On revient sur une étape passée en touchant son nom.
 
 À l'étape Coordonnées, le gardien (comme le resp. location et le trésorier) saisit ou corrige l'**adresse de facturation** avant d'établir la facture ; le nom et l'e-mail sont en lecture seule. L'adresse est enregistrée sur la fiche du locataire, donc partagée par ses séjours ; les factures déjà établies ne changent pas. Une adresse vide est signalée sans bloquer.
+
+
+## Carte d'un séjour dans la liste
+- En premier les dates, puis le nom du groupe suivi des nom et prénom du locataire.
+- Le statut « À venir » n'est pas affiché ; les autres (En cours, Facturé, Réglé, Non confirmé…) le sont.
+
+## Sur mobile (moins de 768 px)
+- Les actions d'un séjour (checklist, compte-rendu, bon de réservation, facture) sont regroupées sous un menu « Actions ».
+- La vue gardien occupe toute la largeur de l'écran, sans les marges du thème du site.

@@ -43,4 +43,31 @@ describe('AccueilGardien', () => {
     expect(screen.getByText('Réglé')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Facture FAC-2099-001/ })).toBeInTheDocument()
   })
+
+  it('affiche le groupe et le responsable, sans badge « À venir »', async () => {
+    server.use(http.get('/wp-json/locagest/v1/sejours', () => HttpResponse.json({
+      items: [sejour(1, { nom_groupe: 'Scouts', nom_locataire: 'Dupont Camille' })], total: 1, page: 0, size: 100,
+    })))
+    render(<AccueilGardien onSelectSejour={() => {}} onSelectChecklist={() => {}} onSelectCompteRendu={() => {}} onOuvrirTravaux={() => {}} onSelectReservation={() => {}} />)
+
+    expect(await screen.findByRole('button', { name: /Scouts\s*— Dupont Camille/ })).toBeInTheDocument()
+    expect(screen.queryByText('À venir')).not.toBeInTheDocument()
+  })
+
+  it('regroupe les actions sous un menu sur mobile', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    server.use(http.get('/wp-json/locagest/v1/sejours', () => HttpResponse.json({
+      items: [sejour(1, { nom_groupe: 'Scouts' })], total: 1, page: 0, size: 100,
+    })))
+    const checklist = vi.fn()
+    render(<AccueilGardien onSelectSejour={() => {}} onSelectChecklist={checklist} onSelectCompteRendu={() => {}} onOuvrirTravaux={() => {}} onSelectReservation={() => {}} />)
+
+    const menu = await screen.findByText('Actions')
+    expect(screen.getByText(/Bon de réservation/)).not.toBeVisible()
+    await userEvent.click(menu)
+    await userEvent.click(screen.getByRole('button', { name: /Checklist/ }))
+
+    expect(checklist).toHaveBeenCalledWith('1')
+    vi.unstubAllGlobals()
+  })
 })

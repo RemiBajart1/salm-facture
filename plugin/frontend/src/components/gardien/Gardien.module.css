@@ -690,21 +690,26 @@
   background: var(--green-dim);
 }
 
-.sejourListHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-
 .sejourListDates {
   font-family: 'Playfair Display', serif;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 8px;
+}
+
+.sejourListDates > span {
+  white-space: nowrap;
+}
+
+.sejourListGroupe {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.sejourListPersonne {
+  font-weight: 400;
+  color: var(--text-mid);
 }
 
 .sejourListNuits {
@@ -744,6 +749,10 @@
 }
 
 .sejourListSecondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -807,4 +816,33 @@
 
 .carteChamps > legend + * {
   clear: both;
+}
+
+/* ── Menu des actions d'un séjour (mobile) ── */
+.menuActions > summary {
+  list-style: none;
+  justify-content: center;
+  margin-top: 6px;
+}
+
+.menuActions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.menuActions[open] > summary {
+  background: var(--green-dim);
+  border-style: solid;
+}
+
+.menuContenu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 6px;
+}
+
+@media (max-width: 767px) {
+  .scrollArea {
+    padding: 12px 8px;
+  }
 }
