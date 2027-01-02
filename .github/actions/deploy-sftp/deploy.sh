@@ -42,7 +42,9 @@ else
   login="--env-password -u \"$SFTP_USER\""
 fi
 
-lftp <<LFTP
+# $1 : commandes lftp à exécuter une fois connecté.
+sftp_session() {
+  lftp <<LFTP
 set cmd:fail-exit true
 set net:max-retries 3
 set net:reconnect-interval-base 5
@@ -50,13 +52,22 @@ set net:reconnect-interval-multiplier 1
 set net:timeout 20
 set sftp:connect-program "$ssh_cmd"
 open $login sftp://$SFTP_HOST:${SFTP_PORT:-22}
-set cmd:fail-exit false
-rm -r -f "$new_dir" "$old_dir"
-set cmd:fail-exit true
-mkdir -p -f "$remote_dir"
-mirror --reverse --no-perms --parallel=4 --verbose "$source_dir" "$new_dir"
-mv "$remote_dir" "$old_dir"
-mv "$new_dir" "$remote_dir"
-set cmd:fail-exit false
-rm -r -f "$old_dir"
+$1
 LFTP
+}
+
+if ! sftp_session "set cmd:fail-exit false
+rm -r -f \"$new_dir\" \"$old_dir\"
+set cmd:fail-exit true
+mkdir -p -f \"$remote_dir\"
+mirror --reverse --delete --transfer-all --no-perms --parallel=4 --verbose \"$source_dir\" \"$new_dir\"
+mv \"$remote_dir\" \"$old_dir\"
+mv \"$new_dir\" \"$remote_dir\"
+set cmd:fail-exit false
+rm -r -f \"$old_dir\""; then
+  # Échec entre les deux renommages : l'ancienne version reprend sa place.
+  # Sans effet si le plugin est resté en place (l'ancien dossier n'existe pas).
+  sftp_session "mv \"$old_dir\" \"$remote_dir\"" || true
+  echo "::error::Déploiement interrompu. Vérifier que l'extension LocaGest est toujours présente."
+  exit 1
+fi
