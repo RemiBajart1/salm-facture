@@ -193,10 +193,10 @@ class AdminController {
 
     private function valider_reglage( string $cle, string $valeur ): void {
         if ( in_array( $cle, self::REGLAGES_ENTIERS, true ) && ! ctype_digit( $valeur ) ) {
-            throw new InvalidInputException( "Réglage $cle : un nombre entier positif est attendu." );
+            throw new InvalidInputException( "Réglage $cle : un nombre entier positif est requis." );
         }
-        if ( in_array( $cle, self::REGLAGES_MONTANTS, true ) && ! ( is_numeric( $valeur ) && $valeur >= 0 ) ) {
-            throw new InvalidInputException( "Réglage $cle : un montant positif est attendu." );
+        if ( in_array( $cle, self::REGLAGES_MONTANTS, true ) && ! preg_match( '/^(\d+(\.\d*)?|\.\d+)$/', $valeur ) ) {
+            throw new InvalidInputException( "Réglage $cle : un montant positif est requis." );
         }
     }
 

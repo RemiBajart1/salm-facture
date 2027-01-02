@@ -36,6 +36,7 @@ class AdminControllerReglagesTest extends LocagestUnitTestCase {
     public function test_un_reglage_numerique_refuse_le_negatif_et_le_texte(): void {
         $this->assertSame( 400, $this->modifier( 'taxe_adulte_nuit', '-0.88', 0 ) );
         $this->assertSame( 400, $this->modifier( 'energie_prix_nuit', 'abc', 0 ) );
+        $this->assertSame( 400, $this->modifier( 'energie_prix_nuit', '1e5', 0 ) );
         $this->assertSame( 400, $this->modifier( 'energie_nb_nuits', '1.5', 0 ) );
     }
 
