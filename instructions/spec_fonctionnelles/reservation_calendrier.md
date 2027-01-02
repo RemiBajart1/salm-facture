@@ -1,5 +1,7 @@
 # Module — Réservation en ligne (calendrier et formulaire publics) *(TODO)*
 
+**Avancement** : le calendrier en consultation (`[locagest_disponibilites]`) et les [dates indisponibles](#dates-indisponibles) sont livrés. Restent la sélection des dates et le formulaire (`[locagest_reservation]`), les emails et documents, la reprise.
+
 LocaGest remplace le plugin **WP Booking Calendar** : le calendrier, le formulaire public et le suivi des demandes sont dans LocaGest, seule source des dates. Reprise de l'existant : [reprise_reservations.md](reprise_reservations.md).
 
 ## Existant (relevé sur le site et la base de test, le 02/01/2027)

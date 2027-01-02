@@ -94,6 +94,16 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
 
+## Calendrier des disponibilités et dates indisponibles
+
+- [ ] Créer une page avec le shortcode `[locagest_disponibilites]`, l'ouvrir **sans être connecté** : le calendrier s'affiche, le thème du site n'est pas modifié.
+- [ ] Les dates d'un séjour confirmé, d'une demande non confirmée et d'une période indisponible ont chacune leur affichage ; un séjour annulé libère ses dates.
+- [ ] Aucun nom ni motif n'apparaît, y compris dans la réponse de `/wp-json/locagest/v1/disponibilites`.
+- [ ] Sur un téléphone, puis dans une colonne étroite : un mois par ligne, sans défilement horizontal.
+- [ ] Au clavier seul : changer de mois. Avec un lecteur d'écran : chaque date annonce son état.
+- [ ] Resp. location : bloquer des dates, modifier, supprimer ; bloquer des dates déjà réservées affiche l'avertissement.
+- [ ] Gardien : la période et son motif apparaissent sous la liste des séjours.
+
 ## Vue gardien dans une page du site
 
 - [ ] Créer une page contenant `[locagest_gardien]` : en gardien, saisir un séjour complet sur téléphone et ordinateur.

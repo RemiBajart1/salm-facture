@@ -419,6 +419,13 @@ export interface CompteRenduSejour {
   checklists: Checklist[]
 }
 
+export interface PeriodeIndisponible {
+  id: number
+  dateDebut: string
+  dateFin: string
+  motif: string
+}
+
 export interface PieceCategorie {
   id: string
   nom: string

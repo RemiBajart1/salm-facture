@@ -875,6 +875,14 @@
   box-shadow: none;
 }
 
+.periodes {
+  padding: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.periodes h2 { font-size: 16px; margin-bottom: 8px; }
+.periodes ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
 /* Titre d'une liste de checklist, cliquable pour la replier */
 .listeTitre {
   min-height: 24px;

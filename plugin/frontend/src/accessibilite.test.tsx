@@ -7,6 +7,7 @@ import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { RoleSwitcher } from './components/common/RoleSwitcher'
 import { SignalementBug } from './components/common/SignalementBug'
+import { CalendrierDisponibilites } from './components/public/CalendrierDisponibilites'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
 import { AdministrateurPage } from './pages/AdministrateurPage'
@@ -50,6 +51,22 @@ describe('accessibilité des écrans', () => {
   })
 
   const avecDonnees = () => server.use(...handlers)
+
+  it('calendrier public', async () => {
+    avecDonnees()
+    // La page et son titre principal appartiennent à WordPress
+    render(<main><h1>Réservation</h1><CalendrierDisponibilites apiBase="/wp-json/locagest/v1" /></main>)
+    await screen.findAllByRole('table')
+    expect(await violations()).toEqual([])
+  })
+
+  it('dates indisponibles', async () => {
+    avecDonnees()
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
+    await cliquer(/dates indisponibles/i)
+    await screen.findByRole('table')
+    expect(await violations()).toEqual([])
+  })
 
   it('notes de version', async () => {
     render(<NouveautesPage />, { wrapper: MemoryRouter })

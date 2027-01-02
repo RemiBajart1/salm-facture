@@ -146,9 +146,19 @@ SES_FROM=noreply@ucjgsalm.org
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé ; *(TODO)* `409` si des coordonnées déclarées attendent le choix « Mettre à jour / Garder la fiche ») |
 
+## Disponibilités
+
+| Méthode | URL | Rôle | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/disponibilites` | **public** | `[{debut, fin, etat}]` à partir d'aujourd'hui ; `etat` : `RESERVE`, `ATTENTE`, `INDISPONIBLE`. Aucune autre donnée |
+| `GET` | `/api/v1/indisponibilites` | resp. location, gardien | `[{id, date_debut, date_fin, motif}]`, périodes en cours ou à venir |
+| `POST` | `/api/v1/indisponibilites` | resp. location | `{date_debut, date_fin, motif}` → `{id, sejours_concernes}` ; le chevauchement est signalé, jamais bloqué |
+| `PUT` | `/api/v1/indisponibilites/{id}` | resp. location | Même corps et même réponse ; `404` si inconnue |
+| `DELETE` | `/api/v1/indisponibilites/{id}` | resp. location | `404` si inconnue |
+
 ## Réservation en ligne *(TODO)*
 
-Routes à définir : publiques (disponibilités, dépôt d'une demande) ; resp. location (dates indisponibles, prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web, les coordonnées déclarées et `facture_hors_locagest` ; la génération d'une facture répond `409` quand il est vrai. Route à définir pour le retirer (resp. location, tant qu'aucune facture n'existe).
+Routes à définir : publique (dépôt d'une demande) ; resp. location (prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web, les coordonnées déclarées et `facture_hors_locagest` ; la génération d'une facture répond `409` quand il est vrai. Route à définir pour le retirer (resp. location, tant qu'aucune facture n'existe).
 
 ## Saisie des effectifs
 

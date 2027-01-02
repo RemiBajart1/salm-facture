@@ -308,11 +308,12 @@ La table `locagest_config_site` (clé-valeur en base) stocke les paramètres mé
 Specs : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.md), [reprise_reservations.md](spec_fonctionnelles/reprise_reservations.md).
 
 - **Pages publiques** : shortcodes `[locagest_reservation]` et `[locagest_disponibilites]`, React comme le reste du frontend, styles limités à la racine du module, mise en page par requêtes de conteneur.
-- **Routes publiques**, exceptions à l'authentification JWT (à ajouter à `RoutesProtegeesTest`) : disponibilités (dates et états seuls) et dépôt d'une demande (validation serveur complète, anti-spam, limite par IP).
+- **Calendrier public** *(livré)* : point d'entrée Vite séparé `src/public.tsx`, sans jeton, routeur ni styles de l'application. Le shortcode `[locagest_disponibilites]` ne dépend pas de l'utilisateur : la page peut être mise en cache. L'état de chaque jour (demi-journées comprises) est calculé côté client à partir des intervalles reçus.
+- **Routes publiques**, exceptions à l'authentification JWT (listées dans `RoutesProtegeesTest`) : `GET /disponibilites` (dates et états seuls) et, à venir, le dépôt d'une demande (validation serveur complète, anti-spam, limite par IP).
 - **Concurrence** : vérification de disponibilité et création dans une même transaction verrouillée.
 - **`SejourService::creer()`** : transactionnel, et ne doit plus écraser une fiche via `upsert_by_email()` pour une demande publique.
 - **Emails et documents** : le rôle resp. location n'a que `read` ; les fichiers de la médiathèque lui sont listés par une route LocaGest dédiée, sans élargir ses droits WordPress. Textes saisis assainis (`wp_kses_post`) ; pièces jointes via `wp_mail()`.
-- **Données** : table des périodes indisponibles (dates, motif, `reprise_origine` `VARCHAR(50) NULL UNIQUE` : date ou saison d'origine) ; sur `sejour`, `reprise_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`), `facture_hors_locagest` (`TINYINT(1)`, défaut 0, fixée à la reprise ; ensuite le resp. location peut seulement la remettre à 0, tant qu'aucune facture n'existe, avec trace d'audit) et `coordonnees_declarees` (`TEXT NULL`, JSON ; non nulle → `409` sur le bon).
+- **Données** : table `periode_indisponible` (dates, motif ; la reprise y ajoutera `reprise_origine` `VARCHAR(50) NULL UNIQUE` : date ou saison d'origine) ; sur `sejour`, `reprise_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`), `facture_hors_locagest` (`TINYINT(1)`, défaut 0, fixée à la reprise ; ensuite le resp. location peut seulement la remettre à 0, tant qu'aucune facture n'existe, avec trace d'audit) et `coordonnees_declarees` (`TEXT NULL`, JSON ; non nulle → `409` sur le bon).
 - **Reprise** : un seul service lit les tables du plugin, en lecture seule ; absentes, l'écran le dit.
 - **Tarif « Présence journée »** : identifié par une clé de configuration contenant son id.
 

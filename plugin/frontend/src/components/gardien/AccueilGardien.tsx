@@ -10,6 +10,7 @@ import { FormulaireCreneau } from '../common/FormulaireCreneau'
 import { PlanningReservations } from '../common/PlanningReservations'
 import { libellesManques, rappelPresence } from '../../utils/garde'
 import { gardeApi, messageRefus } from '../../services/api'
+import { PeriodesIndisponibles } from './PeriodesIndisponibles'
 import { statutAffiche } from '../../utils/statut'
 import { aujourdhui } from '../../utils/dates'
 import { factureVerrouille } from '../../utils/facture'
@@ -255,6 +256,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
           )
         })}
       </ul>
+      <PeriodesIndisponibles />
     </div>
   )
 }

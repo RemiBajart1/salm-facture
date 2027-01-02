@@ -1,0 +1,80 @@
+/* Module inséré dans une page du site : tout est limité à ses classes, la police vient du thème.
+   Charte YMCA : bleu #003A72, rouge #CC0000. */
+.module {
+  container-type: inline-size;
+  color: #1c2430;
+}
+.module *,
+.module *::before,
+.module *::after { box-sizing: border-box; }
+.module h2 { color: #003a72; font-size: 1.3em; margin: 0 0 12px; }
+
+.navigation { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.navigation button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #003a72;
+  border-radius: 9px;
+  background: #fff;
+  color: #003a72;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.navigation button:disabled { cursor: default; border-style: dashed; color: #4d5663; border-color: #6f7680; }
+.navigation button:focus-visible { outline: 3px solid #8a5a00; outline-offset: 2px; }
+
+.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+/* La colonne du thème décide, pas la largeur de l'écran. */
+@container (max-width: 620px) {
+  .grille { grid-template-columns: 1fr; }
+}
+
+.module table.mois { width: 100%; margin: 0; border: 0; border-collapse: separate; border-spacing: 3px; table-layout: fixed; }
+.module .mois caption { font-weight: 700; padding-bottom: 6px; text-align: center; }
+.module .mois th { border: 0; padding: 0; text-align: center; font-size: .8em; color: #4d5663; }
+.module .mois td { border: 0; padding: 0; height: 46px; text-align: center; }
+
+.jour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #6f7680;
+  border-radius: 8px;
+  background: #fff;
+  line-height: 1;
+  position: relative;
+}
+.jour small { font-size: .68em; margin-top: 3px; }
+.reserve { background: #fadada; border-color: #c00; }
+.indisponible { background: #d9d9d8; border-style: dashed; color: #333; }
+.passe { border: none; background: transparent; color: #5b6370; }
+.arrivee { background: linear-gradient(135deg, #fff 50%, #fadada 50%); border-color: #c00; }
+.depart { background: linear-gradient(135deg, #fadada 50%, #fff 50%); border-color: #c00; }
+.attente,
+.attente.reserve {
+  background: repeating-linear-gradient(45deg, #fde3ad, #fde3ad 5px, #fff 5px, #fff 10px);
+  border-color: #8a5a00;
+}
+.attente.arrivee {
+  background: linear-gradient(135deg, #fff 50%, transparent 50%), repeating-linear-gradient(45deg, #fde3ad, #fde3ad 5px, #fff 5px, #fff 10px);
+}
+.attente.depart {
+  background: linear-gradient(135deg, transparent 50%, #fff 50%), repeating-linear-gradient(45deg, #fde3ad, #fde3ad 5px, #fff 5px, #fff 10px);
+}
+
+.lecteur {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.module ul.legende { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: .9em; }
+.legende li { display: flex; align-items: center; gap: 6px; margin: 0; }
+.legende .jour { width: 36px; height: 36px; font-size: .8em; }

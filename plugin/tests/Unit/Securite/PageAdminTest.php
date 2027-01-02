@@ -45,6 +45,30 @@ class PageAdminTest extends LocagestUnitTestCase {
         $this->plugin()->enqueue_frontend( 'toplevel_page_locagest' );
     }
 
+    public function test_le_calendrier_public_ne_porte_ni_jeton_ni_donnee_personnelle(): void {
+        Functions\when( 'rest_url' )->justReturn( 'https://exemple.test/wp-json/locagest/v1' );
+        Functions\when( 'esc_url' )->returnArg();
+        Functions\when( 'plugin_dir_path' )->justReturn( '/absent/' );
+        Functions\when( 'plugin_dir_url' )->justReturn( 'https://exemple.test/' );
+        Functions\expect( 'wp_get_current_user' )->never();
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $this->assertSame(
+            '<div class="locagest-public" data-api="https://exemple.test/wp-json/locagest/v1"></div>',
+            $this->plugin()->render_shortcode_disponibilites()
+        );
+    }
+
+    public function test_les_styles_des_fragments_importes_sont_charges(): void {
+        $manifest = [
+            'index.html' => [ 'css' => [ 'app.css' ], 'imports' => [ '_commun.js' ] ],
+            '_commun.js' => [ 'css' => [ 'commun.css' ], 'imports' => [ '_commun.js' ] ],
+        ];
+        $styles = new \ReflectionMethod( Plugin::class, 'styles' );
+
+        $this->assertSame( [ 'commun.css', 'app.css' ], $styles->invokeArgs( null, [ $manifest, 'index.html' ] ) );
+    }
+
     private function barre(): object {
         Functions\when( 'admin_url' )->returnArg();
         Functions\when( 'sanitize_key' )->returnArg();

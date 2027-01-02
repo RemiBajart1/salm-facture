@@ -337,6 +337,19 @@ export const handlers = [
     return HttpResponse.json({ version: 1 })
   }),
 
+  // Disponibilités
+  http.get(`${BASE}/disponibilites`, () => HttpResponse.json([
+    { debut: '2027-01-09', fin: '2027-01-10', etat: 'RESERVE' },
+    { debut: '2027-01-15', fin: '2027-01-17', etat: 'ATTENTE' },
+    { debut: '2027-01-23', fin: '2027-01-24', etat: 'INDISPONIBLE' },
+  ])),
+  http.get(`${BASE}/indisponibilites`, () => HttpResponse.json([
+    { id: 1, date_debut: '2027-03-13', date_fin: '2027-03-14', motif: 'Travaux de printemps' },
+  ])),
+  http.post(`${BASE}/indisponibilites`, () => HttpResponse.json({ id: 2, sejours_concernes: 1 })),
+  http.put(`${BASE}/indisponibilites/:id`, () => HttpResponse.json({ id: 1, sejours_concernes: 0 })),
+  http.delete(`${BASE}/indisponibilites/:id`, () => HttpResponse.json({ ok: true })),
+
   // Travaux
   http.get(`${BASE}/pieces`, () => HttpResponse.json(mockPieces)),
   http.get(`${BASE}/travaux`, () => HttpResponse.json(mockTravaux)),
