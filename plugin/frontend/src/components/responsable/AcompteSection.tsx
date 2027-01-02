@@ -6,7 +6,8 @@ import { PhotosCheque } from '../common/PhotosCheque'
 import { acompteApi, messageRefus } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { aujourdhui, formatDateCourt } from '../../utils/dates'
-import { FormatPhotoError, reduirePhoto } from '../../utils/photo'
+import { SelectionPhotos } from '../common/SelectionPhotos'
+import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
 import type { Acompte, Sejour } from '../../types'
 
 interface Props {
@@ -23,7 +24,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
   const [date, setDate]           = useState(aujourdhui)
   const [mode, setMode]           = useState<'CHEQUE' | 'VIREMENT'>('CHEQUE')
   const [reference, setReference] = useState('')
-  const [photos, setPhotos]       = useState<File[]>([])
+  const selection                 = usePhotosEnAttente()
   const [envoyerEmail, setEnvoyerEmail] = useState(true)
   const [message, setMessage]     = useState<string | null>(null)
   const [error, setError]         = useState<string | null>(null)
@@ -37,7 +38,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
     setDate(a?.dateEncaissement || aujourdhui())
     setMode(a?.mode === 'VIREMENT' ? 'VIREMENT' : 'CHEQUE')
     setReference(a?.numeroCheque ?? '')
-    setPhotos([])
+    selection.vider()
   }
 
   // Rechargé quand le séjour change : le montant proposé et le verrou en dépendent.
@@ -58,7 +59,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
       onChange()
       confirmation.current?.focus()
     } catch (err) {
-      setError(err instanceof FormatPhotoError ? err.message : messageRefus(err, [400, 403, 409]) ?? "L'acompte n'a pas pu être enregistré.")
+      setError(messageRefus(err, [400, 403, 409]) ?? "L'acompte n'a pas pu être enregistré.")
     } finally {
       setEnCours(false)
     }
@@ -72,9 +73,9 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
       return
     }
     void executer(
-      async () => acompteApi.enregistrer(sejour.id, {
+      () => acompteApi.enregistrer(sejour.id, {
         montant: saisi, mode, date, reference, envoyerEmail,
-        photos: mode === 'CHEQUE' ? await Promise.all(photos.map(reduirePhoto)) : [],
+        photos: mode === 'CHEQUE' ? selection.images : [],
       }),
       (r) => `Acompte enregistré : facture ${r.facture}.${envoyerEmail && !r.emailEnvoye ? " L'e-mail n'a pas été envoyé." : ''}`,
     )
@@ -128,12 +129,10 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
             value={reference} onChange={(e) => setReference(e.target.value)} />
 
           {mode === 'CHEQUE' && (
-            <>
-              <label className={styles.dformLabel} htmlFor="acompte-photo">Photo du chèque (facultative)</label>
-              {/* La clé vide le champ après chaque enregistrement. */}
-              <input key={recu?.id ?? 'nouveau'} id="acompte-photo" type="file" accept="image/*" multiple style={{ display: 'block', maxWidth: '100%' }}
-                onChange={(e) => setPhotos(Array.from(e.target.files ?? []))} />
-            </>
+            <fieldset style={{ border: 'none', padding: 0 }}>
+              <legend className={styles.dformLabel}>Photo du chèque (facultative)</legend>
+              <SelectionPhotos selection={selection} desactive={enCours} />
+            </fieldset>
           )}
 
           <label style={{ display: 'block' }}>
@@ -142,7 +141,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
           </label>
 
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-            <button type="submit" className={styles.tblEdit} disabled={enCours}>
+            <button type="submit" className={styles.tblEdit} disabled={enCours || selection.preparation}>
               {recu ? 'Annuler et remplacer la facture' : 'Confirmer la réception'}
             </button>
             {recu && (

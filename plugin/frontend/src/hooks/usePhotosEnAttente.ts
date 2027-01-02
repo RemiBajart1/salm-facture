@@ -57,5 +57,14 @@ export function usePhotosEnAttente(maximum = Infinity) {
     annoncer(apercus.current.size)
   }
 
-  return { photos, plein: photos.length >= maximum, maximum, images: photos.map((p) => p.image), preparation, erreur, annonce, ajouter, retirer }
+  /** Après un enregistrement : les photos envoyées ne sont plus en attente. */
+  const vider = () => {
+    apercus.current.forEach((url) => URL.revokeObjectURL(url))
+    apercus.current.clear()
+    setPhotos([])
+    setErreur(null)
+    setAnnonce('')
+  }
+
+  return { vider, photos, plein: photos.length >= maximum, maximum, images: photos.map((p) => p.image), preparation, erreur, annonce, ajouter, retirer }
 }
