@@ -36,6 +36,12 @@
 | `GET` `POST` | `/?locagest_paiement={jeton}` | publique (jeton) | Page de paiement ; le `POST` redirige vers HelloAsso |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
 
+### Signalement de bug
+
+| Méthode | Route | Rôles | Description |
+|---|---|---|---|
+| `POST` | `/api/v1/signalements` | tous les rôles LocaGest | `{etapes, constate, attendu, page, confirmation: true}` : crée une issue GitHub étiquetée `bug` → `201 {numero}`. `400` : champ vide, trop long, confirmation absente ou donnée personnelle détectée ; `429` : plus de 5 envois par heure ; `502` : refus de GitHub ; `503` : non configuré |
+
 ### Locataires (`/api/v1/locataires`)
 
 | Méthode | Route | Rôles | Description |

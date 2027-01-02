@@ -16,6 +16,7 @@ use Locagest\Api\PagePaiement;
 use Locagest\Api\PaiementCbController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
+use Locagest\Api\SignalementController;
 use Locagest\Api\TravailController;
 use Locagest\Db\Migration100;
 use Locagest\Db\Migration200;
@@ -72,6 +73,7 @@ use Locagest\Db\Migration218;
 use Locagest\Service\PaiementService;
 use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
+use Locagest\Service\SignalementService;
 use Locagest\Service\SupplementService;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\CacheStatistiques;
@@ -263,6 +265,7 @@ class Plugin {
             $photo_service,
         ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
+        ( new SignalementController( SignalementService::depuis_config() ) )->register_routes();
     }
 
     public function build_paiement_cb_service(): PaiementCbService {
@@ -461,6 +464,7 @@ class Plugin {
             'embarque'  => $roles_affiches !== null,
             'userEmail' => $wp_user->user_email ?? null,
             'username'  => $wp_user->user_login ?? null,
+            'signalement' => SignalementService::depuis_config()->est_configure(),
         ] );
     }
 
