@@ -89,7 +89,10 @@ class PaiementCbController {
     }
 
     public function verifier( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => [ 'nouveaux' => $this->service->verifier( (int) $request->get_param( 'id' ) ) ] );
+        return ExceptionHandler::handle( function () use ( $request ) {
+            $this->controler_acces( $request );
+            return [ 'nouveaux' => $this->service->verifier( (int) $request->get_param( 'id' ) ) ];
+        } );
     }
 
     /** Une erreur répond autre chose que 200 : HelloAsso renverra la notification. */

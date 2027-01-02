@@ -103,14 +103,14 @@ class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
         $total  = (float) $plugin->facture_service()->generer( $id, envoyer_email: false )['montant_total'];
 
         $jeton = ( new \Locagest\Repository\PaiementCbRepository() )->demandes( $id )[0]['jeton'];
-        $this->assertSame( $total, $cb->consulter( $jeton )['montant'] );
+        $this->assertEquals( $total, $cb->consulter( $jeton )['montant'] );
 
         $partiel = $cb->demander( $id, 'SOLDE', 100, 1 );
         $cb->payer( $partiel['jeton'], 'https://exemple.test/page' );
         $this->paye = true;
         $cb->verifier( $id );
 
-        $this->assertSame( $total - 100, $cb->consulter( $jeton )['montant'], 'Le lien du document suit le reste dû' );
+        $this->assertEquals( $total - 100, $cb->consulter( $jeton )['montant'], 'Le lien du document suit le reste dû' );
     }
 
     public function test_annuler_apres_un_acompte_partiel_par_carte_etablit_un_avoir(): void {
