@@ -6,6 +6,9 @@ import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
 import { FactureGardien } from './FactureGardien'
+import { FormulaireCreneau } from '../common/FormulaireCreneau'
+import { PlanningReservations } from '../common/PlanningReservations'
+import { libellesManques, rappelPresence } from '../../utils/garde'
 import { gardeApi, messageRefus } from '../../services/api'
 import { statutAffiche } from '../../utils/statut'
 import { aujourdhui } from '../../utils/dates'
@@ -36,6 +39,11 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   const [message, setMessage] = useState('')
   const [refus, setRefus] = useState<string | null>(null)
   const confirmation = useRef<HTMLOutputElement>(null)
+  /** Séjour dont le gardien précise ses horaires. */
+  const [horaires, setHoraires] = useState<string | null>(null)
+  const [planning, setPlanning] = useState(false)
+  /** Bouton qui a ouvert la saisie d'horaires : le focus y revient à sa fermeture. */
+  const ouvreur = useRef<HTMLElement | null>(null)
   useEffect(() => { if (message) confirmation.current?.focus() }, [message])
 
   /** Bouton à l'origine d'un refus : le focus y revient à la fermeture du message. */
@@ -62,7 +70,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   }
 
   // Le rechargement après une action garde la liste affichée, et donc le focus.
-  if (loading && tous.length === 0) return <LoadingSpinner message="Chargement des séjours..." />
+  if (loading && tous.length === 0 && !planning && !message) return <LoadingSpinner message="Chargement des séjours..." />
   if (error) return <ErrorBanner message={error} />
 
   const today = aujourdhui()
@@ -105,6 +113,11 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
       <button type="button" className={styles.libreBtn} onClick={onOuvrirTravaux}>
         <span aria-hidden="true">🔧</span> Travaux de la maison
       </button>
+
+      <button type="button" className={styles.libreBtn} onClick={() => setPlanning((p) => !p)}>
+        <span aria-hidden="true">🗓️</span> {planning ? 'Masquer les réservations de garde' : 'Réserver une date de garde, voir le planning'}
+      </button>
+      {planning && <PlanningReservations gardien onChange={() => { refresh(); rafraichirRecents() }} />}
 
       {aRemplir && (
         <button type="button" className={styles.libreBtn} onClick={() => onSelectCompteRendu(aRemplir.id)}>
@@ -149,9 +162,15 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
           const actions = (
             <>
               {sejour.prenable && (
-                <button type="button" className={styles.libreBtn} onClick={prendre}>
-                  <span aria-hidden="true">✋</span> Prendre ce séjour<span className="sr-only">, {periode}</span>
-                </button>
+                <>
+                  <button type="button" className={styles.libreBtn} onClick={prendre}>
+                    <span aria-hidden="true">✋</span> Prendre ce séjour<span className="sr-only">, {periode}</span>
+                  </button>
+                  <button type="button" className={styles.libreBtn}
+                    onClick={(e) => { ouvreur.current = e.currentTarget; setHoraires(sejour.id) }}>
+                    <span aria-hidden="true">🕒</span> Préciser mes horaires<span className="sr-only">, {periode}</span>
+                  </button>
+                </>
               )}
               {avantArrivee && sejour.deGarde && (
                 <button type="button" className={styles.libreBtn} onClick={seDesister}>
@@ -206,8 +225,24 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
                     {isCurrent(sejour) && <span aria-hidden="true">● </span>}{isCurrent(sejour) && statut.libelle !== 'En cours' && <span className="sr-only">En cours · </span>}{past && statut.cle !== 'TERMINE' && 'Passé · '}{statut.libelle}
                   </span>
                 )}
+                {!past && libellesManques(sejour).map((m) => <span key={m}><span aria-hidden="true">⚠ </span>{m}</span>)}
+                {!past && sejour.deGarde && libellesManques(sejour).length > 0 && <span>Attention, il faudra un autre gardien.</span>}
               </div>
             </button>
+            {horaires === sejour.id && (
+              <FormulaireCreneau
+                titre={`Mes horaires pour le ${periode}`}
+                initial={{ arrivee: sejour.dateArrivee, depart: sejour.dateDepart }}
+                libelleValider="Prendre ce séjour avec ces horaires"
+                rappel={(c) => rappelPresence(c, sejour)}
+                onValider={(c) => void agir(async () => {
+                  await gardeApi.prendre(sejour.id, c)
+                  setHoraires(null)
+                  return `Vous êtes de garde : ${periode}. ${rappelPresence(c, sejour) ?? ''}`
+                })}
+                onAnnuler={() => { setHoraires(null); ouvreur.current?.focus() }}
+              />
+            )}
             {!nonConfirme && (mobile ? (
               <details className={styles.menuActions}>
                 <summary className={styles.libreBtn}>

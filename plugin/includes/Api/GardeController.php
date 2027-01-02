@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Locagest\Api;
 
 use Locagest\Service\GardeService;
+use Locagest\Service\Presence;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
 
@@ -38,8 +39,13 @@ class GardeController {
     }
 
     public function prendre( \WP_REST_Request $request ): \WP_REST_Response {
-        return $this->modification( $request, 'garde.prendre',
-            fn() => $this->service->prendre( (int) $request['id'], (int) $request->get_param( '_jwt_user_id' ) ) );
+        return $this->modification( $request, 'garde.prendre', function () use ( $request ) {
+            $data     = (array) $request->get_json_params();
+            $presence = isset( $data['arrivee'] ) || isset( $data['depart'] )
+                ? Presence::creneau( $data['arrivee'] ?? null, $data['depart'] ?? null )
+                : null;
+            $this->service->prendre( (int) $request['id'], (int) $request->get_param( '_jwt_user_id' ), $presence );
+        } );
     }
 
     public function se_desister( \WP_REST_Request $request ): \WP_REST_Response {

@@ -204,6 +204,13 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Quelles notifications ? | E-mail sur les événements, plus des rappels 8 jours et 1 jour avant (réglables). Pas de SMS. |
 | Combien de gardiens par séjour ? | Plusieurs. |
 | Une garde doit-elle être validée ? | Non : acquise dès que le gardien la prend, le resp. location est prévenu par e-mail. |
+| Réserver un week-end avant toute location ? | Oui : arrivée et départ datés ; ne bloque pas la maison. |
+| Quand le gardien est-il affecté ? | À la confirmation, si le créneau couvre le jour d'arrivée ou de départ ; sans validation. |
+| Avant confirmation ? | Le resp. location voit qu'un gardien s'est proposé. |
+| Horaires ne couvrant pas l'arrivée ou le départ ? | Affecté quand même, avec alerte ; visible de tous, e-mail au resp. à 14 jours. |
+| Location modifiée ou annulée ? | Le gardien reste affecté et est prévenu. |
+| Désistement ? | Supprime aussi le créneau réservé. |
+| Deux locations sur un créneau ? | N'arrive normalement pas. |
 | Un gardien peut-il se désister ? | Oui ; à moins de 14 jours, tous les gardiens sont prévenus. |
 | Et sans gardien affecté ? | Lecture seule ; il faut d'abord prendre le séjour. |
 | Quelles règles pour la checklist ? | Celles du compte-rendu (droits et période) ; les deux écrans restent. |

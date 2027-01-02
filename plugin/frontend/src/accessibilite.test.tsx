@@ -1,3 +1,4 @@
+import { AccueilGardien } from './components/gardien/AccueilGardien'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
@@ -138,8 +139,19 @@ describe('accessibilité des écrans', () => {
     render(<ResponsablePage />, { wrapper: MemoryRouter })
     await cliquer(/Planning des gardes/)
     await screen.findAllByRole('button', { name: /^Ajouter/ })
+    await screen.findByText(/Paul M. disponible/)
     expect(await violations()).toEqual([])
     await cliquer(/Séjours & factures/)
+  })
+
+  it('gardien : réservation d’une date de garde et horaires partiels', async () => {
+    // Le titre de niveau 1 est fourni par la page qui entoure l'écran
+    render(<main><h1>Écran</h1><AccueilGardien onSelectSejour={() => {}} onSelectChecklist={() => {}} onSelectCompteRendu={() => {}}
+      onOuvrirTravaux={() => {}} onSelectReservation={() => {}} /></main>)
+    await cliquer(/Réserver une date de garde, voir le planning/)
+    await cliquer(/^➕? ?Réserver une date de garde$/)
+    await screen.findByLabelText("Heure d'arrivée")
+    expect(await violations()).toEqual([])
   })
 
   it('gardien : accueil, checklist, saisie, suppléments et récapitulatif', async () => {

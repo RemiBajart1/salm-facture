@@ -38,7 +38,7 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service        = new ChecklistService(
             $this->repo,
             $this->sejour_service,
-            new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ) ),
+            new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ), Mockery::mock( \Locagest\Repository\ReservationGardeRepository::class ) ),
         );
     }
 

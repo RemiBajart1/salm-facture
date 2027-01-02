@@ -39,6 +39,10 @@ use Locagest\Db\Migration215;
 use Locagest\Db\Migration216;
 use Locagest\Db\Migration217;
 use Locagest\Db\Migration219;
+use Locagest\Db\Migration220;
+use Locagest\Api\ReservationGardeController;
+use Locagest\Repository\ReservationGardeRepository;
+use Locagest\Service\ReservationGardeService;
 use Locagest\Repository\GardeRepository;
 use Locagest\Service\GardeService;
 use Locagest\Repository\PieceRepository;
@@ -90,7 +94,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.19.0';
+    private const DB_VERSION        = '1.20.0';
     private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
@@ -122,8 +126,10 @@ class Plugin {
     private SupplementService $supplement_svc;
     private FactureCalculService $calcul_svc;
     private GardeService     $garde_svc;
+    private ReservationGardeService $reservation_garde_svc;
 
     // ── Accesseurs pour les tests d'intégration ───────────────────────────────
+    public function reservation_garde_service(): ReservationGardeService { return $this->reservation_garde_svc; }
     public function sejour_service():     SejourService      { return $this->sejour_svc; }
     public function facture_service():    FactureService     { return $this->facture_svc; }
     public function paiement_service():   PaiementService    { return $this->paiement_svc; }
@@ -144,6 +150,10 @@ class Plugin {
         add_action( 'init',                  [ $instance, 'maybe_migrate' ] );
         add_action( 'init',                  [ $instance, 'planifier_rappels' ] );
         add_action( self::TACHE_RAPPELS,     [ $instance->garde_svc, 'envoyer_rappels' ] );
+        add_action( self::TACHE_RAPPELS,     [ $instance->garde_svc, 'envoyer_alertes' ] );
+        add_action( 'locagest_sejour_confirme', [ $instance->reservation_garde_svc, 'sejour_confirme' ] );
+        add_action( 'locagest_sejour_modifie',  [ $instance->reservation_garde_svc, 'sejour_modifie' ] );
+        add_action( 'locagest_sejour_annule',   [ $instance->reservation_garde_svc, 'sejour_annule' ] );
         add_action( 'rest_api_init',         [ $instance, 'register_file_download_route' ] );
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
@@ -204,6 +214,7 @@ class Plugin {
         Migration217::run();
         Migration218::run();
         Migration219::run();
+        Migration220::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -243,6 +254,7 @@ class Plugin {
             Migration217::run();
             Migration218::run();
             Migration219::run();
+            Migration220::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -277,6 +289,7 @@ class Plugin {
             new PieceService( $piece_repo, new Transaction() ),
         ) )->register_routes();
         ( new GardeController( $this->garde_svc ) )->register_routes();
+        ( new ReservationGardeController( $this->reservation_garde_svc ) )->register_routes();
         $checklist_service = new ChecklistService( new ChecklistRepository(), $this->sejour_svc, $this->garde_svc );
         ( new ChecklistController( $checklist_service ) )->register_routes();
         ( new CompteRenduController( new CompteRenduService(
@@ -325,7 +338,9 @@ class Plugin {
         $file_service         = new FileService();
         $email_service        = new EmailService( $config_repo );
         $this->sejour_svc     = new SejourService( $sejour_repo, $categorie_repo, $tarif_repo, $locataire_repo, $config_repo, $item_repo, $ligne_repo, $facture_repo, new Transaction() );
-        $this->garde_svc      = new GardeService( new GardeRepository(), $sejour_repo, $config_repo, $email_service );
+        $reservations         = new ReservationGardeRepository();
+        $this->garde_svc      = new GardeService( new GardeRepository(), $sejour_repo, $config_repo, $email_service, $reservations );
+        $this->reservation_garde_svc = new ReservationGardeService( $reservations, new GardeRepository(), $sejour_repo, $config_repo, $email_service, $this->garde_svc );
         $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction(), $this->garde_svc, new LienPaiement( new PaiementCbRepository(), new HelloAssoClient() ) );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
         $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );

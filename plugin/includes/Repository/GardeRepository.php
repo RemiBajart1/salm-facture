@@ -47,13 +47,33 @@ class GardeRepository {
         ), ARRAY_A ) ?: [];
     }
 
-    public function ajouter( int $sejour_id, int $user_id ): void {
+    /** Locations confirmées arrivant entre ces deux dates (incluses). */
+    public function find_arrivant( string $depuis, string $jusqua ): array {
+        global $wpdb;
+        return $wpdb->get_results( $wpdb->prepare(
+            "SELECT * FROM {$this->table_sejour} WHERE statut = 'PLANIFIE' AND date_debut BETWEEN %s AND %s",
+            $depuis, $jusqua
+        ), ARRAY_A ) ?: [];
+    }
+
+    public function marquer_alerte( int $sejour_id, string $date_debut ): void {
+        global $wpdb;
+        Transaction::verifier( $wpdb->update( $this->table_sejour, [ 'alerte_garde_pour' => $date_debut ], [ 'id' => $sejour_id ] ) );
+    }
+
+    /** @param array{arrivee:string,depart:string}|null $presence absente : tout le séjour */
+    public function ajouter( int $sejour_id, int $user_id, ?array $presence = null ): void {
         global $wpdb;
         // IGNORE : deux demandes simultanées du même gardien ne sont pas une erreur.
         Transaction::verifier( $wpdb->query( $wpdb->prepare(
             "INSERT IGNORE INTO {$this->table} (sejour_id, user_id, updated_at) VALUES (%d, %d, %s)",
             $sejour_id, $user_id, current_time( 'mysql' )
         ) ) );
+        if ( $presence ) {
+            Transaction::verifier( $wpdb->update( $this->table,
+                [ 'arrivee' => $presence['arrivee'], 'depart' => $presence['depart'] ],
+                [ 'sejour_id' => $sejour_id, 'user_id' => $user_id ] ) );
+        }
     }
 
     /** @param array<string,string> $envoyes colonnes de rappel => date d'arrivée rappelée */
