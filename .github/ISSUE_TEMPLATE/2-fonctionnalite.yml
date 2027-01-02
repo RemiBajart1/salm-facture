@@ -1,0 +1,66 @@
+name: Nouvelle fonctionnalité
+description: Proposer un ajout ou une amélioration
+title: "[Évolution] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Cette page est publique.** N'écrivez aucune information personnelle (nom de locataire, e-mail, téléphone, IBAN).
+
+  - type: dropdown
+    id: profil
+    attributes:
+      label: Qui en a besoin ?
+      multiple: true
+      options:
+        - Gardien
+        - Responsable location
+        - Trésorier
+        - Administrateur
+        - Locataire
+    validations:
+      required: true
+
+  - type: textarea
+    id: besoin
+    attributes:
+      label: Besoin
+      description: Quel problème rencontrez-vous aujourd'hui, et dans quelle situation ?
+      placeholder: "Ex : à la fin d'un séjour, je dois… et c'est difficile parce que…"
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposition
+    attributes:
+      label: Ce que vous souhaitez
+      description: Décrivez ce que l'application devrait permettre de faire.
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Page concernée (facultatif)
+      description: L'écran existant à modifier, s'il y en a un.
+
+  - type: textarea
+    id: contournement
+    attributes:
+      label: Comment faites-vous aujourd'hui ? (facultatif)
+
+  - type: dropdown
+    id: priorite
+    attributes:
+      label: Importance (facultatif)
+      options:
+        - Indispensable
+        - Utile
+        - Confort
+
+  - type: textarea
+    id: complements
+    attributes:
+      label: Compléments (facultatif)
+      description: Croquis, exemple de document, règle à respecter…
