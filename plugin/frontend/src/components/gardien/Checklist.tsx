@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import styles from './Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
-import { checklistApi } from '../../services/api'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
 import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
+import { TravailForm } from '../travaux/TravailForm'
+import { checklistApi, travailApi } from '../../services/api'
 
 export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
@@ -16,6 +17,14 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const confirmees = useRef<Record<string, string>>({})
   /** Envois à la suite : des appuis rapprochés sur − / + ne doivent pas arriver dans le désordre. */
   const envois = useRef<Promise<unknown>>(Promise.resolve())
+
+  const [signalement, setSignalement] = useState<'ferme' | 'saisie' | 'envoye'>('ferme')
+  const boutonSignaler = useRef<HTMLButtonElement>(null)
+  const fermerSignalement = (etat: 'ferme' | 'envoye') => {
+    setSignalement(etat)
+    // Le formulaire disparaît avec le bouton actionné : le focus revient d'où il est parti.
+    boutonSignaler.current?.focus()
+  }
 
   useEffect(() => {
     checklistApi.getBySejour(sejourId)
@@ -95,6 +104,25 @@ export function Checklist({ sejourId }: { sejourId: string }) {
         <div className={styles.infoBox}>Lecture seule : ce séjour est annulé ou non confirmé.</div>
       )}
       {error && <ErrorBanner message={error} />}
+      <button ref={boutonSignaler} type="button" className="btn-secondary" onClick={() => setSignalement('saisie')}>
+        <span aria-hidden="true">🔧 </span>Signaler une intervention nécessaire
+      </button>
+      <output>
+        {signalement === 'envoye' && (
+          <span className={styles.infoBox} style={{ display: 'block' }}>
+            <span aria-hidden="true">✓</span> Signalement envoyé. Vous pouvez y joindre des photos depuis « Travaux de la maison ».
+          </span>
+        )}
+      </output>
+      {signalement === 'saisie' && (
+        <TravailForm
+          brouillon={`checklist-${sejourId}`}
+          // Un séjour annulé ou non confirmé ne peut pas être lié ; le signalement reste possible.
+          initial={{ sejourId: data.modifiable ? sejourId : null }}
+          onAnnuler={() => fermerSignalement('ferme')}
+          onEnregistrer={async (saisie) => { await travailApi.creer(saisie); fermerSignalement('envoye') }}
+        />
+      )}
       {data.checklists.length === 0 && (
         <div className={styles.emptyState}><p>Aucune checklist pour ce séjour.</p></div>
       )}

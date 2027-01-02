@@ -40,6 +40,59 @@ describe('Checklist', () => {
     expect(caseACocher).not.toBeChecked()
   })
 
+  it('signale une intervention liée au séjour', async () => {
+    let recu: unknown
+    server.use(
+      reponse(true),
+      http.get(`${BASE}/pieces`, () => HttpResponse.json([{ id: '1', nom: 'Rez-de-chaussée', pieces: [{ id: '3', nom: 'Bureau' }] }])),
+      http.post(`${BASE}/travaux`, async ({ request }) => {
+        recu = await request.json()
+        return HttpResponse.json({ id: '9' })
+      }),
+    )
+    render(<Checklist sejourId="1" />)
+    const bouton = await screen.findByRole('button', { name: 'Signaler une intervention nécessaire' })
+
+    await userEvent.click(bouton)
+    await userEvent.type(screen.getByLabelText('Titre'), 'Fuite')
+    await screen.findByRole('option', { name: 'Bureau' })
+    await userEvent.selectOptions(screen.getByLabelText('Pièce'), '3')
+    await userEvent.type(screen.getByLabelText('Description du problème'), 'Robinet')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    expect(await screen.findByText(/Signalement envoyé/)).toBeInTheDocument()
+    expect(recu).toMatchObject({ titre: 'Fuite', piece_id: 3, sejour_id: 1 })
+    expect(bouton).toHaveFocus()
+  })
+
+  it('ne lie pas le séjour non modifiable et rend le focus après annulation', async () => {
+    localStorage.clear()
+    let recu: unknown
+    server.use(
+      reponse(false),
+      http.get(`${BASE}/pieces`, () => HttpResponse.json([{ id: '1', nom: 'Rez-de-chaussée', pieces: [{ id: '3', nom: 'Bureau' }] }])),
+      http.post(`${BASE}/travaux`, async ({ request }) => {
+        recu = await request.json()
+        return HttpResponse.json({ id: '9' })
+      }),
+    )
+    render(<Checklist sejourId="1" />)
+    const bouton = await screen.findByRole('button', { name: 'Signaler une intervention nécessaire' })
+
+    await userEvent.click(bouton)
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler' }))
+    expect(bouton).toHaveFocus()
+
+    await userEvent.click(bouton)
+    await userEvent.type(screen.getByLabelText('Titre'), 'Fuite')
+    await screen.findByRole('option', { name: 'Bureau' })
+    await userEvent.selectOptions(screen.getByLabelText('Pièce'), '3')
+    await userEvent.type(screen.getByLabelText('Description du problème'), 'Robinet')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    await waitFor(() => expect(recu).toMatchObject({ sejour_id: null }))
+  })
+
   it('est en lecture seule hors du séjour', async () => {
     server.use(reponse(false))
     render(<Checklist sejourId="1" />)
