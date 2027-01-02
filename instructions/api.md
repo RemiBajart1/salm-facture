@@ -20,8 +20,8 @@
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
 | `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture, ou le document qui la corrige. `{envoyer_email, motif?}` ; `motif` (`MONTANT` ou `ADMINISTRATIF`) pour une facture `PAYEE` (trésorier) |
 | `POST` `DELETE` | `/api/v1/sejours/{id}/facture/correction` | gardien, resp, trésorier (facture `PAYEE` : trésorier) | Ouvrir ou abandonner la correction |
-| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode: CHEQUE\|VIREMENT, date_paiement, reference?}` |
-| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Encaisse le solde : la facture devient `PAYEE` |
+| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode: CHEQUE\|VIREMENT\|CB, date_paiement, reference?}` (`reference` obligatoire en `CB` : annulation HelloAsso) |
+| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque), `montant?` (partiel). Sans `montant` ou au solde, la facture devient `PAYEE` ; sinon elle reste `EMISE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
 | `GET` | `/api/v1/sejours/{id}/acompte` | resp, trésorier | `{montant_propose, modifiable, acompte}` |

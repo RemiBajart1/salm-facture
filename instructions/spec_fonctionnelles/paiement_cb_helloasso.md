@@ -1,6 +1,6 @@
 # Module — Paiement CB HelloAsso
 
-> Statut : en cours de développement. Livré : liens, page de paiement, confirmation, écrans, lien et QR code sur les documents, e-mails. À faire : alerte au trésorier, annulation et remboursement CB, chèque ou espèces partiels par le gardien.
+> Statut : en cours de développement. Livré : liens, page de paiement, confirmation, écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, remboursement CB d'un avoir, chèque ou espèces partiels. À faire : annulation d'un paiement CB sans avoir (voir « Annulation »).
 
 | Rôle | Accès |
 |---|---|
@@ -65,6 +65,9 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 - Seul le trésorier annule un paiement CB (erreur, double paiement).
 - Il rembourse dans HelloAsso, puis saisit la référence de l'annulation dans LocaGest. Quand un avoir existe, la saisie se fait dans son remboursement ([facturation.md](facturation.md#annulation-et-remboursement)), qui accepte alors le mode CB.
+- Le remboursement CB d'un avoir exige la référence, et la somme rendue ne dépasse pas ce qui a été payé par carte.
+- **À trancher** : l'annulation d'un paiement CB quand aucun avoir n'existe.
+- L'alerte au trésorier est un e-mail à tous les utilisateurs de ce rôle.
 - LocaGest n'appelle pas l'API de remboursement : le droit nécessaire est réservé aux partenaires HelloAsso (déduit de leur documentation).
 
 ## Règles techniques

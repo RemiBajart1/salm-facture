@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ChampNombre } from '../common/ChampNombre'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -8,6 +8,7 @@ import { PaiementCarte } from '../common/PaiementCarte'
 import { SelectionPhotos } from '../common/SelectionPhotos'
 import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
 import { formatEuros } from '../../utils/calcul'
+import { lireMontant } from '../../utils/saisie'
 import type { Facture, ModePaiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
@@ -27,6 +28,11 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [numeroCheque, setNumeroCheque] = useState('')
   const selection = usePhotosEnAttente()
   const [carte, setCarte] = useState(false)
+  // Vide : tout le solde.
+  const [montant, setMontant] = useState('')
+  const [refusMontant, setRefusMontant] = useState('')
+  const [message, setMessage] = useState('')
+  const annonce = useRef<HTMLOutputElement>(null)
   const [saving, setSaving] = useState(false)
   const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -66,23 +72,42 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
 
   const handleConfirmer = async () => {
     if (!sejour) return
-    const confirme = window.confirm(
-      'Confirmer le règlement ?\n\nLa facture sera marquée payée : seul le trésorier pourra la corriger.',
-    )
+    const saisi = montant.trim() === '' ? solde! : lireMontant(montant)
+    if (saisi === null || saisi <= 0 || saisi > solde! + 0.005) {
+      setRefusMontant(`Indiquez un montant entre 0 et ${formatEuros(solde!)}.`)
+      return
+    }
+    const partiel = solde! - saisi > 0.005
+    const confirme = window.confirm(partiel
+      ? `Confirmer la réception de ${formatEuros(saisi)} ?\n\nIl restera ${formatEuros(solde! - saisi)} à encaisser.`
+      : 'Confirmer le règlement ?\n\nLa facture sera marquée payée : seul le trésorier pourra la corriger.')
     if (!confirme) return
     setSaving(true)
     setSaveError(null)
     try {
       const facture = await sejourApi.reglerFacture(sejour.id, {
         mode,
+        montant: partiel ? saisi : undefined,
         reference: mode === 'CHEQUE' ? numeroCheque : undefined,
         photos: mode === 'CHEQUE' ? selection.images : undefined,
       })
+      if (partiel) {
+        // Calculé ici : un rechargement en échec ferait saisir le paiement deux fois.
+        setSolde(Math.round((solde! - saisi) * 100) / 100)
+        setMontant('')
+        setNumeroCheque('')
+        selection.vider()
+        setMessage(`${formatEuros(saisi)} encaissés.`)
+        annonce.current?.focus()
+        return
+      }
       onReglee?.(facture)
       onNavigate('succes')
     } catch (err) {
       console.error('Erreur encaissement:', err)
-      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Vérifiez le montant restant avant de réessayer.')
+      // La réponse a pu se perdre après l'enregistrement.
+      sejourApi.getFacture(sejour.id).then((f) => setSolde(f.solde)).catch(() => {})
     } finally {
       setSaving(false)
     }
@@ -104,6 +129,8 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
           </div>
           <div className={styles.totalMontantLabel}>Montant à encaisser</div>
         </div>
+
+        <output ref={annonce} tabIndex={-1}>{message}</output>
 
         {/* Mode de paiement */}
         <fieldset className={styles.payMode}>
@@ -131,6 +158,14 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
             </button>
           )}
         </fieldset>
+
+        {mode !== 'CB' && (
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="montant-recu">Montant reçu (€), vide si tout est réglé</label>
+            <ChampNombre format="montant" id="montant-recu" className={styles.formInput} value={montant} erreur={refusMontant}
+              onChange={(v) => { setMontant(v); setRefusMontant(''); setMessage('') }} />
+          </div>
+        )}
 
         {/* Détails chèque */}
         {mode === 'CHEQUE' && (

@@ -241,6 +241,7 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Le gardien peut-il encaisser un chèque ou des espèces partiels ? | Oui. |
 | Qui peut « Vérifier le paiement » ? | Resp. location, gardien et trésorier. |
 | Comment le PDF désigne-t-il une CB ? | « Paiement CB ». |
+| À qui part l'alerte sur un paiement CB à vérifier ? | Par e-mail à tous les utilisateurs ayant le rôle trésorier (choix d'implémentation, à confirmer). |
 | Acompte CB partiel puis annulation ? | Facture d'acompte pour la somme reçue, puis avoir. |
 | Acompte abaissé à la somme déjà reçue ? | La facture d'acompte est établie aussitôt. |
 | Où saisir les identifiants HelloAsso ? | Par le développeur dans `wp-config.php`, sans écran ni chiffrement (remplace la saisie par le trésorier). |
