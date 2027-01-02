@@ -8,6 +8,7 @@ import './styles/globals.css'
 // En mode dev, simule l'injection WordPress si absent
 // Changer roles pour tester un autre rôle :
 //   ['locagest_resp_location'] | ['locagest_tresorier']
+// Rôles cumulés : ['locagest_gardien', 'locagest_tresorier']
 if (import.meta.env.DEV && !window.locagestConfig) {
   window.locagestConfig = {
     apiBase: '/wp-json/locagest/v1',

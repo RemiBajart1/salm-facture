@@ -15,7 +15,7 @@ const ARIA_ADMIS = ['aria-hidden', 'aria-current', 'aria-sort', 'aria-invalid', 
 
 const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 
-vi.mock('./contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: 'resp_location' } }) }))
+vi.mock('./contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles: ['resp_location'] } }) }))
 
 /** Règles axe vérifiables sous jsdom : contrastes et mise en page se contrôlent dans un navigateur. */
 async function violations() {

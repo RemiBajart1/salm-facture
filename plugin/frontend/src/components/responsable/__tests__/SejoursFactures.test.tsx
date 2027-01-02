@@ -7,8 +7,8 @@ import { SejoursFactures } from '../SejoursFactures'
 
 const BASE = '/wp-json/locagest/v1'
 
-let role = 'resp_location'
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { role } }) }))
+let roles = ['resp_location']
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles } }) }))
 
 const sejour = (champs: object) => ({
   id: 1, statut: 'NON_CONFIRME', locataire_nom_snapshot: 'Jean Dupont', date_debut: '2027-03-05',
@@ -19,7 +19,7 @@ const liste = (items: object[]) => ({ items, total: items.length, page: 0, size:
 
 describe('SejoursFactures', () => {
   afterEach(() => {
-    role = 'resp_location'
+    roles = ['resp_location']
     vi.restoreAllMocks()
   })
 
@@ -158,11 +158,21 @@ describe('SejoursFactures', () => {
   })
 
   it('ne propose au trésorier ni confirmation ni bon de réservation', async () => {
-    role = 'tresorier'
+    roles = ['tresorier']
     server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({})]))))
     render(<SejoursFactures />)
 
     await screen.findByText('Jean Dupont')
     expect(screen.queryByRole('button', { name: /Confirmer|Télécharger le BR/ })).not.toBeInTheDocument()
+  })
+
+  it('garde la confirmation quand le trésorier est aussi responsable location', async () => {
+    roles = ['tresorier', 'resp_location']
+    server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({ statut: 'NON_CONFIRME' })]))))
+    render(<SejoursFactures />)
+
+    expect(await screen.findByRole('button', { name: /Confirmer la réservation/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Voir/ }))
+    expect(await screen.findByRole('heading', { name: 'Réservation' })).toBeInTheDocument()
   })
 })

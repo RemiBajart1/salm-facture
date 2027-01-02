@@ -5,7 +5,8 @@ export type UserRole = 'gardien' | 'resp_location' | 'tresorier' | 'administrate
 export interface AuthUser {
   username: string
   email: string
-  role: UserRole
+  /** Rôles cumulés ; le premier détermine l'écran d'accueil. */
+  roles: UserRole[]
   token: string
 }
 
@@ -16,14 +17,19 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-function roleFromWP(wpRole: string): UserRole {
-  const map: Record<string, UserRole> = {
-    locagest_gardien:       'gardien',
-    locagest_resp_location: 'resp_location',
-    locagest_tresorier:     'tresorier',
-    locagest_administrateur: 'administrateur',
-  }
-  return map[wpRole] ?? 'gardien'
+// L'ordre fixe la priorité de l'écran d'accueil quand plusieurs rôles sont cumulés.
+const WP_ROLES: Record<string, UserRole> = {
+  locagest_tresorier:      'tresorier',
+  locagest_resp_location:  'resp_location',
+  locagest_gardien:        'gardien',
+  locagest_administrateur: 'administrateur',
+}
+
+/** Garde les rôles LocaGest ; les rôles WordPress standards sont ignorés. */
+function rolesFromWP(wpRoles: string[]): UserRole[] {
+  return Object.entries(WP_ROLES)
+    .filter(([wpRole]) => wpRoles.includes(wpRole))
+    .map(([, role]) => role)
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -34,12 +40,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const cfg = window.locagestConfig
 
     // Token injecté par WP (ou mock dev) → session automatique
-    if (cfg?.token && cfg.roles && cfg.roles.length > 0) {
-      const role     = roleFromWP(cfg.roles[0] ?? '')
+    const roles = rolesFromWP(cfg?.roles ?? [])
+    if (cfg?.token && roles.length > 0) {
       const autoUser: AuthUser = {
         username: cfg.username  ?? cfg.userEmail ?? 'utilisateur',
         email:    cfg.userEmail ?? cfg.username  ?? '',
-        role,
+        roles,
         token: cfg.token,
       }
       setUser(autoUser)
