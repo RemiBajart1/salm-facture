@@ -1,10 +1,11 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { ChampNombre } from '../common/ChampNombre'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { messageRefus, sejourApi } from '../../services/api'
-import { FormatPhotoError, reduirePhoto } from '../../utils/photo'
+import { SelectionPhotos } from '../common/SelectionPhotos'
+import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
 import { formatEuros } from '../../utils/calcul'
 import type { Facture, ModePaiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
@@ -23,11 +24,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState<ModePaiement>('CHEQUE')
   const [numeroCheque, setNumeroCheque] = useState('')
-  const [photos, setPhotos] = useState<{ id: number; file: File }[]>([])
-  const [annoncePhotos, setAnnoncePhotos] = useState('')
-  const prochainId = useRef(0)
-  const appareilRef = useRef<HTMLInputElement>(null)
-  const galerieRef = useRef<HTMLInputElement>(null)
+  const selection = usePhotosEnAttente()
   const [saving, setSaving] = useState(false)
   const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -45,19 +42,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       .finally(() => setLoading(false))
   }, [sejour])
 
-  const photoManquante = mode === 'CHEQUE' && photos.length === 0
-
-  // Les photos s'ajoutent les unes aux autres : l'appareil photo n'en rend qu'une à la fois.
-  const ajouterPhotos = (input: HTMLInputElement) => {
-    const ajoutees = Array.from(input.files ?? [], (file) => ({ id: prochainId.current++, file }))
-    input.value = ''
-    majPhotos([...photos, ...ajoutees])
-  }
-
-  const majPhotos = (suivantes: typeof photos) => {
-    setPhotos(suivantes)
-    setAnnoncePhotos(suivantes.length ? `Photos du chèque : ${suivantes.length}` : 'Aucune photo du chèque')
-  }
+  const photoManquante = mode === 'CHEQUE' && selection.photos.length === 0
 
   const handleConfirmer = async () => {
     if (!sejour) return
@@ -71,13 +56,13 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       const facture = await sejourApi.reglerFacture(sejour.id, {
         mode,
         reference: mode === 'CHEQUE' ? numeroCheque : undefined,
-        photos: mode === 'CHEQUE' ? await Promise.all(photos.map((p) => reduirePhoto(p.file))) : undefined,
+        photos: mode === 'CHEQUE' ? selection.images : undefined,
       })
       onReglee?.(facture)
       onNavigate('succes')
     } catch (err) {
       console.error('Erreur encaissement:', err)
-      setSaveError(err instanceof FormatPhotoError ? err.message : messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }
@@ -123,55 +108,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         {mode === 'CHEQUE' && (
           <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h2 className={styles.cardTitle}>Photo du chèque (obligatoire)</h2>
-            {/* `capture` sans `multiple` : sinon le téléphone peut ne pas proposer l'appareil photo. */}
-            <input
-              ref={appareilRef}
-              data-testid="photo-appareil"
-              type="file"
-              accept="image/*"
-              capture="environment"
-              hidden
-              onChange={(e) => ajouterPhotos(e.target)}
-            />
-            <input
-              ref={galerieRef}
-              data-testid="photo-galerie"
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={(e) => ajouterPhotos(e.target)}
-            />
-            {photos.length > 0 && (
-              <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {photos.map(({ id, file }, i) => (
-                  <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--forest)' }}>
-                    <span aria-hidden="true">✅</span>
-                    <span style={{ flex: 1, overflowWrap: 'anywhere' }}>Photo {i + 1} : {file.name}</span>
-                    <button
-                      type="button"
-                      style={{ minHeight: 32 }}
-                      onClick={() => majPhotos(photos.filter((p) => p.id !== id))}
-                    >
-                      Retirer <span className="sr-only">la photo {i + 1}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <output className="sr-only">{annoncePhotos}</output>
-            <button type="button" className={styles.photoArea} onClick={() => appareilRef.current?.click()}>
-              <span style={{ fontSize: 32 }} aria-hidden="true">📷</span>
-              <span style={{ fontSize: 13 }}>Prendre une photo</span>
-            </button>
-            <button
-              type="button"
-              className={styles.libreBtn}
-              style={{ justifyContent: 'center' }}
-              onClick={() => galerieRef.current?.click()}
-            >
-              <span aria-hidden="true">🖼️</span> Choisir dans la galerie
-            </button>
+            <SelectionPhotos selection={selection} desactive={saving} />
             <div className={styles.formGroup}>
               <label className={styles.formLabel} htmlFor="numero-cheque">
                 N° du chèque
@@ -197,7 +134,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         <button
           className="btn-primary"
           onClick={handleConfirmer}
-          disabled={saving || photoManquante}
+          disabled={saving || selection.preparation || photoManquante}
         >
           {saving ? 'Confirmation...' : photoManquante ? 'Ajoutez la photo du chèque' : <>Confirmer l'encaissement <span aria-hidden="true">✓</span></>}
         </button>

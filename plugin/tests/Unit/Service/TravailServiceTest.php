@@ -53,6 +53,20 @@ class TravailServiceTest extends LocagestUnitTestCase {
         $this->assertSame( 12, $this->service->creer( self::SAISIE, 7 ) );
     }
 
+    public function test_la_liste_indique_les_reponses_et_la_derniere_activite(): void {
+        $this->repo->shouldReceive( 'find_all' )->andReturn( [ [
+            'id' => '1', 'titre' => 'Fuite', 'piece_id' => '4', 'piece_nom' => 'Chaufferie', 'categorie_id' => '2',
+            'categorie_nom' => 'Sous-sol', 'precision_lieu' => '', 'description' => 'Robinet', 'urgent' => '0',
+            'sejour_id' => null, 'statut' => 'EN_COURS', 'user_id' => '7', 'created_at' => '2025-07-01 10:00:00',
+            'nb_reponses' => '2', 'derniere_activite' => '2025-07-08 09:00:00',
+        ] ] );
+
+        $travail = $this->service->lister()[0];
+
+        $this->assertSame( 2, $travail['nb_reponses'] );
+        $this->assertSame( '2025-07-08 09:00:00', $travail['derniere_activite'] );
+    }
+
     public function test_refuse_une_piece_retiree(): void {
         $this->piece_repo->shouldReceive( 'find_piece' )->andReturn( [ 'actif' => '0' ] );
 

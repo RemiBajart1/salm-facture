@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { AvertissementDacp } from '../common/AvertissementDacp'
+import { SelectionPhotos } from '../common/SelectionPhotos'
 import { SelectPiece } from './SelectPiece'
+import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
+import { MAX_PHOTOS } from '../../utils/limites'
 import { messageRefus, pieceApi, sejourApi } from '../../services/api'
 import type { PieceCategorie, SaisieTravail, Sejour } from '../../types'
 
@@ -32,11 +35,13 @@ interface TravailFormProps {
   brouillon: string
   initial?: Partial<SaisieTravail>
   libellePiece?: string
-  onEnregistrer: (saisie: SaisieTravail) => Promise<unknown>
+  /** `suivi` est appelé dès que le signalement existe, puis après chaque photo */
+  onEnregistrer: (saisie: SaisieTravail, photos: Blob[], suivi: (photosTraitees: number) => void) => Promise<unknown>
   onAnnuler: () => void
+  onEnvoi?: (enCours: boolean) => void
 }
 
-export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, onAnnuler }: TravailFormProps) {
+export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, onAnnuler, onEnvoi }: TravailFormProps) {
   const cle = `locagest-travail-${brouillon}`
   // Seul un signalement existant (dont la pièce a un libellé) peut avoir changé entre-temps
   const origine = libellePiece ? signature(initial ?? {}) : ''
@@ -47,6 +52,9 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const [sejours, setSejours] = useState<Sejour[]>([])
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
+  // Les photos ne font pas partie du brouillon : trop lourdes pour le stockage de l'appareil.
+  const selection = usePhotosEnAttente(MAX_PHOTOS)
+  const [traitees, setTraitees] = useState<number | null>(null)
 
   useEffect(() => {
     pieceApi.lister().then(setCategories).catch(() => setErreur('Impossible de charger la liste des pièces.'))
@@ -71,13 +79,16 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const enregistrer = async () => {
     setErreur(null)
     setEnvoi(true)
+    onEnvoi?.(true)
     try {
-      await onEnregistrer(saisie)
+      // Le brouillon part dès la création : une page rechargée pendant l'envoi des photos ne doit pas doubler le signalement.
+      await onEnregistrer(saisie, selection.images, (n) => { localStorage.removeItem(cle); setTraitees(n) })
       localStorage.removeItem(cle)
     } catch (err) {
       setErreur(messageRefus(err, [400, 409]) ?? 'Non enregistré, veuillez réessayer.')
     } finally {
       setEnvoi(false)
+      onEnvoi?.(false)
     }
   }
 
@@ -90,6 +101,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
         </div>
       )}
       {erreur && <ErrorBanner message={erreur} />}
+      <fieldset disabled={envoi} style={{ display: 'contents' }}>
       <div className={styles.formGroup}>
         <label className={`${styles.formLabel} requis`} htmlFor="travail-titre">Titre</label>
         <input id="travail-titre" required className={styles.formInput} maxLength={200} value={saisie.titre}
@@ -125,10 +137,22 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
           ))}
         </select>
       </div>
-      <button type="button" className="btn-primary" disabled={!complet || envoi} onClick={enregistrer}>
+      {/* Photos à la création seulement : ensuite elles se gèrent sur la fiche. */}
+      {!libellePiece && (
+        <fieldset className={styles.formGroup} style={{ border: 'none', padding: 0 }}>
+          <legend className={styles.formLabel}>Photos</legend>
+          <SelectionPhotos selection={selection} />
+        </fieldset>
+      )}
+      <output>
+        {envoi && traitees !== null && traitees < selection.photos.length
+          && `Envoi de la photo ${traitees + 1} sur ${selection.photos.length}…`}
+      </output>
+      <button type="button" className="btn-primary" disabled={!complet || envoi || selection.preparation} onClick={enregistrer}>
         {envoi ? 'Enregistrement…' : <><span aria-hidden="true">✓</span> Enregistrer</>}
       </button>
       <button type="button" className={styles.libreBtn} onClick={annuler}>Annuler</button>
+      </fieldset>
     </div>
   )
 }

@@ -37,6 +37,6 @@ Depuis un compte-rendu, le gardien peut signaler un travail à prévoir (case à
 - Le commentaire est enregistré en quittant le champ (ou avec le bouton « Enregistrer »), 5000 caractères maximum.
 - Un enregistrement n'écrase jamais la saisie faite entre-temps par un autre gardien ; une saisie non enregistrée est gardée sur l'appareil.
 - Après le départ, l'accueil gardien propose le compte-rendu du dernier séjour tant que le suivant n'est pas arrivé.
-- Photos : 10 maximum, réduites à 1600 px dans le navigateur, JPG/PNG/WebP de 5 Mo au plus. Non chiffrées, mais sans accès HTTP direct : lien signé temporaire.
+- Photos : 20 maximum, envoyées une par une, réduites à 1600 px dans le navigateur, JPG/PNG/WebP de 5 Mo au plus. Non chiffrées, mais sans accès HTTP direct : lien signé temporaire.
 - Le nombre total de nuitées est la somme des effectifs saisis nuit par nuit (hors présence journée).
 - Les items de checklist sont affichés en lecture seule ; leur saisie reste dans l'écran Checklist.

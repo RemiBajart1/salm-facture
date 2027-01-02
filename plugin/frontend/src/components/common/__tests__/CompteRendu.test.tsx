@@ -8,7 +8,7 @@ import { CompteRendu } from '../CompteRendu'
 
 const BASE = '/wp-json/locagest/v1'
 
-vi.mock('../../../utils/photo', () => ({ reduirePhoto: async (f: File) => f, FormatPhotoError: class extends Error {} }))
+vi.mock('../../../utils/photo', () => ({ reduirePhotos: async (f: File[]) => ({ images: f }), FormatPhotoError: class extends Error {} }))
 
 function reponse(modifiable: boolean) {
   return http.get(`${BASE}/sejours/1/compte-rendu`, () => HttpResponse.json({
@@ -83,6 +83,20 @@ describe('CompteRendu', () => {
     expect(screen.getByLabelText('Commentaire sur le séjour')).toHaveValue('Mon brouillon')
   })
 
+  it('envoie les photos une par une', async () => {
+    let requetes = 0
+    // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on remplace fetch.
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      requetes++
+      return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } })
+    })
+
+    await compteRenduApi.ajouterPhotos('1', [new Blob(['x']), new Blob(['y']), new Blob(['z'])])
+
+    expect(requetes).toBe(3)
+    fetch.mockRestore()
+  })
+
   it('envoie la photo choisie', async () => {
     // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on observe l'appel à l'API.
     const envoi = vi.spyOn(compteRenduApi, 'ajouterPhotos').mockResolvedValue()
@@ -90,7 +104,7 @@ describe('CompteRendu', () => {
     render(<CompteRendu sejourId="1" />)
     const photo = new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 
-    await userEvent.upload(await screen.findByLabelText(/Ajouter des photos/), photo)
+    await userEvent.upload(await screen.findByLabelText(/Choisir dans la galerie/), photo)
 
     await waitFor(() => expect(envoi).toHaveBeenCalledWith('1', [photo]))
   })

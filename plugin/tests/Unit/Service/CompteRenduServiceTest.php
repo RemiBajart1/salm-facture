@@ -117,11 +117,20 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
 
     public function test_limite_le_nombre_de_photos(): void {
         $this->sejour( '2025-07-19', '2025-07-21' );
-        $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( array_fill( 0, 10, [ 'id' => 1 ] ) );
+        $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( array_fill( 0, 20, [ 'id' => 1 ] ) );
         $this->file_service->shouldNotReceive( 'save_photo' );
 
         $this->expectException( InvalidInputException::class );
         $this->service->ajouter_photos( 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7 );
+    }
+
+    public function test_accepte_la_vingtieme_photo(): void {
+        $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( array_fill( 0, 19, [ 'id' => 1 ] ) );
+        $this->file_service->shouldReceive( 'save_photo' )->once()->andReturn( 'p' );
+        $this->photo_repo->shouldReceive( 'create' )->once();
+
+        ( new PhotoService( $this->photo_repo, $this->file_service ) )
+            ->ajouter( 'TRAVAIL', 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7 );
     }
 
     public function test_ne_supprime_pas_la_photo_d_un_autre_sejour(): void {

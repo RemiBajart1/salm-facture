@@ -129,7 +129,8 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
     if (screen.queryByRole('button', { name: /je modifie ce séjour/ })) await cliquer(/je modifie ce séjour/)
     await cliquer(/Signaler une intervention nécessaire/)
-    await screen.findByRole('option', { name: 'Chaufferie' })
+    await userEvent.click(await screen.findByRole('textbox', { name: 'Pièce' }))
+    await screen.findByRole('button', { name: /^Chaufferie/ })
     expect(await violations()).toEqual([])
     await cliquer(/Accueil/)
 
@@ -171,7 +172,8 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
 
     await cliquer(/Nouveau signalement/)
-    await screen.findByRole('option', { name: 'Chaufferie' })
+    await userEvent.click(await screen.findByRole('textbox', { name: 'Pièce' }))
+    await screen.findByRole('button', { name: /^Chaufferie/ })
     // Le bouton activé a disparu : le focus reste dans l'écran
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
     expect(await violations()).toEqual([])
@@ -183,7 +185,8 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
 
     await cliquer(/^Modifier/)
-    await screen.findByRole('option', { name: 'Chaufferie' })
+    await userEvent.click(await screen.findByRole('textbox', { name: 'Pièce' }))
+    await screen.findByRole('button', { name: /^Chaufferie/ })
     await waitFor(() => expect(document.activeElement).not.toBe(document.body))
     expect(await violations()).toEqual([])
     await cliquer(/Annuler/)
@@ -204,7 +207,8 @@ describe('accessibilité des écrans', () => {
     await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
     await cliquer(/Compte-rendu/)
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Ajouter un travail à prévoir' }))
-    await screen.findByRole('option', { name: 'Chaufferie' })
+    await userEvent.click(await screen.findByRole('textbox', { name: 'Pièce' }))
+    await screen.findByRole('button', { name: /^Chaufferie/ })
     expect(await violations()).toEqual([])
   })
 })

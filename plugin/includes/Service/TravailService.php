@@ -120,6 +120,8 @@ class TravailService {
             'statut'         => $t['statut'] ?? 'NOUVEAU',
             'auteur'         => self::auteur( (int) $t['user_id'] ),
             'date'           => $t['created_at'],
+            'nb_reponses'    => (int) $t['nb_reponses'],
+            'derniere_activite' => $t['derniere_activite'],
         ];
     }
 

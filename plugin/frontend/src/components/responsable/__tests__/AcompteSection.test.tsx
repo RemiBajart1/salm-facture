@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/server'
 import { AcompteSection } from '../AcompteSection'
+import { acompteApi } from '../../../services/api'
 import type { Sejour } from '../../../types'
 
 const BASE = '/wp-json/locagest/v1'
@@ -16,7 +17,26 @@ const repondre = (reponse: object) =>
 const afficher = (estTresorier = false, onChange = vi.fn()) =>
   render(<AcompteSection sejour={sejour} estTresorier={estTresorier} onChange={onChange} />)
 
+vi.mock('../../../utils/photo', () => ({ reduirePhoto: async (f: File) => f, FormatPhotoError: class extends Error {} }))
+
 describe('AcompteSection', () => {
+  it('joint la photo du chèque choisie avec le module commun', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:apercu')
+    URL.revokeObjectURL = vi.fn()
+    repondre({})
+    // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on observe l'appel à l'API.
+    const enregistrer = vi.spyOn(acompteApi, 'enregistrer').mockReturnValue(new Promise(() => {}))
+    afficher()
+    const photo = new File(['x'], 'cheque.jpg', { type: 'image/jpeg' })
+
+    await userEvent.upload(await screen.findByLabelText(/Prendre une photo/), photo)
+    await screen.findByRole('button', { name: 'Retirer la photo 1' })
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmer la réception' }))
+
+    expect(enregistrer).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ photos: [photo] }))
+    enregistrer.mockRestore()
+  })
+
   it('propose le montant du bon et enregistre la réception', async () => {
     repondre({})
     let recu: FormData | undefined

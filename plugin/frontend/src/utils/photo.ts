@@ -20,3 +20,16 @@ export async function reduirePhoto(fichier: File): Promise<Blob> {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Conversion impossible'))), 'image/jpeg', 0.85),
   )
 }
+
+/**
+ * Une photo à la fois : décoder toute une galerie d'un coup saturerait la mémoire du téléphone.
+ * Une photo illisible n'écarte pas les autres : son erreur est renvoyée avec les images réussies.
+ */
+export async function reduirePhotos(fichiers: File[]): Promise<{ images: Blob[]; erreur?: unknown }> {
+  const images: Blob[] = []
+  let erreur: unknown
+  for (const fichier of fichiers) {
+    await reduirePhoto(fichier).then((image) => images.push(image), (err: unknown) => { erreur = err })
+  }
+  return { images, erreur }
+}

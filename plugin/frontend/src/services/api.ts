@@ -80,6 +80,28 @@ async function envoyerPhotos(path: string, images: Blob[]): Promise<void> {
   await envoyer(path, form)
 }
 
+export class EnvoiPartielError extends Error {}
+
+/**
+ * Une photo par requête : PHP limite le nombre et le poids des fichiers d'un même envoi.
+ * Toutes sont tentées ; renvoie les erreurs.
+ */
+async function envoyerUneAUne(path: string, images: Blob[], suivi?: (traitees: number) => void) {
+  const echecs: unknown[] = []
+  for (const [i, image] of images.entries()) {
+    await envoyerPhotos(path, [image]).catch((err: unknown) => { echecs.push(err) })
+    suivi?.(i + 1)
+  }
+  return echecs
+}
+
+async function ajouterUneAUne(path: string, images: Blob[]): Promise<void> {
+  const echecs = await envoyerUneAUne(path, images)
+  if (echecs.length === 0) return
+  if (echecs.length === images.length) throw echecs[0]
+  throw new EnvoiPartielError(`${echecs.length} photo(s) sur ${images.length} non envoyée(s) : ajoutez seulement celles qui manquent.`)
+}
+
 export class ApiError extends Error {
   constructor(public readonly status: number, message: string) {
     super(message)
@@ -696,7 +718,7 @@ export const compteRenduApi = {
     (await request<{ version: number }>('PUT', `/sejours/${sejourId}/compte-rendu`, { commentaire, version })).version,
 
   ajouterPhotos: (sejourId: string, images: Blob[]) =>
-    envoyerPhotos(`/sejours/${sejourId}/compte-rendu/photos`, images),
+    ajouterUneAUne(`/sejours/${sejourId}/compte-rendu/photos`, images),
 
   supprimerPhoto: (sejourId: string, photoId: string) =>
     request<void>('DELETE', `/sejours/${sejourId}/compte-rendu/photos/${photoId}`),
@@ -719,6 +741,8 @@ function mapTravail(t: any): Travail {
     statut:        t.statut,
     auteur:        t.auteur,
     date:          t.date,
+    nbReponses:    t.nb_reponses,
+    derniereActivite: t.derniere_activite,
   }
 }
 
@@ -746,12 +770,16 @@ export const travailApi = {
     }
   },
 
-  creer: async (saisie: SaisieTravail) =>
-    String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id),
+  /** Un échec de photo ne fait pas échouer l'appel : le signalement existe déjà, le renvoyer le doublerait. */
+  creer: async (saisie: SaisieTravail, photos: Blob[] = [], suivi?: (traitees: number) => void) => {
+    const id = String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id)
+    suivi?.(0)
+    return { id, nonEnvoyees: (await envoyerUneAUne(`/travaux/${id}/photos`, photos, suivi)).length }
+  },
 
   modifier: (id: string, saisie: SaisieTravail) => request<void>('PUT', `/travaux/${id}`, toWPTravail(saisie)),
 
-  ajouterPhotos: (id: string, images: Blob[]) => envoyerPhotos(`/travaux/${id}/photos`, images),
+  ajouterPhotos: (id: string, images: Blob[]) => ajouterUneAUne(`/travaux/${id}/photos`, images),
 
   supprimerPhoto: (id: string, photoId: string) => request<void>('DELETE', `/travaux/${id}/photos/${photoId}`),
 

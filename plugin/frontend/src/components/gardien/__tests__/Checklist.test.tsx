@@ -55,8 +55,8 @@ describe('Checklist', () => {
 
     await userEvent.click(bouton)
     await userEvent.type(screen.getByLabelText('Titre'), 'Fuite')
-    await screen.findByRole('option', { name: 'Bureau' })
-    await userEvent.selectOptions(screen.getByLabelText('Pièce'), '3')
+    await userEvent.click(screen.getByLabelText('Pièce'))
+    await userEvent.click(await screen.findByRole('button', { name: /^Bureau/ }))
     await userEvent.type(screen.getByLabelText('Description du problème'), 'Robinet')
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
@@ -85,8 +85,8 @@ describe('Checklist', () => {
 
     await userEvent.click(bouton)
     await userEvent.type(screen.getByLabelText('Titre'), 'Fuite')
-    await screen.findByRole('option', { name: 'Bureau' })
-    await userEvent.selectOptions(screen.getByLabelText('Pièce'), '3')
+    await userEvent.click(screen.getByLabelText('Pièce'))
+    await userEvent.click(await screen.findByRole('button', { name: /^Bureau/ }))
     await userEvent.type(screen.getByLabelText('Description du problème'), 'Robinet')
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 

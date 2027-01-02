@@ -24,8 +24,8 @@ import { CompteRendu } from '../common/CompteRendu'
 import { PhotosCheque } from '../common/PhotosCheque'
 import { HistoriqueFactures } from '../common/HistoriqueFactures'
 import { statutAffiche, type CleStatut } from '../../utils/statut'
+import { Pagination } from '../common/Pagination'
 
-const TAILLES_PAGE = [10, 25, 100]
 const MODES: Record<ModePaiement, string> = { CHEQUE: 'chèque', VIREMENT: 'virement', ESPECES: 'espèces' }
 
 /** RL3 — Liste des séjours et factures */
@@ -469,26 +469,8 @@ export function SejoursFactures() {
           </table>
         </figure>
 
-        <nav aria-label="Pagination" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginTop: 12 }}>
-          <label style={{ fontSize: 13 }}>
-            Séjours par page{' '}
-            <select className={styles.dformInput} style={{ width: 'auto', padding: '4px 8px', fontSize: 13 }}
-              value={taille} onChange={(e) => filtrer(setTaille)(Number(e.target.value))}>
-              {TAILLES_PAGE.map((n) => <option key={n} value={n}>{n}</option>)}
-            </select>
-          </label>
-          {nbPages > 1 && (
-            <>
-              <button type="button" className={styles.tblEdit} disabled={page === 0} onClick={() => setPage(page - 1)}>
-                <span aria-hidden="true">←</span> Précédent
-              </button>
-              <span style={{ fontSize: 13 }}>Page {page + 1} sur {nbPages}</span>
-              <button type="button" className={styles.tblEdit} disabled={page >= nbPages - 1} onClick={() => setPage(page + 1)}>
-                Suivant <span aria-hidden="true">→</span>
-              </button>
-            </>
-          )}
-        </nav>
+        <Pagination libelle="Séjours par page" taille={taille} onTaille={filtrer(setTaille)}
+          page={page} nbPages={nbPages} onPage={setPage} classeListe={styles.dformInput!} classeBouton={styles.tblEdit!} />
       </div>
 
       {compteRendu && (

@@ -19,10 +19,12 @@ class TravailRepository {
         $this->categorie = $wpdb->prefix . 'locagest_piece_categorie';
     }
 
-    /** Signalements avec leur lieu et le statut de la dernière réponse, urgents puis récents d'abord. */
+    /** Signalements avec leur lieu, le statut de la dernière réponse, le nombre de réponses et la dernière activité. */
     private function select(): string {
         return "SELECT t.*, p.nom AS piece_nom, p.categorie_id, c.nom AS categorie_nom,
-                       (SELECT r.statut FROM {$this->reponse} r WHERE r.travail_id = t.id ORDER BY r.id DESC LIMIT 1) AS statut
+                       (SELECT r.statut FROM {$this->reponse} r WHERE r.travail_id = t.id ORDER BY r.id DESC LIMIT 1) AS statut,
+                       (SELECT COUNT(*) FROM {$this->reponse} r WHERE r.travail_id = t.id) AS nb_reponses,
+                       COALESCE((SELECT MAX(r.created_at) FROM {$this->reponse} r WHERE r.travail_id = t.id), t.created_at) AS derniere_activite
                 FROM {$this->travail} t
                 JOIN {$this->piece} p ON p.id = t.piece_id
                 JOIN {$this->categorie} c ON c.id = p.categorie_id";
@@ -30,7 +32,7 @@ class TravailRepository {
 
     public function find_all(): array {
         global $wpdb;
-        return $wpdb->get_results( "{$this->select()} ORDER BY t.urgent DESC, t.id DESC", ARRAY_A ) ?: [];
+        return $wpdb->get_results( "{$this->select()} ORDER BY derniere_activite DESC, t.id DESC", ARRAY_A ) ?: [];
     }
 
     public function find( int $id ): ?array {

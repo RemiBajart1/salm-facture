@@ -11,7 +11,7 @@ use Locagest\Utils\Exceptions\NotFoundException;
 /** Photos jointes à un objet métier (compte-rendu…). Les droits sont vérifiés par l'appelant. */
 class PhotoService {
 
-    public const MAX_PAR_OBJET = 10;
+    public const MAX_PAR_OBJET = 20;
 
     public function __construct(
         private readonly PhotoRepository $repo,
