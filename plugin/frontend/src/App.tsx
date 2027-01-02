@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './contexts/AuthContext'
+import { useRouteDansHistorique } from './hooks/useRouteDansHistorique'
 import { RoleSwitcher } from './components/common/RoleSwitcher'
 import { SignalementBug } from './components/common/SignalementBug'
 import { ROLE_ROUTES } from './utils/roles'
@@ -32,6 +33,7 @@ function ProtectedRoute({
 
 export function App() {
   const { loading } = useAuth()
+  useRouteDansHistorique(Boolean(window.locagestConfig?.embarque))
   if (loading) return null
 
   return (

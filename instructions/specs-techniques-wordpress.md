@@ -271,6 +271,14 @@ Les règles suivantes s'appliquent :
 
 ---
 
+### Bouton « précédent » du navigateur
+
+- « Précédent » revient à l'écran précédent de l'application : écran ou étape du gardien, onglet, fiche de travaux et sa modification, planning et horaires de garde, étapes d'une correction, « Nouveautés » ; il ferme d'abord la fenêtre ouverte. Depuis le premier écran, il quitte la page.
+- Tout nouvel écran ou sous-écran utilise `useEtatHistorique` (à la place de `useState`), toute nouvelle fenêtre `useRetourFerme`. L'URL n'est pas modifiée : cela fonctionne aussi dans une page du site (`useRouteDansHistorique`).
+- Les petits ajouts dans l'écran (signaler depuis la checklist ou le compte-rendu) n'ajoutent pas d'entrée.
+- Une ancre du thème ne change pas d'écran.
+- Après un encaissement, « précédent » revient à la liste des séjours, jamais à la saisie.
+
 ## Configuration et variables d'environnement
 
 Contrairement à la version Lambda, la config est stockée dans `wp-config.php` ou via des constantes définies dans le fichier principal du plugin :

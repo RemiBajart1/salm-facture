@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import styles from './Desktop.module.css'
 import { SaisieCoordonnees } from '../gardien/SaisieCoordonnees'
 import { FilAriane } from '../common/FilAriane'
@@ -17,16 +17,18 @@ export function CorrigerSaisie({ sejourId, onClose, etapeInitiale = 'coordonnees
   onClose: () => void
   etapeInitiale?: GardienStep
 }) {
-  const [step, setStep] = useState<GardienStep>(etapeInitiale)
+  const [step, setStep] = useEtatHistorique<GardienStep>('correction', etapeInitiale, { neuf: true })
+  // Revenir d'abord à la première étape retire les autres de l'historique.
+  const fermer = () => { setStep(etapeInitiale); onClose() }
 
   const naviguer = (suivant: GardienStep) => {
     if (suivant === 'coordonnees' || suivant === 'personnes' || suivant === 'supplements' || suivant === 'recapitulatif' || suivant === 'encaissement') setStep(suivant)
-    else onClose()
+    else fermer()
   }
 
   return (
     <div>
-      <button type="button" className={styles.tblEdit} onClick={onClose}>Fermer la correction</button>
+      <button type="button" className={styles.tblEdit} onClick={fermer}>Fermer la correction</button>
       <FilAriane step={step} onNavigate={naviguer} />
       {step === 'coordonnees'   && <SaisieCoordonnees onNavigate={naviguer} sejourId={sejourId} />}
       {step === 'personnes'     && <SaisiePersonnes onNavigate={naviguer} sejourId={sejourId} />}

@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { Facture } from '../types'
 import styles from './Pages.module.css'
 import { usePleineLargeur } from '../hooks/usePleineLargeur'
+import { useEtatHistorique } from '../hooks/useEtatHistorique'
 import { AccueilGardien } from '../components/gardien/AccueilGardien'
 import { SaisieCoordonnees } from '../components/gardien/SaisieCoordonnees'
 import { SaisiePersonnes } from '../components/gardien/SaisiePersonnes'
@@ -58,11 +59,15 @@ const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
   reservation:   'accueil',
 }
 
+interface Ecran { step: GardienStep; sejourId: string | null }
+const REGLE = 'locagest.sejourRegle'
+const ACCUEIL: Ecran = { step: 'accueil', sejourId: null }
+
 /** Layout mobile-first du gardien avec navigation par étapes */
 export function GardienPage() {
   usePleineLargeur()
-  const [step, setStep] = useState<GardienStep>('accueil')
-  const [selectedSejourId, setSelectedSejourId] = useState<string | null>(null)
+  // Écran et séjour changent ensemble : une seule entrée d'historique par écran
+  const [{ step, sejourId: selectedSejourId }, setEcran] = useEtatHistorique<Ecran>('gardien', ACCUEIL)
 
   // Changement d'écran : le focus repart du titre, sinon il reste sur un bouton disparu
   const titreRef = useRef<HTMLHeadingElement>(null)
@@ -73,38 +78,32 @@ export function GardienPage() {
     titreRef.current?.focus()
   }, [step])
 
-  const handleSelectCompteRendu = (sejourId: string) => {
-    setSelectedSejourId(sejourId)
-    setStep('compte_rendu')
-  }
-
-
   const [factureReglee, setFactureReglee] = useState<Facture | null>(null)
   /** Séjour dont la modification hors dates est déjà confirmée. */
   const [confirmeId, setConfirmeId] = useState<string | null>(null)
+
+  /** Séjour qui vient d'être réglé : « précédent » ne doit pas rouvrir sa saisie. */
+  const regleId = useRef(sessionStorage.getItem(REGLE))
+  useEffect(() => {
+    if (step !== 'succes' && selectedSejourId !== null && regleId.current === selectedSejourId) setEcran(ACCUEIL)
+  }, [step, selectedSejourId, setEcran])
 
   const showSubHeader = step !== 'accueil' && step !== 'succes'
   const backStep      = STEP_BACK[step]
 
   const handleNavigate = (newStep: GardienStep) => {
-    if (newStep === 'accueil') setSelectedSejourId(null)
-    setStep(newStep)
+    setEcran(newStep === 'accueil' ? ACCUEIL : { step: newStep, sejourId: selectedSejourId })
+  }
+
+  const ouvrir = (newStep: GardienStep) => (sejourId: string) => {
+    regleId.current = null
+    sessionStorage.removeItem(REGLE)
+    setEcran({ step: newStep, sejourId })
   }
 
   const handleSelectSejour = (sejourId: string, facturee?: boolean) => {
-    setSelectedSejourId(sejourId)
     // Saisie verrouillée : on ouvre directement la facture.
-    setStep(facturee ? 'recapitulatif' : 'coordonnees')
-  }
-
-  const handleSelectChecklist = (sejourId: string) => {
-    setSelectedSejourId(sejourId)
-    setStep('checklist')
-  }
-
-  const handleSelectReservation = (sejourId: string) => {
-    setSelectedSejourId(sejourId)
-    setStep('reservation')
+    ouvrir(facturee ? 'recapitulatif' : 'coordonnees')(sejourId)
   }
 
   const avecConfirmation = (ecran: ReactNode) => (
@@ -112,7 +111,7 @@ export function GardienPage() {
       sejourId={selectedSejourId ?? undefined}
       confirme={confirmeId !== null && confirmeId === selectedSejourId}
       onConfirmer={() => setConfirmeId(selectedSejourId)}
-      onRetour={() => setStep('accueil')}
+      onRetour={() => handleNavigate('accueil')}
     >
       {ecran}
     </ConfirmationDates>
@@ -139,7 +138,7 @@ export function GardienPage() {
 
       <div className={styles.screenContent}>
         {step === 'accueil' && <h1 ref={titreRef} tabIndex={-1} className="sr-only">Mes séjours</h1>}
-        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} onSelectCompteRendu={handleSelectCompteRendu} onOuvrirTravaux={() => setStep('travaux')} onSelectReservation={handleSelectReservation} />}
+        {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={ouvrir('checklist')} onSelectCompteRendu={ouvrir('compte_rendu')} onOuvrirTravaux={() => handleNavigate('travaux')} onSelectReservation={ouvrir('reservation')} />}
         {step === 'travaux'       && <Travaux />}
         {step === 'reservation' && selectedSejourId && <ReservationGardien sejourId={selectedSejourId} />}
         {step === 'checklist' && selectedSejourId && <Checklist sejourId={selectedSejourId} />}
@@ -148,7 +147,7 @@ export function GardienPage() {
         {step === 'personnes'     && avecConfirmation(<SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}
         {step === 'supplements'   && avecConfirmation(<SaisieSupplements onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}
         {step === 'recapitulatif' && <Recapitulatif onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
-        {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} onReglee={setFactureReglee} />}
+        {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} onReglee={(facture) => { regleId.current = selectedSejourId; sessionStorage.setItem(REGLE, selectedSejourId ?? ''); setFactureReglee(facture) }} />}
         {step === 'succes'        && <SuccesPage onNavigate={handleNavigate} facture={factureReglee} />}
       </div>
 

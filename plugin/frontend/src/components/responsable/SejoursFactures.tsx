@@ -10,6 +10,7 @@ import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { Modale } from '../common/Modale'
+import { useRetourFerme } from '../../hooks/useRetourFerme'
 import { reservationApi, sejourApi } from '../../services/api'
 import type { DocumentFacture, ModePaiement, Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
@@ -123,6 +124,8 @@ export function SejoursFactures() {
     setDetail(null)
     setVersion((v) => v + 1)
   }
+  useRetourFerme('detailSejour', detail !== null, fermerDetail)
+  useRetourFerme('compteRendu', compteRendu !== null, () => setCompteRendu(null))
 
   const confirmer = async (sejour: Sejour) => {
     const proposes = (sejour.propositions ?? []).map(libelleProposition)

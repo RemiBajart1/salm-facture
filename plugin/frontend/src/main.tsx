@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
-import { choisirRouteur } from './utils/routeur'
+import { choisirRouteur, reglagesRouteur } from './utils/routeur'
 import './styles/globals.css'
 
 // En mode dev, simule l'injection WordPress si absent
@@ -31,7 +31,7 @@ enableMocking().then(() => {
   const Router = choisirRouteur(window.locagestConfig?.embarque)
   ReactDOM.createRoot(document.getElementById('locagest-root')!).render(
     <React.StrictMode>
-      <Router>
+      <Router {...reglagesRouteur(window.locagestConfig?.embarque)}>
         <AuthProvider>
           <App />
         </AuthProvider>

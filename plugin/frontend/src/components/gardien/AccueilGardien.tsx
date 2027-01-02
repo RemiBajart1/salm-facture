@@ -1,3 +1,4 @@
+import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import { formatDuree } from '../../utils/calcul'
 import { useEffect, useRef, useState } from 'react'
 import styles from './Gardien.module.css'
@@ -40,11 +41,13 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   const [refus, setRefus] = useState<string | null>(null)
   const confirmation = useRef<HTMLOutputElement>(null)
   /** Séjour dont le gardien précise ses horaires. */
-  const [horaires, setHoraires] = useState<string | null>(null)
-  const [planning, setPlanning] = useState(false)
+  const [horaires, setHoraires] = useEtatHistorique<string | null>('horaires', null, { independant: true })
+  const [planning, setPlanning] = useEtatHistorique('planning', false, { independant: true })
   /** Bouton qui a ouvert la saisie d'horaires : le focus y revient à sa fermeture. */
   const ouvreur = useRef<HTMLElement | null>(null)
   useEffect(() => { if (message) confirmation.current?.focus() }, [message])
+  // Saisie fermée par « précédent » : le focus ne doit pas se perdre.
+  useEffect(() => { if (horaires === null && document.activeElement === document.body) ouvreur.current?.focus() }, [horaires])
 
   /** Bouton à l'origine d'un refus : le focus y revient à la fermeture du message. */
   const origine = useRef<HTMLElement | null>(null)
@@ -114,7 +117,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
         <span aria-hidden="true">🔧</span> Travaux de la maison
       </button>
 
-      <button type="button" className={styles.libreBtn} onClick={() => setPlanning((p) => !p)}>
+      <button type="button" className={styles.libreBtn} onClick={() => setPlanning(!planning)}>
         <span aria-hidden="true">🗓️</span> {planning ? 'Masquer les réservations de garde' : 'Réserver une date de garde, voir le planning'}
       </button>
       {planning && <PlanningReservations gardien onChange={() => { refresh(); rafraichirRecents() }} />}

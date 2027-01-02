@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import styles from '../gardien/Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -16,8 +17,14 @@ export function Travaux() {
   const [travaux, setTravaux] = useState<Travail[] | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   /** null : la liste ; 'nouveau' : le formulaire ; sinon l'identifiant de la fiche ouverte */
-  const [ouvert, setOuvert] = useState<string | null>(null)
+  const [ouvert, setOuvert] = useEtatHistorique<string | null>('travail', null)
   const [statut, setStatut] = useState('A_TRAITER')
+  /** Écran courant, lu à la fin d'un envoi ; null si les travaux ont été quittés. */
+  const courant = useRef<{ ouvert: string | null } | null>(null)
+  useEffect(() => {
+    courant.current = { ouvert }
+    return () => { courant.current = null }
+  }, [ouvert])
   const [filtreLieu, setFiltreLieu] = useState('')
   const [urgentsSeuls, setUrgentsSeuls] = useState(false)
   const [page, setPage] = useState(0)
@@ -32,6 +39,8 @@ export function Travaux() {
 
   useEffect(() => {
     if (ouvert !== null) return
+    // Aussi après le « précédent » du navigateur : l'avertissement ne vaut que pour la fiche quittée.
+    setAvertissement('')
     travailApi.lister()
       .then((liste) => { setTravaux(liste); setErreur(null) })
       .catch(() => setErreur('Impossible de charger les travaux.'))
@@ -48,7 +57,8 @@ export function Travaux() {
             onEnregistrer={async (saisie, photos, suivi) => {
               const { id, nonEnvoyees } = await travailApi.creer(saisie, photos, suivi)
               setAvertissement(messagePhotos(nonEnvoyees))
-              setOuvert(id)
+              // La fiche remplace le formulaire : « précédent » ne doit pas proposer de signaler à nouveau.
+              if (courant.current) setOuvert(id, { remplacer: courant.current.ouvert === 'nouveau' })
             }}
             onEnvoi={setEnvoi}
           />
