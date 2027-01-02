@@ -26,7 +26,7 @@ body:
     id: besoin
     attributes:
       label: Besoin
-      description: Quel problème rencontrez-vous aujourd'hui, et dans quelle situation ?
+      description: Quel problème rencontrez-vous aujourd'hui, et dans quelle situation ? Sans donnée personnelle.
       placeholder: "Ex : à la fin d'un séjour, je dois… et c'est difficile parce que…"
     validations:
       required: true
@@ -63,4 +63,12 @@ body:
     id: complements
     attributes:
       label: Compléments (facultatif)
-      description: Croquis, exemple de document, règle à respecter…
+      description: Croquis, exemple de document, règle à respecter… Masquez les données personnelles.
+
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Données personnelles
+      options:
+        - label: Je confirme que mon texte et mes images ne contiennent aucune donnée personnelle (nom, e-mail, téléphone, adresse, IBAN, mot de passe).
+          required: true

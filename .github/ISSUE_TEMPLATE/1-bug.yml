@@ -53,7 +53,7 @@ body:
     id: etapes
     attributes:
       label: Étapes
-      description: Ce que vous avez fait, dans l'ordre, jusqu'au problème.
+      description: Ce que vous avez fait, dans l'ordre, jusqu'au problème. Sans nom ni coordonnées de personnes.
       placeholder: |
         1. J'ai ouvert le séjour du…
         2. J'ai appuyé sur…
@@ -65,7 +65,7 @@ body:
     id: constate
     attributes:
       label: Comportement constaté
-      description: Ce qui s'est passé. Recopiez le message d'erreur s'il y en a un.
+      description: Ce qui s'est passé. Recopiez le message d'erreur s'il y en a un, sans donnée personnelle.
     validations:
       required: true
 
@@ -104,3 +104,11 @@ body:
     attributes:
       label: Captures d'écran (facultatif)
       description: Glissez vos images ici, après avoir masqué les informations personnelles.
+
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Données personnelles
+      options:
+        - label: Je confirme que mon texte et mes images ne contiennent aucune donnée personnelle (nom, e-mail, téléphone, adresse, IBAN, mot de passe).
+          required: true
