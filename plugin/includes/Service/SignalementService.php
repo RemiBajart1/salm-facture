@@ -64,7 +64,7 @@ class SignalementService {
         $etapes  = $this->texte( $saisie['etapes'] ?? null, 'Ce que vous faisiez' );
         $constate = $this->texte( $saisie['constate'] ?? null, "Ce qui s'est passé" );
         $attendu = $this->texte( $saisie['attendu'] ?? null, 'Ce qui aurait dû se passer' );
-        $page    = Texte::nettoyer( $saisie['page'] ?? null, 200, 'Page' );
+        $page    = $this->page( $saisie['page'] ?? null );
 
         $compteur = 'locagest_signalement_' . $user_id;
         $envois   = (int) get_transient( $compteur );
@@ -99,6 +99,15 @@ class SignalementService {
             }
         }
         return $texte;
+    }
+
+    /** Ajoutée par l'application : l'utilisateur ne peut pas la corriger, elle n'est donc jamais un motif de refus. */
+    private function page( mixed $valeur ): string {
+        $page = mb_substr( is_string( $valeur ) ? $valeur : '', 0, 200 );
+        foreach ( self::DONNEES_PERSONNELLES as $motif ) {
+            if ( preg_match( $motif, $page ) ) return 'non transmise';
+        }
+        return Texte::nettoyer( $page, 200, 'Page' );
     }
 
     /**

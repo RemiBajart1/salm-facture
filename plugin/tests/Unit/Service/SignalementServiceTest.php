@@ -78,6 +78,17 @@ class SignalementServiceTest extends LocagestUnitTestCase {
         ];
     }
 
+    public function test_la_page_ne_bloque_jamais_l_envoi(): void {
+        $this->creer( [ 'page' => '/' . str_repeat( 'a', 500 ) ] + self::SAISIE );
+        $corps = json_decode( $this->envoi['body'], true )['body'];
+        $this->assertStringContainsString( '/' . str_repeat( 'a', 199 ), $corps );
+        $this->assertStringNotContainsString( str_repeat( 'a', 200 ), $corps );
+
+        $this->creer( [ 'page' => '/gardien?q=jean@exemple.fr' ] + self::SAISIE );
+        $this->assertStringContainsString( 'non transmise', $this->envoi['body'] );
+        $this->assertStringNotContainsString( 'exemple.fr', $this->envoi['body'] );
+    }
+
     public function test_exige_la_confirmation(): void {
         $this->expectException( InvalidInputException::class );
         $this->creer( [ 'confirmation' => false ] + self::SAISIE );
