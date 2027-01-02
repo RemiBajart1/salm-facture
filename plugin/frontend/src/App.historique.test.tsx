@@ -144,4 +144,21 @@ describe('bouton « précédent » du navigateur', () => {
     expect(recul).toHaveBeenCalledTimes(1)
     recul.mockRestore()
   })
+
+  it('revient des nouveautés même après une ancre du thème', async () => {
+    sansTravaux()
+    ouvrir(['locagest_gardien'], true)
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveautés/ }))
+    // Une ancre : nouvelle entrée sans état, sur la même page.
+    window.history.pushState(null, '', '#content')
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+    const relu = new Promise((fini) => window.addEventListener('popstate', fini, { once: true }))
+
+    await userEvent.click(screen.getByRole('link', { name: /Retour à l'accueil/ }))
+    await relu
+    await new Promise((fini) => setTimeout(fini, 750))
+    await userEvent.click(screen.getByRole('link', { name: /Retour à l'accueil/ }))
+
+    expect(await titre('Mes séjours')).toBeTruthy()
+  })
 })

@@ -5,6 +5,7 @@ import { VERSIONS } from '../data/versions'
 import { usePleineLargeur } from '../hooks/usePleineLargeur'
 import styles from './NouveautesPage.module.css'
 
+const DELAI_DOUBLE_CLIC = 700
 const RELEASES = 'https://github.com/RemiBajart1/salm-facture/releases'
 
 const enFrancais = (date: string) =>
@@ -14,8 +15,9 @@ const enFrancais = (date: string) =>
 export function NouveautesPage() {
   usePleineLargeur()
   const depuisApp = useLocation().state?.depuisApp === true
-  // Un double clic ne doit pas reculer deux fois : le second quitterait l'application.
-  const parti = useRef(false)
+  // Un double clic ne doit pas reculer deux fois : le second quitterait l'application. Après un délai,
+  // le lien resservira si le recul est resté sur cette page (ancre du thème).
+  const dernierRecul = useRef(-Infinity)
   const titreRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => titreRef.current?.focus(), [])
 
@@ -25,7 +27,9 @@ export function NouveautesPage() {
         // Venu de l'application : on recule, pour que « précédent » ne rouvre pas cette page.
         if (!depuisApp || e.metaKey || e.ctrlKey || e.shiftKey) return
         e.preventDefault()
-        if (!parti.current) { parti.current = true; window.history.back() }
+        if (e.timeStamp - dernierRecul.current < DELAI_DOUBLE_CLIC) return
+        dernierRecul.current = e.timeStamp
+        window.history.back()
       }}>
         <span aria-hidden="true">← </span>Retour à l'accueil
       </Link>
