@@ -32,4 +32,20 @@ describe('GestionChecklists', () => {
       { libelle: 'Poubelles', type: 'POUBELLES', aide: 'Bacs jaunes' },
     ]))
   })
+
+  it("revient au type enregistré si l'envoi échoue", async () => {
+    server.use(
+      http.get(`${BASE}/admin/checklists`, () => HttpResponse.json([
+        { id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Poubelles', type: 'CASE', aide: '' }] },
+      ])),
+      http.put(`${BASE}/admin/checklists/items/5`, () => HttpResponse.json({}, { status: 500 })),
+    )
+    render(<GestionChecklists />)
+    const type = await screen.findByRole('combobox', { name: 'Type de Poubelles' })
+
+    await userEvent.selectOptions(type, 'POUBELLES')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent("n'a pas été enregistrée")
+    await waitFor(() => expect(type).toHaveValue('CASE'))
+  })
 })

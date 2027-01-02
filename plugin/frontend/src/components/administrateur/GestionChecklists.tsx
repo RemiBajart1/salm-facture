@@ -27,17 +27,20 @@ export function GestionChecklists() {
   useEffect(() => { void recharger() }, [recharger])
 
   /** Modifications à la suite : deux envois rapprochés ne doivent pas arriver dans le désordre. */
-  const envois = useRef<Promise<void>>(Promise.resolve())
+  const envois = useRef<Promise<boolean>>(Promise.resolve(true))
 
   const executer = (action: () => Promise<unknown>) => {
     envois.current = envois.current.then(async () => {
       setError(null)
+      let enregistre = true
       try {
         await action()
       } catch {
+        enregistre = false
         setError("La modification n'a pas été enregistrée.")
       }
       await recharger()
+      return enregistre
     })
     return envois.current
   }
@@ -138,7 +141,8 @@ interface LigneItemProps {
   item: ChecklistItem
   premier: boolean
   dernier: boolean
-  onModifier: (libelle: string, type: TypeChecklistItem, aide: string) => void
+  /** Faux si l'enregistrement a échoué */
+  onModifier: (libelle: string, type: TypeChecklistItem, aide: string) => Promise<boolean>
   onDeplacer: (delta: number) => void
   onSupprimer: () => void
 }
@@ -163,7 +167,10 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
           if (libelle && libelle !== item.libelle) onModifier(libelle, type, aide.trim())
         }}
       />
-      <SelectType libelle={`Type de ${item.libelle}`} value={type} disabled={item.nbSaisies > 0} onChange={(choisi) => { setType(choisi); onModifier(saisie.trim() || item.libelle, choisi, aide.trim()) }} />
+      <SelectType libelle={`Type de ${item.libelle}`} value={type} disabled={item.nbSaisies > 0} onChange={(choisi) => {
+        setType(choisi)
+        void onModifier(saisie.trim() || item.libelle, choisi, aide.trim()).then((ok) => { if (!ok) setType(item.type) })
+      }} />
       <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {item.libelle}</span><span aria-hidden="true">↑</span></button>
       <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {item.libelle}</span><span aria-hidden="true">↓</span></button>
       <button type="button" onClick={onSupprimer}><span className="sr-only">Supprimer {item.libelle}</span><span aria-hidden="true">🗑</span></button>
