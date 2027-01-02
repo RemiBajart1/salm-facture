@@ -160,7 +160,7 @@ class PaiementCbService {
         $checkout = $this->client->creer_checkout( [
             'totalAmount'      => $centimes,
             'initialAmount'    => $centimes,
-            'itemName'         => $page['libelle'],
+            'itemName'         => $this->reference( $demande, $page['libelle'] ),
             'backUrl'          => $adresse_page,
             'errorUrl'         => add_query_arg( 'retour', '1', $adresse_page ),
             'returnUrl'        => add_query_arg( 'retour', '1', $adresse_page ),
@@ -325,6 +325,12 @@ class PaiementCbService {
             date( 'd/m/Y', strtotime( $sejour['date_debut'] ) ),
             date( 'd/m/Y', strtotime( $sejour['date_fin'] ) )
         );
+    }
+
+    /** Ce que HelloAsso affiche. Un acompte se paie avant que sa facture existe : pas de numéro. */
+    private function reference( array $demande, string $libelle ): string {
+        $numero = $demande['objet'] === 'SOLDE' ? $this->factures->numero_facture( (int) $demande['sejour_id'] ) : null;
+        return $numero ? $numero . ' - ' . $libelle : $libelle;
     }
 
     private function resume( array $demande ): array {

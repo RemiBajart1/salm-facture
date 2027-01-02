@@ -57,6 +57,7 @@ class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
         $this->assertSame( $url, $cb->payer( $demande['jeton'], 'https://exemple.test/page' ), 'Checkout réutilisé' );
         $this->assertCount( 1, $this->creations );
         $this->assertSame( [ 'jeton' => $demande['jeton'] ], $this->creations[0]['metadata'] );
+        $this->assertSame( $facture['numero'] . ' - Solde - séjour du 11/07/2025 au 13/07/2025', $this->creations[0]['itemName'] );
 
         $this->paye = true;
         $cb->notifier( $demande['jeton'] );
@@ -81,6 +82,7 @@ class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
         // Forfait 40 × 18 € × 2 nuits, acompte de 50 %.
         $premiere = $cb->demander( $id, 'ACOMPTE', 200, 1 );
         $cb->payer( $premiere['jeton'], 'https://exemple.test/page' );
+        $this->assertSame( 'Acompte - séjour du 11/07/2025 au 13/07/2025', $this->creations[0]['itemName'] );
         $this->paye = true;
         $this->assertSame( 1, $cb->verifier( $id ) );
         $this->assertNull( $factures->acompte_en_vigueur( $id ), 'Somme demandée pas encore atteinte' );
