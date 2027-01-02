@@ -5,6 +5,7 @@ import { messageRefus, paiementCarteApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { lireMontant } from '../../utils/saisie'
 import styles from '../gardien/Gardien.module.css'
+import resp from '../responsable/Desktop.module.css'
 import type { EtatPaiementCarte, LienPaiementCarte, ObjetPaiementCarte } from '../../types'
 
 interface Props {
@@ -51,8 +52,12 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
 
   if (!etat?.disponible) return null
   const reste = objet === 'ACOMPTE' ? etat.resteAcompte : etat.resteSolde
-  // Niveau de titre de l'écran hôte : encaissement du gardien, ou section « Acompte » du détail.
-  const Titre = objet === 'SOLDE' ? 'h2' : 'h4'
+  // Titre, champs et boutons de l'écran hôte : encaissement du gardien, ou détail d'un séjour.
+  const gardien = objet === 'SOLDE'
+  const Titre = gardien ? 'h2' : 'h4'
+  const libelle = gardien ? styles.formLabel : resp.dformLabel
+  const saisie = gardien ? styles.formInput : resp.dformInput
+  const bouton = gardien ? 'btn-primary' : resp.tblEdit
 
   const creer = (e: FormEvent) => {
     e.preventDefault()
@@ -63,7 +68,7 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
     }
     void executer(async () => {
       setLien(await paiementCarteApi.creer(sejourId, objet, saisi))
-      setMessage('QR code affiché ci-dessous.')
+      setMessage('QR code affiché.')
     })
   }
 
@@ -91,10 +96,10 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
 
       {peutProposer && reste > 0 && (
         <form onSubmit={creer} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <label htmlFor={`carte-${objet}`}>Montant à payer par carte (€)</label>
-          <ChampNombre format="montant" id={`carte-${objet}`} value={montant} erreur={refus} required
+          <label className={libelle} htmlFor={`carte-${objet}`}>Montant à payer par carte (€)</label>
+          <ChampNombre format="montant" className={saisie} id={`carte-${objet}`} value={montant} erreur={refus} required
             onChange={(v) => { setMontant(v); setRefus(''); setLien(null); setMessage('') }} />
-          <button type="submit" className="btn-primary" disabled={enCours}>Afficher le QR code</button>
+          <button type="submit" className={bouton} disabled={enCours}>Afficher le QR code</button>
         </form>
       )}
 
@@ -105,14 +110,14 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
           <a href={lien.lien} target="_blank" rel="noreferrer">
             Ouvrir la page de paiement de {formatEuros(lien.montant)}<span className="sr-only"> (nouvel onglet)</span>
           </a>
-          <button type="button" className="btn-primary" disabled={enCours} onClick={() => envoyer(lien)}>
+          <button type="button" className={bouton} disabled={enCours} onClick={() => envoyer(lien)}>
             Envoyer le lien par e-mail
           </button>
         </>
       )}
 
       <output>{message}</output>
-      <button type="button" className="btn-primary" disabled={enCours} onClick={verifier}>Vérifier le paiement</button>
+      <button type="button" className={bouton} disabled={enCours} onClick={verifier}>Vérifier le paiement</button>
     </section>
   )
 }
