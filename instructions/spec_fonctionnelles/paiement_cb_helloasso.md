@@ -72,7 +72,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - API REST HelloAsso appelée **uniquement par le backend**. Le frontend ne contient aucun secret.
 - Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
 - Webhook : la signature HelloAsso est réservée aux partenaires. La revérification par l'API est la protection ; le filtrage de l'adresse IP de HelloAsso ([notifications](https://dev.helloasso.com/docs/notifications-webhook)) la complète si l'hébergement le permet.
-- Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
+- Test (`test.ucjgsalm.org`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Constantes de `wp-config.php` : `LOCAGEST_HELLOASSO_ORGANISATION`, `_CLIENT_ID`, `_CLIENT_SECRET`, et `_SANDBOX` sur le serveur de test seulement.
 - La documentation ne donne pas l'adresse de l'API v5 du bac à sable : `https://api.helloasso-sandbox.com/v5` est déduite de la production **(à vérifier)**.
 - Limite : un acompte entamé par CB ne se complète pas par une saisie de chèque ou de virement (refus `409`).

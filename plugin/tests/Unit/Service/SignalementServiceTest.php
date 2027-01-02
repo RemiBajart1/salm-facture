@@ -34,7 +34,7 @@ class SignalementServiceTest extends LocagestUnitTestCase {
             $this->quota[] = $valeur;
             return true;
         } );
-        Functions\when( 'home_url' )->justReturn( 'https://test.ucjgsalm.fr' );
+        Functions\when( 'home_url' )->justReturn( 'https://test.ucjgsalm.org' );
         Functions\when( 'wp_parse_url' )->alias( fn( $url, $partie ) => parse_url( $url, $partie ) );
         Functions\when( 'wp_date' )->justReturn( '02/01/2027 14:30' );
         Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
@@ -61,7 +61,7 @@ class SignalementServiceTest extends LocagestUnitTestCase {
         $this->assertStringNotContainsString( '@', $issue['title'] . $issue['body'] );
         $this->assertStringContainsString( "(at)claude '''\n<img src=x>\n```", $issue['body'] );
         $this->assertStringContainsString( 'Utilisateur n° 12', $issue['body'] );
-        $this->assertStringContainsString( 'test.ucjgsalm.fr', $issue['body'] );
+        $this->assertStringContainsString( 'test.ucjgsalm.org', $issue['body'] );
     }
 
     /** @dataProvider donneesPersonnelles */

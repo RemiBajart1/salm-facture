@@ -13,9 +13,9 @@ body:
     id: environnement
     attributes:
       label: Environnement
-      description: Sur le site de test, l'adresse commence par test.ucjgsalm.fr
+      description: Sur le site de test, l'adresse commence par test.ucjgsalm.org
       options:
-        - Test (test.ucjgsalm.fr)
+        - Test (test.ucjgsalm.org)
         - Production
     validations:
       required: true
