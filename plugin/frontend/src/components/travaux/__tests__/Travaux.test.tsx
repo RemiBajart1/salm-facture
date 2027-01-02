@@ -6,7 +6,7 @@ import { server } from '../../../test/server'
 import { Travaux } from '../Travaux'
 import { travailApi } from '../../../services/api'
 
-vi.mock('../../../utils/photo', () => ({ reduirePhotos: async (f: File[]) => f, FormatPhotoError: class extends Error {} }))
+vi.mock('../../../utils/photo', () => ({ reduirePhoto: async (f: File) => f, FormatPhotoError: class extends Error {} }))
 
 const BASE = '/wp-json/locagest/v1'
 
@@ -118,7 +118,7 @@ describe('Travaux', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Retirer la photo 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
-    await waitFor(() => expect(creer).toHaveBeenCalledWith(expect.objectContaining({ titre: 'Vitre' }), photos.slice(1)))
+    await waitFor(() => expect(creer).toHaveBeenCalledWith(expect.objectContaining({ titre: 'Vitre' }), photos.slice(1), expect.any(Function)))
     expect(await screen.findByText(/1 photo\(s\) non envoyée/)).toBeInTheDocument()
     creer.mockRestore()
   })
@@ -141,6 +141,54 @@ describe('Travaux', () => {
 
     await userEvent.selectOptions(screen.getByLabelText(/Signalements par page/), '25')
     expect(await titres()).toHaveLength(12)
+  })
+
+  it('referme la liste ouverte par la flèche quand on passe à un autre champ', async () => {
+    render(<Travaux />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
+    await userEvent.click(screen.getByLabelText('Titre'))
+    await userEvent.click(screen.getByRole('button', { name: 'Afficher la liste des pièces' }))
+    await screen.findByRole('button', { name: /^Chaufferie/ })
+
+    await userEvent.click(screen.getByLabelText('Titre'))
+
+    expect(screen.queryByRole('button', { name: /^Chaufferie/ })).not.toBeInTheDocument()
+  })
+
+  it('retient une pièce écrite en entier, sinon signale qu’aucune n’est choisie', async () => {
+    render(<Travaux />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
+    const piece = screen.getByLabelText('Pièce')
+    await userEvent.click(piece)
+    await screen.findByRole('button', { name: /^Chaufferie/ })
+
+    await userEvent.type(piece, 'chauf')
+    await userEvent.click(screen.getByLabelText('Titre'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pièce non choisie')
+
+    await userEvent.type(piece, 'chaufferie')
+    await userEvent.click(screen.getByLabelText('Titre'))
+    expect(piece).toHaveValue('Sous-sol / Chaufferie')
+  })
+
+  it('tente toutes les photos et compte les échecs sans recréer le signalement', async () => {
+    // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on remplace fetch.
+    let envois = 0
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const echec = String(url).endsWith('/photos') && ++envois === 2
+      return new Response(JSON.stringify({ id: 3 }), { status: echec ? 500 : 200, headers: { 'Content-Type': 'application/json' } })
+    })
+    const images = [1, 2, 3].map(() => new Blob(['x']))
+    const saisie = { titre: 'Vitre', pieceId: '1', precisionLieu: '', description: 'Fendue', urgent: false, sejourId: null }
+    const suivi = vi.fn()
+
+    await expect(travailApi.creer(saisie, images, suivi)).resolves.toEqual({ id: '3', nonEnvoyees: 1 })
+    expect(suivi.mock.calls.flat()).toEqual([0, 1, 2, 3])
+
+    envois = 0
+    await expect(travailApi.ajouterPhotos('3', images)).rejects.toThrow('1 photo(s) sur 3')
+    expect(envois).toBe(3)
+    fetch.mockRestore()
   })
 
   it('ajoute une réponse avec son statut', async () => {

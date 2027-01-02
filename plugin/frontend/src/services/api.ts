@@ -736,6 +736,18 @@ const toWPTravail = (s: SaisieTravail) => ({
 /** Une photo par requête : PHP limite le nombre et le poids des fichiers d'un même envoi. */
 const envoyerPhotoTravail = (id: string, image: Blob) => envoyerPhotos(`/travaux/${id}/photos`, [image])
 
+export class EnvoiPartielError extends Error {}
+
+/** Toutes les photos sont tentées ; renvoie le nombre d'échecs et la première erreur. */
+async function envoyerUneAUne(id: string, images: Blob[], suivi?: (traitees: number) => void) {
+  const echecs: unknown[] = []
+  for (const [i, image] of images.entries()) {
+    await envoyerPhotoTravail(id, image).catch((err: unknown) => { echecs.push(err) })
+    suivi?.(i + 1)
+  }
+  return echecs
+}
+
 export const travailApi = {
   lister: async () => (await request<unknown[]>('GET', '/travaux')).map(mapTravail),
 
@@ -752,17 +764,19 @@ export const travailApi = {
   },
 
   /** Un échec de photo ne fait pas échouer l'appel : le signalement existe déjà, le renvoyer le doublerait. */
-  creer: async (saisie: SaisieTravail, photos: Blob[] = []) => {
+  creer: async (saisie: SaisieTravail, photos: Blob[] = [], suivi?: (traitees: number) => void) => {
     const id = String((await request<{ id: number }>('POST', '/travaux', toWPTravail(saisie))).id)
-    let nonEnvoyees = 0
-    for (const photo of photos) await envoyerPhotoTravail(id, photo).catch(() => { nonEnvoyees++ })
-    return { id, nonEnvoyees }
+    suivi?.(0)
+    return { id, nonEnvoyees: (await envoyerUneAUne(id, photos, suivi)).length }
   },
 
   modifier: (id: string, saisie: SaisieTravail) => request<void>('PUT', `/travaux/${id}`, toWPTravail(saisie)),
 
   ajouterPhotos: async (id: string, images: Blob[]) => {
-    for (const image of images) await envoyerPhotoTravail(id, image)
+    const echecs = await envoyerUneAUne(id, images)
+    if (echecs.length === 0) return
+    if (echecs.length === images.length) throw echecs[0]
+    throw new EnvoiPartielError(`${echecs.length} photo(s) sur ${images.length} non envoyée(s) : ajoutez seulement celles qui manquent.`)
   },
 
   supprimerPhoto: (id: string, photoId: string) => request<void>('DELETE', `/travaux/${id}/photos/${photoId}`),

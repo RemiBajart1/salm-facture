@@ -179,8 +179,8 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
               brouillon={`cr-${sejourId}`}
               initial={{ description: commentaire.trim(), sejourId }}
               onAnnuler={() => setTravail('non')}
-              onEnregistrer={async (saisie, photos) => {
-                setPhotosPerdues((await travailApi.creer(saisie, photos)).nonEnvoyees)
+              onEnregistrer={async (saisie, photos, suivi) => {
+                setPhotosPerdues((await travailApi.creer(saisie, photos, suivi)).nonEnvoyees)
                 setTravail('ajoute')
               }}
             />

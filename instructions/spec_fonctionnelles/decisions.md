@@ -202,6 +202,7 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Question | Décision |
 |---|---|
 | Comment ajouter la photo ? | Deux boutons : « Prendre une photo » et « Choisir dans la galerie ». Les photos s'ajoutent et se retirent une par une. |
+| Module de photos ? | Commun au chèque, aux travaux et aux comptes-rendus : mêmes boutons, mêmes vignettes, réduction à 1600 px dès le choix. |
 
 ## Validation d'une saisie libre ([supplements_catalogue.md](supplements_catalogue.md#promotion-dune-saisie-libre--catalogue), 2027-01-02)
 | Question | Décision |

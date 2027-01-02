@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { AvertissementDacp } from '../common/AvertissementDacp'
-import { ChoixPhotos } from '../common/ChoixPhotos'
+import { SelectionPhotos } from '../common/SelectionPhotos'
 import { SelectPiece } from './SelectPiece'
-import { FormatPhotoError, reduirePhotos } from '../../utils/photo'
+import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
 import { messageRefus, pieceApi, sejourApi } from '../../services/api'
 import type { PieceCategorie, SaisieTravail, Sejour } from '../../types'
 
@@ -35,7 +35,8 @@ interface TravailFormProps {
   initial?: Partial<SaisieTravail>
   libellePiece?: string
   /** Les photos ne sont proposées qu'à la création : ensuite elles se gèrent sur la fiche. */
-  onEnregistrer: (saisie: SaisieTravail, photos: Blob[]) => Promise<unknown>
+  /** `suivi` est appelé dès que le signalement existe, puis après chaque photo */
+  onEnregistrer: (saisie: SaisieTravail, photos: Blob[], suivi: (photosTraitees: number) => void) => Promise<unknown>
   onAnnuler: () => void
 }
 
@@ -51,10 +52,8 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // Les photos ne font pas partie du brouillon : trop lourdes pour le stockage de l'appareil.
-  const [photos, setPhotos] = useState<{ image: Blob; url: string }[]>([])
-  const [preparation, setPreparation] = useState(false)
-  const apercus = useRef<string[]>([])
-  useEffect(() => () => apercus.current.forEach((url) => URL.revokeObjectURL(url)), [])
+  const selection = usePhotosEnAttente()
+  const [traitees, setTraitees] = useState<number | null>(null)
 
   useEffect(() => {
     pieceApi.lister().then(setCategories).catch(() => setErreur('Impossible de charger la liste des pièces.'))
@@ -76,25 +75,12 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const complet = saisie.titre.trim() && saisie.pieceId && saisie.description.trim()
   const jour = (d: string) => new Date(d).toLocaleDateString('fr-FR')
 
-  const ajouterPhotos = async (fichiers: File[]) => {
-    setErreur(null)
-    setPreparation(true)
-    try {
-      const ajoutees = (await reduirePhotos(fichiers)).map((image) => ({ image, url: URL.createObjectURL(image) }))
-      apercus.current.push(...ajoutees.map((p) => p.url))
-      setPhotos((deja) => [...deja, ...ajoutees])
-    } catch (err) {
-      setErreur(err instanceof FormatPhotoError ? err.message : "La photo n'a pas pu être traitée, veuillez réessayer.")
-    } finally {
-      setPreparation(false)
-    }
-  }
-
   const enregistrer = async () => {
     setErreur(null)
     setEnvoi(true)
     try {
-      await onEnregistrer(saisie, photos.map((p) => p.image))
+      // Le brouillon part dès la création : une page rechargée pendant l'envoi des photos ne doit pas doubler le signalement.
+      await onEnregistrer(saisie, selection.images, (n) => { localStorage.removeItem(cle); setTraitees(n) })
       localStorage.removeItem(cle)
     } catch (err) {
       setErreur(messageRefus(err, [400, 409]) ?? 'Non enregistré, veuillez réessayer.')
@@ -112,6 +98,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
         </div>
       )}
       {erreur && <ErrorBanner message={erreur} />}
+      <fieldset disabled={envoi} style={{ display: 'contents' }}>
       <div className={styles.formGroup}>
         <label className={`${styles.formLabel} requis`} htmlFor="travail-titre">Titre</label>
         <input id="travail-titre" required className={styles.formInput} maxLength={200} value={saisie.titre}
@@ -150,27 +137,18 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
       {!libellePiece && (
         <fieldset className={styles.formGroup} style={{ border: 'none', padding: 0 }}>
           <legend className={styles.formLabel}>Photos</legend>
-          {photos.length > 0 && (
-            <ul style={{ display: 'flex', flexWrap: 'wrap', gap: 8, listStyle: 'none', padding: 0 }}>
-              {photos.map((photo, i) => (
-                <li key={photo.url} style={{ position: 'relative' }}>
-                  <img src={photo.url} alt={`Photo ${i + 1}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />
-                  <button type="button" style={{ position: 'absolute', top: 2, right: 2, width: 28, height: 28 }}
-                    onClick={() => setPhotos(photos.filter((p) => p !== photo))}>
-                    <span aria-hidden="true">✕</span><span className="sr-only">Retirer la photo {i + 1}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <output>{preparation ? 'Préparation des photos…' : photos.length > 0 && `${photos.length} photo(s) à envoyer`}</output>
-          <ChoixPhotos envoi={preparation || envoi} onChoisir={(fichiers) => void ajouterPhotos(fichiers)} />
+          <SelectionPhotos selection={selection} />
         </fieldset>
       )}
-      <button type="button" className="btn-primary" disabled={!complet || envoi || preparation} onClick={enregistrer}>
+      <output>
+        {envoi && traitees !== null && traitees < selection.photos.length
+          && `Envoi de la photo ${traitees + 1} sur ${selection.photos.length}…`}
+      </output>
+      <button type="button" className="btn-primary" disabled={!complet || envoi || selection.preparation} onClick={enregistrer}>
         {envoi ? 'Enregistrement…' : <><span aria-hidden="true">✓</span> Enregistrer</>}
       </button>
       <button type="button" className={styles.libreBtn} onClick={annuler}>Annuler</button>
+      </fieldset>
     </div>
   )
 }

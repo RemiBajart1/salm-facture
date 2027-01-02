@@ -43,10 +43,11 @@ export function Travaux() {
           <TravailForm
             brouillon="nouveau"
             onAnnuler={() => setOuvert(null)}
-            onEnregistrer={async (saisie, photos) => {
-              const { id, nonEnvoyees } = await travailApi.creer(saisie, photos)
+            onEnregistrer={async (saisie, photos, suivi) => {
+              const { id, nonEnvoyees } = await travailApi.creer(saisie, photos, suivi)
               setAvertissement(messagePhotos(nonEnvoyees))
-              setOuvert(id)
+              // Parti voir la liste pendant l'envoi : on ne le ramène pas de force sur la fiche.
+              setOuvert((actuel) => (actuel === 'nouveau' ? id : actuel))
             }}
           />
         ) : (
@@ -101,7 +102,7 @@ export function Travaux() {
       <ul className={styles.sejourList}>
         {affiches.map((t) => (
           <li key={t.id}>
-          <button type="button" className={styles.sejourListCard} onClick={() => setOuvert(t.id)}>
+          <button type="button" className={styles.sejourListCard} onClick={() => { setAvertissement(''); setOuvert(t.id) }}>
             <div className={styles.sejourListHeader}>
               <div className={styles.sejourListDates}>
                 {t.urgent && <><span aria-hidden="true">🚨</span> <span className="sr-only">Urgent : </span></>}{t.titre}

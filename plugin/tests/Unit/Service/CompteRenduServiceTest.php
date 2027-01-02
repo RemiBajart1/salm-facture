@@ -124,6 +124,15 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $this->service->ajouter_photos( 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7 );
     }
 
+    public function test_sans_maximum_aucune_photo_n_est_refusee(): void {
+        $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( array_fill( 0, 30, [ 'id' => 1 ] ) );
+        $this->file_service->shouldReceive( 'save_photo' )->once()->andReturn( 'p' );
+        $this->photo_repo->shouldReceive( 'create' )->once();
+
+        ( new PhotoService( $this->photo_repo, $this->file_service ) )
+            ->ajouter( 'TRAVAIL', 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7, null );
+    }
+
     public function test_ne_supprime_pas_la_photo_d_un_autre_sejour(): void {
         $this->sejour( '2025-07-19', '2025-07-21' );
         $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( [ [ 'id' => 2, 'path' => 'p' ] ] );

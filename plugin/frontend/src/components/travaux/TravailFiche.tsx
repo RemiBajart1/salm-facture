@@ -16,6 +16,7 @@ export function TravailFiche({ travailId, avertissement }: { travailId: string; 
   const [edition, setEdition] = useState(false)
   const [reponseEditee, setReponseEditee] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [alerte, setAlerte] = useState(avertissement)
 
   const charger = useCallback(
     () => travailApi.get(travailId).then(setTravail).catch(() => setErreur('Impossible de charger le signalement.')),
@@ -30,7 +31,7 @@ export function TravailFiche({ travailId, avertissement }: { travailId: string; 
   return (
     <>
       {erreur && <ErrorBanner message={erreur} />}
-      {avertissement && <ErrorBanner message={avertissement} />}
+      {alerte && <ErrorBanner message={alerte} />}
       <output>{message}</output>
       {edition ? (
         <TravailForm
@@ -55,7 +56,7 @@ export function TravailFiche({ travailId, avertissement }: { travailId: string; 
           <Photos
             photos={travail.photos}
             modifiable={travail.modifiable}
-            onAjouter={async (images) => { try { await travailApi.ajouterPhotos(travail.id, images) } finally { await charger() } }}
+            onAjouter={async (images) => { try { await travailApi.ajouterPhotos(travail.id, images); setAlerte('') } finally { await charger() } }}
             onSupprimer={async (id) => { await travailApi.supprimerPhoto(travail.id, id); await charger() }}
           />
         </div>

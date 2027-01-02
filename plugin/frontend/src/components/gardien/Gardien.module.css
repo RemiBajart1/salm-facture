@@ -553,19 +553,6 @@
 }
 
 /* Photo */
-.photoArea {
-  background: var(--cream);
-  border: 2px dashed var(--border-dk);
-  border-radius: var(--radius);
-  padding: 28px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: border-color 0.2s;
-}
-
 /* ── Bottom bar ── */
 .bottomBar {
   padding: 12px 20px 0;

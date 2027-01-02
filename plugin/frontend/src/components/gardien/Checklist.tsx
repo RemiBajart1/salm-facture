@@ -124,8 +124,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
           // Un séjour annulé ou non confirmé ne peut pas être lié ; le signalement reste possible.
           initial={{ sejourId: data.modifiable ? sejourId : null }}
           onAnnuler={() => fermerSignalement('ferme')}
-          onEnregistrer={async (saisie, photos) => {
-            setPhotosPerdues((await travailApi.creer(saisie, photos)).nonEnvoyees)
+          onEnregistrer={async (saisie, photos, suivi) => {
+            setPhotosPerdues((await travailApi.creer(saisie, photos, suivi)).nonEnvoyees)
             fermerSignalement('envoye')
           }}
         />

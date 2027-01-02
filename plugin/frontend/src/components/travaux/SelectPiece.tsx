@@ -21,6 +21,8 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
   const [ouverte, setOuverte] = useState(false)
   /** Texte tapé ; null tant que rien n'est saisi : la liste est alors complète */
   const [saisie, setSaisie] = useState<string | null>(null)
+  /** Texte tapé puis abandonné sans choisir de pièce */
+  const [abandon, setAbandon] = useState(false)
   const champ = useRef<HTMLInputElement>(null)
   const liste = useRef<HTMLUListElement>(null)
 
@@ -35,7 +37,17 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
     : valeur && (libelleActuel ?? 'Pièce indisponible : choisissez-en une autre')
 
   const fermer = () => { setOuverte(false); setSaisie(null) }
+  // En quittant le champ : un nom écrit en entier vaut un choix, sinon on le dit.
+  const quitter = () => {
+    const texte = normaliser(saisie?.trim() ?? '')
+    const exactes = categories.flatMap((c) => c.pieces
+      .filter((p) => [p.nom, lieu(c.nom, p.nom)].some((nom) => normaliser(nom) === texte)))
+    if (exactes.length === 1) onChange(exactes[0]!.id)
+    else if (texte && !valeur) setAbandon(true)
+    fermer()
+  }
   const choisir = (id: string) => {
+    setAbandon(false)
     onChange(id)
     fermer()
     champ.current?.focus()
@@ -63,7 +75,7 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
 
   return (
     <div className={styles.formGroup} onKeyDown={clavier}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) fermer() }}>
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) quitter() }}>
       <label className={`${styles.formLabel} requis`} htmlFor="travail-piece">Pièce</label>
       <div className={styles.comboLigne}>
         <input
@@ -76,16 +88,22 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
           value={saisie ?? libelle}
           onFocus={(e) => e.target.select()}
           onClick={(e) => { if (!ouverte) { setOuverte(true); e.currentTarget.select() } }}
-          onChange={(e) => { setSaisie(e.target.value); setOuverte(true) }}
+          aria-invalid={(abandon && !valeur) || undefined}
+          aria-describedby={abandon && !valeur ? 'travail-piece-erreur' : undefined}
+          onChange={(e) => { setSaisie(e.target.value); setOuverte(true); setAbandon(false) }}
         />
         <button type="button" className={styles.comboBouton}
           // Sans cela, le champ perd le focus avant le clic (Safari) et la liste se rouvre aussitôt.
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => (ouverte ? fermer() : setOuverte(true))}>
+          // Le focus doit rester dans le composant : c'est sa sortie qui referme la liste.
+          onClick={(e) => { e.currentTarget.focus(); if (ouverte) fermer(); else setOuverte(true) }}>
           <span aria-hidden="true">{ouverte ? '▲' : '▼'}</span>
           <span className="sr-only">{ouverte ? 'Masquer' : 'Afficher'} la liste des pièces</span>
         </button>
       </div>
+      {abandon && !valeur && (
+        <p id="travail-piece-erreur" role="alert">Pièce non choisie : appuyez sur une pièce de la liste.</p>
+      )}
       {ouverte && (
         <ul ref={liste} className={styles.comboListe} onMouseDown={(e) => e.preventDefault()}>
           {visibles.map((c) => (
