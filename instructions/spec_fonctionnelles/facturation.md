@@ -25,6 +25,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 **Numérotation** : unique, chronologique et continue, sans trou.
 
 #### Paiement (`EMISE` → `PAYEE`)
+- Une facture peut être réglée en plusieurs paiements et par plusieurs moyens. Elle reste `EMISE` tant que leur somme ne couvre pas son montant ; le PDF « réglé » les liste tous.
 - Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas ; seule exception, le [lien de paiement CB et son QR code](paiement_cb_helloasso.md#lien-sur-les-documents-non-réglés) *(à développer)* ne sont pas reportés sur le PDF « réglé ».
 - Le PDF d'origine est conservé en plus.
 
@@ -33,7 +34,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
 - L'ancienne facture est conservée.
 - Le resp. location et le trésorier le peuvent aussi.
-- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps, sauf un [paiement CB](paiement_cb_helloasso.md#confirmation-du-paiement) déjà effectué en ligne : il est toujours enregistré.
+- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps, sauf un [paiement CB](paiement_cb_helloasso.md#confirmation-du-paiement) déjà effectué en ligne : il est toujours enregistré, rattaché au séjour. Il est repris sur la nouvelle facture, ou compte pour l'ancienne si la correction est abandonnée.
 
 #### Corriger une facture `PAYEE`
 **Le trésorier seul** (hors annulation de réservation, voir « Annulation et remboursement »), y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
