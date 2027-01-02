@@ -41,6 +41,9 @@ class PdfService {
         $loc_email    = esc( $facture['locataire_email_snapshot'] );
         $loc_adresse  = nl2br( esc( $facture['locataire_adresse_snapshot'] ) );
 
+        $accueil = empty( $facture['accueil_snapshot'] ) ? ''
+            : '<p>Vous avez été accueilli par ' . esc( $facture['accueil_snapshot'] ) . '.</p>';
+
         $periode = '';
         if ( ! empty( $periode_figee['date_debut'] ) ) {
             $debut    = date( 'd/m/Y', strtotime( $periode_figee['date_debut'] ) );
@@ -129,6 +132,7 @@ class PdfService {
   <table>
     <tr><td style="width:30%;color:#555;">Période</td><td>$periode</td></tr>
   </table>
+  $accueil
 
   <div class="section-title">Détail</div>
   <table>

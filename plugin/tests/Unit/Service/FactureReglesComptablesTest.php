@@ -94,6 +94,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->service = new FactureService(
             $repo, $lignes, $paiements, $config, Mockery::mock( LocataireRepository::class ),
             new FactureCalculService(), $pdf, $fichiers, Mockery::mock( EmailService::class ), $sejours, $transaction,
+            Mockery::mock( \Locagest\Service\GardeService::class )->shouldReceive( 'prenoms' )->andReturn( '' )->getMock(),
         );
     }
 

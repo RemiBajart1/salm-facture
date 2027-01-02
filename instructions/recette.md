@@ -89,3 +89,13 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Avec le thème réel : boutons, champs et titres gardent leurs marges et dimensions (le thème peut l'emporter sur la réinitialisation).
 - [ ] Pas de grand défilement vide sous l'en-tête du thème (la vue occupe au moins la hauteur de l'écran).
 - [ ] Visiteur non connecté : le lien de connexion ramène sur la page.
+
+## Planning des gardes
+
+- [ ] Chaque compte gardien a un prénom et un nom renseignés dans WordPress.
+- [ ] Gardien : prendre un séjour, se désister ; vérifier les e-mails reçus (resp. location, autres gardiens à moins de 14 jours).
+- [ ] Resp. location : ajouter et retirer un gardien.
+- [ ] Gardien non affecté : compte-rendu et checklist en lecture seule.
+- [ ] Facture : « Vous avez été accueilli par … » avec les prénoms.
+- [ ] Rappels 8 jours et 1 jour avant : vérifier leur arrivée en pré-production (planificateur WordPress).
+- [ ] Nouvel écran et liste gardien à 320 px, zoom 200 % et au clavier.

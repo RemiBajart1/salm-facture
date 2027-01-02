@@ -1,5 +1,6 @@
 import type { Acompte, DocumentHistorique,
   Sejour,
+  Gardien,
   SejourCategorie,
   LigneSejour,
   Facture,
@@ -134,6 +135,9 @@ function mapSejourCategorie(c: any): SejourCategorie {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapGardien = (g: any): Gardien => ({ id: String(g.id), nom: g.nom })
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSejour(s: any): Sejour {
   return {
     id:                    String(s.id),
@@ -166,6 +170,11 @@ function mapSejour(s: any): Sejour {
     nomGroupe:             s.nom_groupe ?? null,
     adresseLocataire:      s.locataire_adresse_snapshot ?? null,
     categories:            (s.categories ?? []).map(mapSejourCategorie),
+    ...(s.gardiens && {
+      gardiens:     s.gardiens.map(mapGardien),
+      deGarde:      Boolean(s.de_garde),
+      prenable:     Boolean(s.prenable),
+    }),
   }
 }
 
@@ -641,8 +650,8 @@ function mapChecklist(c: any): Checklist {
 
 export const checklistApi = {
   getBySejour: async (sejourId: string): Promise<ChecklistsSejour> => {
-    const data = await request<{ modifiable: boolean; checklists: unknown[] }>('GET', `/sejours/${sejourId}/checklists`)
-    return { modifiable: data.modifiable, checklists: data.checklists.map(mapChecklist) }
+    const data = await request<{ modifiable: boolean; peut_prendre?: boolean; liable?: boolean; checklists: unknown[] }>('GET', `/sejours/${sejourId}/checklists`)
+    return { modifiable: data.modifiable, peutPrendre: Boolean(data.peut_prendre), liable: data.liable !== false, checklists: data.checklists.map(mapChecklist) }
   },
 
   saisir: (sejourId: string, itemId: string, valeur: string) =>
@@ -704,6 +713,7 @@ export const compteRenduApi = {
     const d = await request<any>('GET', `/sejours/${sejourId}/compte-rendu`)
     return {
       modifiable:  d.modifiable,
+      peutPrendre: Boolean(d.peut_prendre),
       commentaire: d.commentaire,
       auteur:      d.auteur,
       nbNuitees:   d.nb_nuitees,
@@ -858,4 +868,13 @@ export const acompteApi = {
 
   supprimer: async (sejourId: string) =>
     mapAcompte(await request<unknown>('DELETE', `/sejours/${sejourId}/acompte`)),
+}
+
+export const gardeApi = {
+  prendre: (sejourId: string) => request<void>('POST', `/sejours/${sejourId}/gardes/moi`),
+  seDesister: (sejourId: string) => request<void>('DELETE', `/sejours/${sejourId}/gardes/moi`),
+
+  gardiens: async (): Promise<Gardien[]> => (await request<unknown[]>('GET', '/gardiens')).map(mapGardien),
+  affecter: (sejourId: string, userId: string) => request<void>('POST', `/sejours/${sejourId}/gardes/${userId}`),
+  retirer: (sejourId: string, userId: string) => request<void>('DELETE', `/sejours/${sejourId}/gardes/${userId}`),
 }

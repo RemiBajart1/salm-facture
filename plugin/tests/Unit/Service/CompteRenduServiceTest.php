@@ -6,15 +6,20 @@ namespace Locagest\Tests\Unit\Service;
 
 use Brain\Monkey\Functions;
 use Locagest\Repository\CompteRenduRepository;
+use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Repository\GardeRepository;
 use Locagest\Repository\PhotoRepository;
 use Locagest\Repository\SejourRepository;
 use Locagest\Service\ChecklistService;
 use Locagest\Service\CompteRenduService;
+use Locagest\Service\EmailService;
+use Locagest\Service\GardeService;
 use Locagest\Service\FileService;
 use Locagest\Service\PhotoService;
 use Locagest\Service\SejourService;
 use Locagest\Tests\Unit\LocagestUnitTestCase;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 use Mockery;
@@ -27,6 +32,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
     private SejourService $sejour_service;
     private PhotoRepository $photo_repo;
     private FileService $file_service;
+    private GardeRepository $garde_repo;
 
     protected function setUp(): void {
         parent::setUp();
@@ -39,8 +45,11 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $this->file_service   = Mockery::mock( FileService::class );
         $checklists           = Mockery::mock( ChecklistService::class );
         $checklists->shouldReceive( 'pour_sejour' )->andReturn( [ 'checklists' => [] ] );
+        $this->garde_repo     = Mockery::mock( GardeRepository::class );
+        $this->garde_repo->shouldReceive( 'find' )->andReturn( [ 'user_id' => 7 ] )->byDefault();
+        $garde                = new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ) );
         $this->service = new CompteRenduService(
-            $this->repo, $this->sejour_repo, $this->sejour_service, $checklists,
+            $this->repo, $garde, $this->sejour_service, $checklists,
             new PhotoService( $this->photo_repo, $this->file_service ),
         );
     }
@@ -100,7 +109,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $this->repo->shouldReceive( 'find' )->andReturn( null );
         $this->photo_repo->shouldReceive( 'find_by_objet' )->andReturn( [] );
 
-        $vue = $this->service->consulter( 1 );
+        $vue = $this->service->consulter( 1, false, 7 );
 
         $this->assertSame( 27, $vue['nb_nuitees'] );
         $this->assertTrue( $vue['modifiable'] );
@@ -139,7 +148,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $this->photo_repo->shouldNotReceive( 'delete' );
 
         $this->expectException( NotFoundException::class );
-        $this->service->supprimer_photo( 1, 9 );
+        $this->service->supprimer_photo( 1, 9, 7 );
     }
 
     public function test_n_ecrase_pas_la_saisie_d_un_autre_gardien(): void {
@@ -148,6 +157,15 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
 
         $this->expectException( ConflictException::class );
         $this->service->enregistrer( 1, 'RAS', 2, 7 );
+    }
+
+    public function test_refuse_un_gardien_non_affecte(): void {
+        $this->sejour( '2025-07-19', '2025-07-21' );
+        $this->garde_repo->shouldReceive( 'find' )->andReturn( null );
+        $this->repo->shouldNotReceive( 'save' );
+
+        $this->expectException( ForbiddenException::class );
+        $this->service->enregistrer( 1, 'RAS', null, 7 );
     }
 
     public function test_refuse_un_commentaire_absent(): void {
@@ -167,6 +185,6 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $this->file_service->shouldReceive( 'supprimer' )->once()->with( 'p' );
 
         $this->service->ajouter_photos( 1, [ [ 'content' => 'x', 'mime' => 'image/jpeg' ] ], 7 );
-        $this->service->supprimer_photo( 1, 2 );
+        $this->service->supprimer_photo( 1, 2, 7 );
     }
 }

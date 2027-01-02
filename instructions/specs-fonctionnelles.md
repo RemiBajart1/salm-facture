@@ -43,10 +43,10 @@ En plus du menu d'administration, la vue gardien s'affiche dans toute page du si
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
 | **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
 | **Pièces de la maison** | ❌ | ❌ | ❌ | ✏️ Configuration (catégories, pièces, ordre) |
-| **Checklist** | ✏️ Saisie (confirmation hors des dates) | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
-| **Compte-rendu de séjour** | 👁️ Séjours passés · ✏️ Saisie jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
+| **Checklist** | ✏️ Saisie (gardiens du séjour) · 👁️ Lecture | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
+| **Compte-rendu de séjour** | 👁️ Lecture · ✏️ Saisie par les gardiens du séjour jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
 | **Travaux** | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
-| **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |
+| **Planning des gardes** | 👁️ Liste séjours · ✏️ Prise de garde et désistement | ✏️ Gestion complète | ❌ | ❌ |
 
 > Arbitrages et précisions : [decisions.md](spec_fonctionnelles/decisions.md).
 >
@@ -78,5 +78,5 @@ Règle commune à tous les écrans (les gardiens ne sont pas à l'aise avec l'in
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) — signalement, suivi, résolution
-- [Planning des gardes](spec_fonctionnelles/planning_gardes.md) *(TODO)* — demandes, auto-attribution, validation
+- [Planning des gardes](spec_fonctionnelles/planning_gardes.md) — prise de garde, désistement, rappels
 - [Paiement CB HelloAsso](spec_fonctionnelles/paiement_cb_helloasso.md) *(TODO)* — lien et QR code de paiement, confirmation, annulation

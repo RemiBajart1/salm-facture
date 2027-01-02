@@ -68,6 +68,7 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         return new FactureService(
             $facture_repo, $ligne_repo, $paiement_repo, $config, Mockery::mock( LocataireRepository::class ),
             new FactureCalculService(), $pdf, $files, Mockery::mock( EmailService::class ), $sejour_service, $transaction,
+            Mockery::mock( \Locagest\Service\GardeService::class )->shouldReceive( 'prenoms' )->andReturn( '' )->getMock(),
         );
     }
 

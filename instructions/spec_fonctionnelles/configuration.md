@@ -35,3 +35,7 @@ Catégories par défaut (à la création de la feature) :
   - Téléphone facturation (`telephone_facturation`)
 - Délai de règlement (`delai_reglement_jours`) — défaut : 7 jours. La date d'échéance sur la facture = `date_facture + delai_reglement_jours`
 
+
+## Rappels de garde
+
+`garde_rappel_1_jours` (défaut 8) et `garde_rappel_2_jours` (défaut 1) : délais des [rappels](planning_gardes.md#notifications-e-mail-uniquement-pas-de-sms) avant l'arrivée.

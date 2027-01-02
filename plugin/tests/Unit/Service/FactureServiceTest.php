@@ -63,6 +63,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
             $this->file_service,
             $this->email_service,
             $this->sejour_service, $transaction,
+            Mockery::mock( \Locagest\Service\GardeService::class )->shouldReceive( 'prenoms' )->andReturn( '' )->getMock(),
         );
     }
 

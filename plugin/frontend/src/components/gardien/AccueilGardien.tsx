@@ -1,11 +1,12 @@
 import { formatDuree } from '../../utils/calcul'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import styles from './Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { useSejourList } from '../../hooks/useSejour'
 import type { Sejour } from '../../types'
 import { FactureGardien } from './FactureGardien'
+import { gardeApi, messageRefus } from '../../services/api'
 import { statutAffiche } from '../../utils/statut'
 import { aujourdhui } from '../../utils/dates'
 import { factureVerrouille } from '../../utils/facture'
@@ -23,7 +24,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   const [showAll, setShowAll] = useState(false)
   const mobile = useMediaQuery(MOBILE)
 
-  const { sejours: tous, loading, error } = useSejourList({
+  const { sejours: tous, loading, error, refresh } = useSejourList({
     actifOnly: !showAll,
     sort: 'asc',
   })
@@ -31,7 +32,35 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   // Le dernier séjour terminé reste à remplir tant que le suivant n'est pas arrivé.
   const recents = useSejourList({ sort: 'desc' }).sejours
 
-  if (loading) return <LoadingSpinner message="Chargement des séjours..." />
+  // Après une action sur une garde, le bouton actionné disparaît : le focus va sur la confirmation.
+  const [message, setMessage] = useState('')
+  const [refus, setRefus] = useState<string | null>(null)
+  const confirmation = useRef<HTMLOutputElement>(null)
+  useEffect(() => { if (message) confirmation.current?.focus() }, [message])
+
+  /** Bouton à l'origine d'un refus : le focus y revient à la fermeture du message. */
+  const origine = useRef<HTMLElement | null>(null)
+  const envoi = useRef(false)
+  const agir = async (action: () => Promise<string>) => {
+    if (envoi.current) return
+    envoi.current = true
+    origine.current = document.activeElement as HTMLElement | null
+    setMessage('')
+    setRefus(null)
+    try {
+      const fait = await action()
+      refresh()
+      setMessage(fait)
+    } catch (err) {
+      console.error('Erreur garde:', err)
+      setRefus(messageRefus(err, [403, 404, 409]) ?? "L'action n'a pas abouti, veuillez réessayer.")
+    } finally {
+      envoi.current = false
+    }
+  }
+
+  // Le rechargement après une action garde la liste affichée, et donc le focus.
+  if (loading && tous.length === 0) return <LoadingSpinner message="Chargement des séjours..." />
   if (error) return <ErrorBanner message={error} />
 
   const today = aujourdhui()
@@ -68,6 +97,9 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
         </label>
       </fieldset>
 
+      {refus && <ErrorBanner message={refus} onDismiss={() => { setRefus(null); origine.current?.focus() }} />}
+      <output ref={confirmation} tabIndex={-1} className={message ? styles.infoBox : undefined}>{message}</output>
+
       <button type="button" className={styles.libreBtn} onClick={onOuvrirTravaux}>
         <span aria-hidden="true">🔧</span> Travaux de la maison
       </button>
@@ -98,8 +130,32 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
             highlighted ? styles.sejourCardHighlighted : '',
           ].filter(Boolean).join(' ')
 
+          const avantArrivee = sejour.dateArrivee > today
+          const periode = `séjour du ${formatDate(sejour.dateArrivee)}`
+          const prendre = () => agir(async () => {
+            await gardeApi.prendre(sejour.id)
+            return `Vous êtes de garde : ${periode}.`
+          })
+          const seDesister = () => {
+            if (!window.confirm(`Vous désister de la garde du ${formatDate(sejour.dateArrivee)} ?`)) return
+            void agir(async () => {
+              await gardeApi.seDesister(sejour.id)
+              return `C'est noté : ${periode}.`
+            })
+          }
+
           const actions = (
             <>
+              {sejour.prenable && (
+                <button type="button" className={styles.libreBtn} onClick={prendre}>
+                  <span aria-hidden="true">✋</span> Prendre ce séjour<span className="sr-only">, {periode}</span>
+                </button>
+              )}
+              {avantArrivee && sejour.deGarde && (
+                <button type="button" className={styles.libreBtn} onClick={seDesister}>
+                  <span aria-hidden="true">✖</span> Me désister<span className="sr-only">, {periode}</span>
+                </button>
+              )}
               <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
                 <span aria-hidden="true">☑️</span> Checklist<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
               </button>
@@ -137,6 +193,11 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
               <div className={styles.sejourListSecondary}>
                 <span className={styles.sejourListNuits}>{formatDuree(sejour.nbNuits)}</span>
                 {sejour.objetSejour && <span>{sejour.objetSejour}</span>}
+                {!nonConfirme && sejour.gardiens && (
+                  <span>
+                    {sejour.gardiens.length > 0 ? `Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}` : !past && 'Pas encore de gardien'}
+                  </span>
+                )}
                 {highlighted && !isCurrent(sejour) && <span className="sr-only">Prochain séjour</span>}
                 {avecBadge && (
                   <span className={styles.sejourListBadge} data-statut={statut.cle}>

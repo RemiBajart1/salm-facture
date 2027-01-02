@@ -4,6 +4,7 @@ import { LoadingSpinner } from './LoadingSpinner'
 import { ErrorBanner } from './ErrorBanner'
 import { Photos } from './Photos'
 import { AvertissementDacp } from './AvertissementDacp'
+import { SaisieReservee } from './SaisieReservee'
 import { TravailForm } from '../travaux/TravailForm'
 import { messagePhotos } from '../travaux/statuts'
 import { ApiError, compteRenduApi, travailApi } from '../../services/api'
@@ -120,7 +121,8 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
 
   return (
     <div className={styles.scrollArea}>
-      {!modifiable && <div className={styles.infoBox}>Lecture seule.</div>}
+      {lectureSeule && <div className={styles.infoBox}>Lecture seule.</div>}
+      {!lectureSeule && <SaisieReservee sejourId={sejourId} modifiable={data.modifiable} peutPrendre={data.peutPrendre} onPris={charger} />}
       {modifiable && <AvertissementDacp />}
       {erreur && <ErrorBanner message={erreur} />}
 

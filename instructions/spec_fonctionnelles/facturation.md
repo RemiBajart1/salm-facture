@@ -262,6 +262,10 @@ Les champs suivants sont copiés en snapshot depuis `config_site` au moment de l
 
 `date_echeance` est calculée et stockée au moment de la génération — elle ne change pas si le délai de règlement est modifié ultérieurement.
 
+### 4.5 bis Gardiens sur la facture
+
+La facture et la facture complémentaire d'un séjour portent « Vous avez été accueilli par [prénom] » (ou « Marie et Paul »), prénom seul, figé à l'émission (`accueil_snapshot`). Rien sur la facture d'acompte, l'avoir, la facture d'annulation, ni sans gardien affecté. Un compte sans prénom renseigné n'est pas cité.
+
 ### 4.7 Immuabilité des factures
 
 Voir [§1.2](#12-règles-comptables--émission-paiement-correction).

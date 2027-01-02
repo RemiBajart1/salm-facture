@@ -10,6 +10,7 @@ const BASE = '/wp-json/locagest/v1'
 function reponse(modifiable: boolean) {
   return http.get(`${BASE}/sejours/1/checklists`, () => HttpResponse.json({
     modifiable,
+    liable: modifiable,
     checklists: [{ id: 1, nom: 'Ouverture', items: [{ id: 5, libelle: 'Ouvrir le portail', type: 'CASE', valeur: '' }] }],
   }))
 }

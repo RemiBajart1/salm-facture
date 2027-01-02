@@ -33,6 +33,7 @@ class FactureService {
         private readonly EmailService          $email_service,
         private readonly SejourService         $sejour_service,
         private readonly Transaction           $transaction,
+        private readonly GardeService          $garde_service,
     ) {}
 
     private const MODES = [ 'CHEQUE', 'ESPECES', 'VIREMENT' ];
@@ -530,6 +531,9 @@ class FactureService {
             'mention_tva_snapshot'         => $config['mention_tva']         ?? '',
             'lignes_snapshot'              => json_encode( $lignes, JSON_UNESCAPED_UNICODE ),
             'periode_snapshot'             => json_encode( array_intersect_key( $sejour, array_flip( [ 'date_debut', 'date_fin', 'nb_nuits' ] ) ) ),
+            // Personne n'est accueilli avant le séjour (acompte) ni après une annulation.
+            'accueil_snapshot'             => in_array( $type, [ 'FACTURE', 'COMPLEMENT' ], true ) && ( $sejour['statut'] ?? '' ) !== 'ANNULE'
+                ? $this->garde_service->prenoms( $sejour_id ) : '',
             'date_echeance'                => $this->echeance( $config ),
             'date_emission'                => current_time( 'Y-m-d' ),
         ] + $montants;

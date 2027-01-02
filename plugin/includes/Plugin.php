@@ -12,6 +12,7 @@ use Locagest\Api\BonReservationController;
 use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\CompteRenduController;
+use Locagest\Api\GardeController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
 use Locagest\Api\TravailController;
@@ -34,6 +35,9 @@ use Locagest\Db\Migration214;
 use Locagest\Db\Migration215;
 use Locagest\Db\Migration216;
 use Locagest\Db\Migration217;
+use Locagest\Db\Migration218;
+use Locagest\Repository\GardeRepository;
+use Locagest\Service\GardeService;
 use Locagest\Repository\PieceRepository;
 use Locagest\Repository\TravailRepository;
 use Locagest\Service\PieceService;
@@ -77,7 +81,8 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.17.0';
+    private const DB_VERSION        = '1.18.0';
+    private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
      * Pages proposées dans le menu de la barre du haut, par rôle : route de l'application => libellé.
@@ -88,6 +93,7 @@ class Plugin {
             '/responsable?onglet=nouveau'   => 'Nouveau séjour',
             '/responsable?onglet=confirmer' => 'À confirmer',
             '/responsable?onglet=sejours'   => 'Séjours & factures',
+            '/responsable?onglet=planning'  => 'Planning des gardes',
         ] ],
         'locagest_tresorier' => [ 'Trésorerie', [
             '/admin?onglet=dashboard' => 'Tableau de bord',
@@ -106,6 +112,7 @@ class Plugin {
     private PaiementService  $paiement_svc;
     private SupplementService $supplement_svc;
     private FactureCalculService $calcul_svc;
+    private GardeService     $garde_svc;
 
     // ── Accesseurs pour les tests d'intégration ───────────────────────────────
     public function sejour_service():     SejourService      { return $this->sejour_svc; }
@@ -126,6 +133,8 @@ class Plugin {
         $instance->build_services();
         add_action( 'rest_api_init',         [ $instance, 'register_routes' ] );
         add_action( 'init',                  [ $instance, 'maybe_migrate' ] );
+        add_action( 'init',                  [ $instance, 'planifier_rappels' ] );
+        add_action( self::TACHE_RAPPELS,     [ $instance->garde_svc, 'envoyer_rappels' ] );
         add_action( 'rest_api_init',         [ $instance, 'register_file_download_route' ] );
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
@@ -183,10 +192,19 @@ class Plugin {
         Migration215::run();
         Migration216::run();
         Migration217::run();
+        Migration218::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
+    /** Rappels de garde : une fois par jour, par le planificateur de WordPress. */
+    public function planifier_rappels(): void {
+        if ( ! wp_next_scheduled( self::TACHE_RAPPELS ) ) {
+            wp_schedule_event( time(), 'daily', self::TACHE_RAPPELS );
+        }
+    }
+
     public static function deactivate(): void {
+        wp_clear_scheduled_hook( self::TACHE_RAPPELS );
         self::remove_roles();
     }
 
@@ -212,6 +230,7 @@ class Plugin {
             Migration215::run();
             Migration216::run();
             Migration217::run();
+            Migration218::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -243,11 +262,12 @@ class Plugin {
             new TravailService( new TravailRepository(), $piece_repo, $this->sejour_svc, $photo_service ),
             new PieceService( $piece_repo, new Transaction() ),
         ) )->register_routes();
-        $checklist_service = new ChecklistService( new ChecklistRepository(), $this->sejour_svc );
+        ( new GardeController( $this->garde_svc ) )->register_routes();
+        $checklist_service = new ChecklistService( new ChecklistRepository(), $this->sejour_svc, $this->garde_svc );
         ( new ChecklistController( $checklist_service ) )->register_routes();
         ( new CompteRenduController( new CompteRenduService(
             new CompteRenduRepository(),
-            $sejour_repo,
+            $this->garde_svc,
             $this->sejour_svc,
             $checklist_service,
             $photo_service,
@@ -271,7 +291,8 @@ class Plugin {
         $file_service         = new FileService();
         $email_service        = new EmailService( $config_repo );
         $this->sejour_svc     = new SejourService( $sejour_repo, $categorie_repo, $tarif_repo, $locataire_repo, $config_repo, $item_repo, $ligne_repo, $facture_repo, new Transaction() );
-        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction() );
+        $this->garde_svc      = new GardeService( new GardeRepository(), $sejour_repo, $config_repo, $email_service );
+        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction(), $this->garde_svc );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
         $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );
     }
@@ -526,6 +547,7 @@ class Plugin {
             $this->paiement_svc,
             $this->supplement_svc,
             $ligne_repo,
+            $this->garde_svc,
         );
     }
 
