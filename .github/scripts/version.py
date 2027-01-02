@@ -105,6 +105,17 @@ def historique(releases, version, date, lignes):
     return [versions[cle] for cle in sorted(versions, reverse=True)]
 
 
+def derniere_pre_version(version, tags):
+    numero = numero_rc(version, tags) - 1
+    return f"v{version}-rc.{numero}" if numero else None
+
+
+def texte_release(reference, prs):
+    """Corps d'une release : « En bref » puis le détail par pull request."""
+    bref = "".join(f"- {ligne}\n" for ligne in en_bref(reference, prs))
+    return f"## {SECTION_RELEASE}\n\n{bref}\n{notes(reference, prs)}"
+
+
 def commande(*args):
     return subprocess.run(args, check=True, capture_output=True, text=True).stdout
 
@@ -137,18 +148,24 @@ def calculer():
     # Rien de neuf depuis la production : on redéploie la même version, sans pré-version.
     inchangee = precedente is not None and not commits
     version_test = version if inchangee else f"{version}-rc.{numero_rc(version, tags)}"
-    texte = "Aucun changement depuis la dernière mise en production.\n" if inchangee else notes(precedente, prs)
-
     lignes = en_bref(precedente, prs)
-    bref = "".join(f"- {ligne}\n" for ligne in lignes)
-    texte = f"## {SECTION_RELEASE}\n\n{bref}\n{texte}"
+    texte = texte_release(precedente, prs)
+    if inchangee:
+        texte = f"## {SECTION_RELEASE}\n\n- {SANS_CHANGEMENT_VISIBLE}\n\nAucun changement depuis la dernière mise en production.\n"
+    # Avant la première mise en production, une pré-version décrit ce qui a changé depuis la précédente.
+    texte_test = texte
+    reference_test = derniere_pre_version(version, tags)
+    if precedente is None and reference_test:
+        commits_test = commande("git", "rev-list", f"{reference_test}..HEAD").split()
+        texte_test = texte_release(reference_test, prs_fusionnees(depot, commits_test))
     # Une seule ligne de JSON : les textes des PR ne peuvent pas refermer le bloc de sortie.
     versions = json.dumps(historique(releases_publiees(depot), version, datetime.date.today().isoformat(), lignes))
 
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as sortie:
-        sortie.write(f"version={version}\nversion_test={version_test}\nhistorique={versions}\nnotes<<FIN_DES_NOTES\n{texte}FIN_DES_NOTES\n")
+        sortie.write(f"version={version}\nversion_test={version_test}\nhistorique={versions}\nnotes<<FIN_DES_NOTES\n{texte}FIN_DES_NOTES\n"
+                     f"notes_test<<FIN_DES_NOTES\n{texte_test}FIN_DES_NOTES\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as resume:
-        resume.write(f"# Version {version} (test : {version_test})\n\n{texte}")
+        resume.write(f"# Version {version} (test : {version_test})\n\n{texte_test}")
 
 
 if __name__ == "__main__":

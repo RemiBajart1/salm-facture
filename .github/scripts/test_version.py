@@ -1,7 +1,11 @@
+import os
+import tempfile
 import unittest
+from unittest import mock
 
-from version import (SANS_CHANGEMENT_VISIBLE, derniere_production, en_bref, historique, lignes_section, notes,
-                     numero_rc, version_suivante)
+import version
+from version import (SANS_CHANGEMENT_VISIBLE, derniere_pre_version, derniere_production, en_bref, historique,
+                     lignes_section, notes, numero_rc, version_suivante)
 
 
 def pr(numero, titre, corps=""):
@@ -36,6 +40,35 @@ class VersionTest(unittest.TestCase):
     def test_numero_de_pre_version(self):
         self.assertEqual(1, numero_rc("1.1.0", ["v1.0.0"]))
         self.assertEqual(11, numero_rc("1.1.0", ["v1.1.0-rc.2", "v1.1.0-rc.10", "v1.2.0-rc.20"]))
+
+    def test_derniere_pre_version(self):
+        self.assertIsNone(derniere_pre_version("1.0.0", []))
+        self.assertEqual("v1.0.0-rc.10", derniere_pre_version("1.0.0", ["v1.0.0-rc.2", "v1.0.0-rc.10"]))
+
+    def test_pre_version_avant_la_premiere_production(self):
+        def commande(*args):
+            if args[:2] == ("git", "tag"):
+                return "v1.0.0-rc.1\n"
+            self.assertEqual(("git", "rev-list", "v1.0.0-rc.1..HEAD"), args)
+            return "abc\n"
+
+        fusion = {**pr(7, "feat(a): nouveau", "## Note de version\n- Un écran."),
+                  "merged_at": "x", "base": {"ref": "main"}}
+        with tempfile.TemporaryDirectory() as dossier:
+            sortie = os.path.join(dossier, "sortie")
+            env = {"GITHUB_REPOSITORY": "o/r", "GITHUB_OUTPUT": sortie,
+                   "GITHUB_STEP_SUMMARY": os.path.join(dossier, "resume")}
+            with mock.patch.dict(os.environ, env), \
+                    mock.patch.object(version, "commande", commande), \
+                    mock.patch.object(version, "prs_fusionnees", return_value=[fusion]), \
+                    mock.patch.object(version, "releases_publiees", return_value=[]):
+                version.calculer()
+            with open(sortie, encoding="utf-8") as f:
+                production, test = f.read().split("notes_test<<")
+        self.assertIn("Première version.", production)
+        self.assertIn("- Un écran.", test)
+        self.assertIn("- a : nouveau (#7)", test)
+        self.assertNotIn("Première version.", test)
 
     def test_notes(self):
         texte = notes((1, 0, 0), [pr(5, "fix(facture): arrondi"), pr(4, "feat: export"), pr(6, "chore(ci): cache")])
