@@ -23,7 +23,8 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [mode, setMode] = useState<ModePaiement>('CHEQUE')
   const [numeroCheque, setNumeroCheque] = useState('')
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
-  const fileInputRef = useRef<HTMLInputElement>(null)
+  const appareilRef = useRef<HTMLInputElement>(null)
+  const galerieRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
   const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -42,6 +43,13 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   }, [sejour])
 
   const photoManquante = mode === 'CHEQUE' && photoFiles.length === 0
+
+  // Les photos s'ajoutent les unes aux autres : l'appareil photo n'en rend qu'une à la fois.
+  const ajouterPhotos = (input: HTMLInputElement) => {
+    const ajoutees = Array.from(input.files ?? [])
+    input.value = ''
+    setPhotoFiles((photos) => [...photos, ...ajoutees])
+  }
 
   const handleConfirmer = async () => {
     if (!sejour) return
@@ -107,38 +115,54 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         {mode === 'CHEQUE' && (
           <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <h2 className={styles.cardTitle}>Photo du chèque (obligatoire)</h2>
+            {/* `capture` sans `multiple` : sinon le téléphone peut ne pas proposer l'appareil photo. */}
             <input
-              ref={fileInputRef}
+              ref={appareilRef}
+              data-testid="photo-appareil"
               type="file"
-              required
               accept="image/*"
-              style={{ display: 'none' }}
-              multiple
-            onChange={(e) => {
-                setPhotoFiles(Array.from(e.target.files ?? []))
-              }}
+              capture="environment"
+              hidden
+              onChange={(e) => ajouterPhotos(e.target)}
             />
+            <input
+              ref={galerieRef}
+              data-testid="photo-galerie"
+              type="file"
+              accept="image/*"
+              multiple
+              hidden
+              onChange={(e) => ajouterPhotos(e.target)}
+            />
+            {photoFiles.length > 0 && (
+              <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {photoFiles.map((f, i) => (
+                  <li key={`${i}-${f.name}`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--forest)' }}>
+                    <span aria-hidden="true">✅</span>
+                    <span style={{ flex: 1, overflowWrap: 'anywhere' }}>Photo {i + 1} : {f.name}</span>
+                    <button
+                      type="button"
+                      style={{ minHeight: 32 }}
+                      onClick={() => setPhotoFiles((photos) => photos.filter((_, j) => j !== i))}
+                    >
+                      Retirer <span className="sr-only">la photo {i + 1}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <output className="sr-only">{photoFiles.length > 0 ? `Photos du chèque : ${photoFiles.length}` : ''}</output>
+            <button type="button" className={styles.photoArea} onClick={() => appareilRef.current?.click()}>
+              <span style={{ fontSize: 32 }} aria-hidden="true">📷</span>
+              <span style={{ fontSize: 13 }}>Prendre une photo</span>
+            </button>
             <button
               type="button"
-              className={`${styles.photoArea} ${photoFiles.length > 0 ? styles.photoAreaDone : ''}`}
-              onClick={() => fileInputRef.current?.click()}
+              className={styles.libreBtn}
+              style={{ justifyContent: 'center' }}
+              onClick={() => galerieRef.current?.click()}
             >
-              {photoFiles.length > 0 ? (
-                <>
-                  <div style={{ fontSize: 32 }} aria-hidden="true">✅</div>
-                  <span className="sr-only">Photos sélectionnées, appuyer pour changer :</span>
-                  {photoFiles.map((f) => (
-                    <div key={f.name} style={{ fontSize: 13, color: 'var(--forest)' }}>{f.name}</div>
-                  ))}
-                </>
-              ) : (
-                <>
-                  <div style={{ fontSize: 32 }} aria-hidden="true">📷</div>
-                  <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-                    Appuyer pour prendre une ou plusieurs photos du chèque
-                  </div>
-                </>
-              )}
+              <span aria-hidden="true">🖼️</span> Choisir dans la galerie
             </button>
             <div className={styles.formGroup}>
               <label className={styles.formLabel} htmlFor="numero-cheque">

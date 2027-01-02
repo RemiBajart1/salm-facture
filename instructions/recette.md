@@ -8,6 +8,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 
 ## Compte-rendu de séjour
 - [ ] **Photo depuis un téléphone** (iPhone et Android) : appareil photo puis galerie, plusieurs photos d'un coup ; vérifier l'orientation, la netteté et le temps d'envoi en 4G
+- [ ] **Photo du chèque sur téléphone** (iPhone et Android) : « Prendre une photo » ouvre directement l'appareil photo ; en prendre deux, en ajouter une de la galerie, en retirer une, puis encaisser
 - [ ] **Photo depuis un ordinateur** : JPG et PNG acceptés, message compréhensible pour un HEIC, refus à la 11ᵉ photo
 - [ ] **Consultation d'une photo** : clic sur la vignette, puis lien devenu expiré après 15 minutes
 - [ ] **Accès direct aux fichiers** : l'adresse d'une photo sous `uploads/locagest/photos/` est refusée par le serveur de production

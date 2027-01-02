@@ -68,7 +68,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
 #### Règlement et traitements
-- Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).
+- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**).
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 

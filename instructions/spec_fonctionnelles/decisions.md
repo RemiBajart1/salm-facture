@@ -186,3 +186,8 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Que montre la carte d'un séjour ? | Dates, puis groupe et nom prénom. Pas de badge « À venir ». |
 | Actions sur mobile ? | Regroupées sous un menu « Actions » par séjour. |
 | Marges latérales ? | Supprimées sur la vue gardien. |
+
+## Photo du chèque (2027-01-02)
+| Question | Décision |
+|---|---|
+| Comment ajouter la photo ? | Deux boutons : « Prendre une photo » et « Choisir dans la galerie ». Les photos s'ajoutent et se retirent une par une. |

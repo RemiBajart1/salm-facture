@@ -566,12 +566,6 @@
   transition: border-color 0.2s;
 }
 
-.photoAreaDone {
-  border-style: solid;
-  border-color: var(--forest-lt);
-  background: var(--green-dim);
-}
-
 /* ── Bottom bar ── */
 .bottomBar {
   padding: 12px 20px 0;
