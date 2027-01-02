@@ -91,6 +91,7 @@ Effet atomique :
    (prix unitaire = montant / quantité) et devient le prix de l'article au catalogue.
 4. Dès que la facture du séjour est émise ou payée (hors correction), le montant **ne change plus** :
    un montant différent est refusé (409), le champ est grisé. La promotion reste possible au montant du gardien.
+   Pendant la correction d'une facture payée, seul le trésorier change le montant (403 sinon).
 
 ## Données par défaut
 Les données par défaut (initialisation de la base, mockups) sont les suivantes :

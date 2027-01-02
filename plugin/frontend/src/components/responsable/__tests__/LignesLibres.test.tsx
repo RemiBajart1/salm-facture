@@ -42,6 +42,7 @@ describe('LignesLibres — montant validé', () => {
   it('verrouille le montant quand la facture est établie', async () => {
     const champ = await afficher(true)
     expect(champ).toBeDisabled()
+    expect(champ).toHaveAccessibleDescription(/montant figé/)
     expect(screen.getByText(/montant figé/)).toBeInTheDocument()
     await valider()
     expect(adminApi.promouvoirLigne).toHaveBeenCalledWith('7', expect.objectContaining({ montant: undefined }))

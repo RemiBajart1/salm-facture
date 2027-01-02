@@ -181,18 +181,22 @@ class AdminController {
         } );
     }
 
-    public function list_lignes_libres(): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->item_service->lignes_en_attente() );
+    public function list_lignes_libres( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( fn() => $this->item_service->lignes_en_attente( $this->est_tresorier( $request ) ) );
     }
 
     public function promouvoir( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
             $id   = (int) $request->get_param( 'id' );
             $data = (array) $request->get_json_params();
-            $item = $this->item_service->promouvoir( $id, $data );
+            $item = $this->item_service->promouvoir( $id, $data, $this->est_tresorier( $request ) );
             AuditLog::log( $request, 'ligne_libre.promouvoir', [ 'ligne_id' => $id, 'montant' => $data['montant'] ?? null ] );
             return new \WP_REST_Response( $item, 200 );
         } );
+    }
+
+    private function est_tresorier( \WP_REST_Request $request ): bool {
+        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
     }
 
     private function valider_reglage( string $cle, string $valeur ): void {

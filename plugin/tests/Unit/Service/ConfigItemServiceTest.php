@@ -6,6 +6,7 @@ namespace Locagest\Tests\Unit\Service;
 
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\FactureRepository;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
@@ -187,6 +188,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
             [ 'id' => 10, 'sejour_id' => 3, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'quantite' => '1.000', 'prix_unitaire' => '5.00', 'prix_total' => '5.00' ]
         );
         $factures = Mockery::mock( FactureRepository::class );
+        $factures->shouldReceive( 'verrouiller_sejour' )->with( 3 );
         $factures->shouldReceive( 'find_active_by_sejour' )->with( 3 )->andReturn( $facture );
         return new ConfigItemService( $this->item_repo, $this->ligne_repo, $factures );
     }
@@ -216,5 +218,20 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 6 ] );
 
         $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 5 ] );
+    }
+
+    public function test_pendant_la_correction_d_une_facture_payee_seul_le_tresorier_change_le_montant(): void {
+        $service = $this->promotion_avec_facture( [ 'statut' => 'PAYEE', 'numero' => 'F-1', 'correction_ouverte_le' => '2027-01-02 10:00:00' ] );
+        $this->item_repo->shouldReceive( 'create' )->once()->andReturn( 6 );
+        $this->ligne_repo->shouldReceive( 'promouvoir' )->once();
+        $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 6 ] );
+
+        try {
+            $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 8.5 ] );
+            $this->fail( 'Le responsable location ne doit pas changer le montant.' );
+        } catch ( ForbiddenException $e ) {
+            $this->assertSame( 403, $e->getHttpStatus() );
+        }
+        $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 8.5 ], true );
     }
 }

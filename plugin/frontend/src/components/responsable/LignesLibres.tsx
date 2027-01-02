@@ -122,10 +122,11 @@ export function LignesLibres() {
                   }}
                   erreur={refus[ligne.id]}
                   disabled={ligne.montantVerrouille}
+                  aria-describedby={ligne.montantVerrouille ? `fige-${ligne.id}` : undefined}
                   style={{ width: 90, padding: '8px 10px' }}
                 />
                 {ligne.montantVerrouille && (
-                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  <span id={`fige-${ligne.id}`} style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     Facture établie : montant figé.
                   </span>
                 )}
