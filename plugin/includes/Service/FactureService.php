@@ -212,7 +212,8 @@ class FactureService {
 
     /** Avoir qui porte à la fois des frais d'annulation et la déduction de l'acompte. */
     private static function est_avoir_d_annulation( array $document ): bool {
-        return ( $document['type'] ?? '' ) === 'AVOIR' && (bool) array_filter(
+        // L'avoir d'une facture d'acompte n'a pas de frais : il ne compte pas.
+        return ( $document['type'] ?? '' ) === 'AVOIR' && ! self::est_document_acompte( $document ) && (bool) array_filter(
             self::lignes_figees( $document ),
             fn( $l ) => $l['type_ligne'] === 'ACOMPTE' && (float) $l['prix_total'] < 0
         );

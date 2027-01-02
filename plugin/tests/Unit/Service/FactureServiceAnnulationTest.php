@@ -131,4 +131,16 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         $this->assertSame( -180.0, (float) $avoir['montant_total'] );
         $this->assertSame( 5, $avoir['facture_origine_id'] );
     }
+
+    public function test_l_avoir_d_un_acompte_supprime_n_empeche_pas_l_annulation(): void {
+        // Seul document du séjour : l'avoir d'une facture d'acompte saisie par erreur.
+        $this->creee = [
+            'id' => 6, 'numero' => 'AV-2026-001', 'type' => 'AVOIR', 'statut' => 'PAYEE', 'montant_total' => -300,
+            'lignes_snapshot' => json_encode( [ [ 'type_ligne' => 'ACOMPTE', 'libelle' => 'Acompte', 'quantite' => -1, 'prix_unitaire' => 300, 'prix_total' => -300 ] ] ),
+        ];
+
+        $facture = $this->service()->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'FACTURE', $facture['type'] );
+    }
 }

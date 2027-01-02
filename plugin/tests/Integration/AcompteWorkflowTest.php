@@ -95,6 +95,19 @@ class AcompteWorkflowTest extends LocagestIntegrationTestCase {
         $factures->annuler( $id, 'ACOMPTE', false, false );
     }
 
+    public function test_annuler_apres_suppression_d_un_acompte_errone(): void {
+        $factures = $this->make_plugin()->facture_service();
+        $id       = (int) $this->sejour_saisi()['id'];
+        $this->acompte_service()->enregistrer( $id, $this->saisie_acompte( 300 ), [], false, false );
+        $this->acompte_service()->supprimer( $id, true );
+
+        $facture = $factures->annuler( $id, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'FACTURE', $facture['type'] );
+        $this->assertSame( 720.0, (float) $facture['montant_total'] );
+        $this->assertSame( [ false, false, false ], array_column( $factures->historique( $id ), 'annulation' ) );
+    }
+
     private function acompte_service(): AcompteService {
         $plugin = $this->make_plugin();
         $bons   = new \Locagest\Service\BonReservationService(
