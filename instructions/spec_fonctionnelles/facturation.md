@@ -84,7 +84,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.
 
 #### Règlement et traitements
-- Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).
+- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**).
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 

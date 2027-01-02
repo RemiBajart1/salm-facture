@@ -195,6 +195,11 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Actions sur mobile ? | Regroupées sous un menu « Actions » par séjour. |
 | Marges latérales ? | Supprimées sur la vue gardien. |
 
+## Photo du chèque (2027-01-02)
+| Question | Décision |
+|---|---|
+| Comment ajouter la photo ? | Deux boutons : « Prendre une photo » et « Choisir dans la galerie ». Les photos s'ajoutent et se retirent une par une. |
+
 ## Validation d'une saisie libre ([supplements_catalogue.md](supplements_catalogue.md#promotion-dune-saisie-libre--catalogue), 2027-01-02)
 | Question | Décision |
 |---|---|
