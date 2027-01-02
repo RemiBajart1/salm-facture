@@ -21,9 +21,15 @@ export async function reduirePhoto(fichier: File): Promise<Blob> {
   )
 }
 
-/** Une photo à la fois : décoder toute une galerie d'un coup saturerait la mémoire du téléphone. */
-export async function reduirePhotos(fichiers: File[]): Promise<Blob[]> {
+/**
+ * Une photo à la fois : décoder toute une galerie d'un coup saturerait la mémoire du téléphone.
+ * Une photo illisible n'écarte pas les autres : son erreur est renvoyée avec les images réussies.
+ */
+export async function reduirePhotos(fichiers: File[]): Promise<{ images: Blob[]; erreur?: unknown }> {
   const images: Blob[] = []
-  for (const fichier of fichiers) images.push(await reduirePhoto(fichier))
-  return images
+  let erreur: unknown
+  for (const fichier of fichiers) {
+    await reduirePhoto(fichier).then((image) => images.push(image), (err: unknown) => { erreur = err })
+  }
+  return { images, erreur }
 }

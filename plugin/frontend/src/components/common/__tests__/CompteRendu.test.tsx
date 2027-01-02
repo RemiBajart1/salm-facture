@@ -8,7 +8,7 @@ import { CompteRendu } from '../CompteRendu'
 
 const BASE = '/wp-json/locagest/v1'
 
-vi.mock('../../../utils/photo', () => ({ reduirePhotos: async (f: File[]) => f, FormatPhotoError: class extends Error {} }))
+vi.mock('../../../utils/photo', () => ({ reduirePhotos: async (f: File[]) => ({ images: f }), FormatPhotoError: class extends Error {} }))
 
 function reponse(modifiable: boolean) {
   return http.get(`${BASE}/sejours/1/compte-rendu`, () => HttpResponse.json({

@@ -57,7 +57,11 @@ export function Photos({ photos, modifiable, onAjouter, onSupprimer }: PhotosPro
         <>
           {envoi && <p aria-hidden="true">Envoi…</p>}
           <ChoixPhotos envoi={envoi} onChoisir={(fichiers) =>
-            void executer(async () => onAjouter(await reduirePhotos(fichiers)), 'Envoi des photos…', 'Photos ajoutées')} />
+            void executer(async () => {
+              const { images, erreur } = await reduirePhotos(fichiers)
+              if (images.length) await onAjouter(images)
+              if (erreur) throw erreur
+            }, 'Envoi des photos…', 'Photos ajoutées')} />
         </>
       )}
     </div>
