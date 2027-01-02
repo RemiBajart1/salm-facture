@@ -95,6 +95,29 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Que contient la base de facturation ? | Au choix du resp. location : forfait hébergement, avec ou sans énergie. |
 | Peut-on annuler sans frais ? | Oui ; choix par défaut si le séjour est dans plus de 2 mois. |
 
+## Consultation gardien ([vue_gardien.md](vue_gardien.md))
+
+| Question | Réponse |
+|---|---|
+| Quel statut afficher pour un séjour facturé ? | Un libellé dérivé de la facture ; le statut en base ne change pas. |
+
+## Règles comptables ([facturation.md](facturation.md#12-règles-comptables--émission-paiement-correction))
+
+Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le métier.
+
+| Question | Réponse |
+|---|---|
+| Quels statuts de facture ? | `EMISE` et `PAYEE`. Aucune ne se modifie. |
+| Comment corriger une facture émise ? | Nouvelle facture « annule et remplace » ; avertissement après 4 h, sans blocage. |
+| Qui corrige une facture payée ? | Le trésorier seul, par avoir et/ou facture complémentaire. |
+| Que se passe-t-il au paiement ? | Le PDF est régénéré avec date, mode et référence ; numéro et contenu inchangés. |
+| Régime de TVA ? | Franchise ; mention modifiable par le trésorier. |
+| Une correction abandonnée ? | L'ancienne facture reste valable tant que rien ne la remplace. |
+| Casse découverte après le règlement ? | Le trésorier seul corrige la saisie ; l'application déduit avoir ou complément. |
+| Numérotation des avoirs ? | Série dédiée `AV-AAAA-NNN`. |
+| Remboursement d'un avoir ? | Date et mode notés par le trésorier. |
+| Compteur « Planifiés » ? | Les séjours à venir seulement. |
+
 ## Sécurité (revue de décembre 2026)
 
 | Question | Réponse |
@@ -126,6 +149,13 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Quand relever la cuve ? | À l'ouverture et à la fermeture de la maison. |
 | Comment la saisir ? | Entier en litres, de 0 à 40 000 (bornes non contournables). Boutons − / + par 100 L comme simple aide à la saisie. |
 
+## Statuts du séjour et de la facture
+
+| Question | Réponse |
+|---|---|
+| Que doit-on enregistrer comme statut du séjour ? | La réservation seulement : `NON_CONFIRME`, `PLANIFIE` (confirmée), `ANNULE`. « À venir / En cours / Terminé » se calculent d'après les dates. |
+| Peut-on saisir hors des dates du séjour ? | Oui, après un avertissement « vous modifiez un séjour futur/passé » à confirmer. Pas de bouton « marquer en cours ». |
+
 ## Rôles
 
 | Question | Réponse |
@@ -142,3 +172,10 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
 - [supplements_catalogue.md](supplements_catalogue.md) : les suppléments obligatoires doivent être ajoutés à la création du séjour. Le code ne crée la ligne que pour « déjà membre » ; sinon elle apparaît à la saisie des suppléments par le gardien.
+
+## Coordonnées et étapes (janvier 2027)
+
+| Question | Réponse |
+|---|---|
+| Le gardien peut-il changer l'adresse de facturation ? | Oui, en première étape, avant d'établir la facture. |
+| Comment montrer les étapes ? | Fil d'Ariane nommé : Coordonnées, Participants, Suppléments, Récapitulatif. |

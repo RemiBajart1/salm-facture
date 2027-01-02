@@ -1,28 +1,38 @@
 import { useState } from 'react'
 import styles from './Desktop.module.css'
+import { SaisieCoordonnees } from '../gardien/SaisieCoordonnees'
+import { FilAriane } from '../common/FilAriane'
 import { SaisiePersonnes } from '../gardien/SaisiePersonnes'
 import { SaisieSupplements } from '../gardien/SaisieSupplements'
 import { Recapitulatif } from '../gardien/Recapitulatif'
+import { Encaissement } from '../gardien/Encaissement'
 import type { GardienStep } from '../../pages/GardienPage'
 
 /**
  * Correction d'un séjour par le resp. location ou le trésorier, avec les écrans de saisie du gardien :
  * effectifs, suppléments puis génération de la facture.
  */
-export function CorrigerSaisie({ sejourId, onClose }: { sejourId: string; onClose: () => void }) {
-  const [step, setStep] = useState<GardienStep>('personnes')
+export function CorrigerSaisie({ sejourId, onClose, etapeInitiale = 'coordonnees' }: {
+  sejourId: string
+  onClose: () => void
+  etapeInitiale?: GardienStep
+}) {
+  const [step, setStep] = useState<GardienStep>(etapeInitiale)
 
   const naviguer = (suivant: GardienStep) => {
-    if (suivant === 'personnes' || suivant === 'supplements' || suivant === 'recapitulatif') setStep(suivant)
+    if (suivant === 'coordonnees' || suivant === 'personnes' || suivant === 'supplements' || suivant === 'recapitulatif' || suivant === 'encaissement') setStep(suivant)
     else onClose()
   }
 
   return (
     <div>
       <button type="button" className={styles.tblEdit} onClick={onClose}>Fermer la correction</button>
+      <FilAriane step={step} onNavigate={naviguer} />
+      {step === 'coordonnees'   && <SaisieCoordonnees onNavigate={naviguer} sejourId={sejourId} />}
       {step === 'personnes'     && <SaisiePersonnes onNavigate={naviguer} sejourId={sejourId} />}
       {step === 'supplements'   && <SaisieSupplements onNavigate={naviguer} sejourId={sejourId} />}
       {step === 'recapitulatif' && <Recapitulatif onNavigate={naviguer} sejourId={sejourId} />}
+      {step === 'encaissement'  && <Encaissement onNavigate={naviguer} sejourId={sejourId} />}
     </div>
   )
 }

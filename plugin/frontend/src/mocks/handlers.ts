@@ -130,6 +130,9 @@ const mockFacture = {
   montant_total:       4078.88,
   email_envoye:        false,
   pdf_url:             null,
+  solde:               0,
+  correction_ouverte:  false,
+  documents:           [] as unknown[],
 }
 
 const mockCompteRendu: Record<string, string> = {}
@@ -481,7 +484,22 @@ export const handlers = [
   }),
 
   /* Générer facture */
-  http.post(`${BASE}/sejours/:id/facture`, () => HttpResponse.json(mockFacture, { status: 202 })),
+  http.post(`${BASE}/sejours/:id/facture`, () => {
+    mockFacture.statut = 'EMISE'
+    mockFacture.correction_ouverte = false
+    mockFacture.solde = mockFacture.montant_total
+    return HttpResponse.json(mockFacture, { status: 201 })
+  }),
+
+  /* Coordonnées du locataire */
+  http.patch(`${BASE}/sejours/:id/coordonnees`, () => HttpResponse.json({})),
+
+  /* Encaisser le solde */
+  http.post(`${BASE}/sejours/:id/facture/regler`, () => {
+    mockFacture.statut = 'PAYEE'
+    mockFacture.solde = 0
+    return HttpResponse.json(mockFacture)
+  }),
 
   /* Lire facture */
   http.get(`${BASE}/sejours/:id/facture`, () => HttpResponse.json(mockFacture)),
@@ -489,10 +507,14 @@ export const handlers = [
   /* Renvoyer facture */
   http.post(`${BASE}/sejours/:id/facture/renvoyer`, () => new HttpResponse(null, { status: 204 })),
 
-  /* Invalider facture */
-  http.post(`${BASE}/sejours/:id/facture/invalider`, () => {
-    mockFacture.statut = 'INVALIDE'
-    return HttpResponse.json({ message: 'Facture invalidée.', ancien_numero: mockFacture.numero })
+  /* Ouvrir ou abandonner une correction */
+  http.post(`${BASE}/sejours/:id/facture/correction`, () => {
+    mockFacture.correction_ouverte = true
+    return HttpResponse.json({ message: 'Correction ouverte.', numero: mockFacture.numero })
+  }),
+  http.delete(`${BASE}/sejours/:id/facture/correction`, () => {
+    mockFacture.correction_ouverte = false
+    return HttpResponse.json({ message: 'Correction abandonnée.', numero: mockFacture.numero })
   }),
 
   /* Ajouter paiement */

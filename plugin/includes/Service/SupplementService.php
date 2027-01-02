@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Domain\Enums\StatutFacture;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\FactureRepository;
@@ -148,7 +149,7 @@ class SupplementService {
     private function check_facture_not_locked( int $sejour_id ): void {
         if ( ! $this->facture_repo ) return;
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
-        if ( $facture && in_array( $facture['statut'], [ 'EMISE', 'PAYEE' ], true ) ) {
+        if ( StatutFacture::verrouillee( $facture ) ) {
             throw new ImmuabiliteFactureException( $facture['numero'] );
         }
     }

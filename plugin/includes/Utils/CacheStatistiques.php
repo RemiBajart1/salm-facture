@@ -18,10 +18,14 @@ class CacheStatistiques {
 
     public static function lire_ou_calculer( int $annee, callable $calcul ): array {
         $cache = get_transient( self::CLE );
-        if ( is_array( $cache ) && ( $cache['annee'] ?? null ) === $annee ) return $cache;
+        // « Planifiés » dépend du jour : un total de la veille est recalculé.
+        $jour = current_time( 'Y-m-d' );
+        if ( is_array( $cache ) && ( $cache['annee'] ?? null ) === $annee && ( $cache['jour'] ?? null ) === $jour ) {
+            return array_diff_key( $cache, [ 'jour' => null ] );
+        }
 
         $valeurs = $calcul( $annee );
-        set_transient( self::CLE, $valeurs, self::DUREE );
+        set_transient( self::CLE, $valeurs + [ 'jour' => $jour ], self::DUREE );
         return $valeurs;
     }
 

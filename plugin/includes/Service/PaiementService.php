@@ -6,6 +6,10 @@ namespace Locagest\Service;
 
 use Locagest\Repository\PaiementRepository;
 use Locagest\Repository\FactureRepository;
+use Locagest\Utils\Exceptions\ForbiddenException;
+use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
+use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -30,7 +34,9 @@ class PaiementService {
     public function enregistrer( int $sejour_id, array $data ): array {
         $this->sejour_service->find_or_fail( $sejour_id );
         $this->validate( $data );
-
+        if ( ! empty( $this->facture_repo->find_active_by_sejour( $sejour_id )['correction_ouverte_le'] ) ) {
+            throw new ConflictException( "Terminez ou abandonnez la correction avant d'encaisser." );
+        }
         $id = $this->paiement_repo->create( [
             'sejour_id'     => $sejour_id,
             'montant'       => (float) $data['montant'],
@@ -40,18 +46,63 @@ class PaiementService {
             'notes'         => $data['notes'] ?? '',
         ] );
 
-        $paiement = [ 'id' => $id ] + $data + [ 'sejour_id' => $sejour_id ];
+        Transaction::verifier( $id ?: false );
 
-        // Marquer la facture PAYEE si le total encaissé couvre le total facturé
-        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
-        if ( $facture ) {
-            $total_encaisse = $this->paiement_repo->total_encaisse( $sejour_id );
-            if ( $total_encaisse >= (float) $facture['montant_total'] ) {
-                $this->facture_repo->update( (int) $facture['id'], [ 'statut' => 'PAYEE' ] );
+        return array_map( $this->sans_chemin( ... ), $this->paiement_repo->find_by_sejour( $sejour_id ) );
+    }
+
+    /** Le chemin interne des photos ne sort pas de l'API. */
+    private function sans_chemin( array $paiement ): array {
+        unset( $paiement['photo_cheque_path'] );
+        return $paiement;
+    }
+
+    /** Durée pendant laquelle le gardien revoit les photos de chèque après le départ. */
+    private const JOURS_CONSULTATION_GARDIEN = 7;
+
+    /**
+     * Paiements d'un séjour : le chemin des photos est remplacé par leur nombre, nul si
+     * elles ne sont plus consultables.
+     */
+    public function list_pour_consultation( int $sejour_id, bool $gardien_seul ): array {
+        $visibles = $this->photos_consultables( $this->sejour_service->find_or_fail( $sejour_id ), $gardien_seul );
+
+        return array_map( function ( array $paiement ) use ( $visibles ): array {
+            $nb = $visibles ? count( $this->chemins_photos( $paiement ) ) : 0;
+            return $this->sans_chemin( $paiement ) + [ 'nb_photos' => $nb ];
+        }, $this->paiement_repo->find_by_sejour( $sejour_id ) );
+    }
+
+    /** Liens temporaires vers les photos de chèque d'un paiement. */
+    public function urls_photos( int $sejour_id, int $paiement_id, bool $gardien_seul ): array {
+        if ( ! $this->photos_consultables( $this->sejour_service->find_or_fail( $sejour_id ), $gardien_seul ) ) {
+            throw new ForbiddenException( "Les photos ne sont plus consultables : le séjour est terminé depuis plus d'une semaine." );
+        }
+        foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
+            if ( (int) $paiement['id'] === $paiement_id ) {
+                return array_map( fn( $chemin ) => $this->file_service->url_temporaire( $chemin ), $this->chemins_photos( $paiement ) );
             }
         }
+        throw new NotFoundException( "Paiement #$paiement_id introuvable pour ce séjour." );
+    }
 
-        return $this->paiement_repo->find_by_sejour( $sejour_id );
+    private function photos_consultables( array $sejour, bool $gardien_seul ): bool {
+        if ( ! $gardien_seul ) return true;
+
+        $limite = date( 'Y-m-d', strtotime( $sejour['date_fin'] . ' +' . self::JOURS_CONSULTATION_GARDIEN . ' days' ) );
+        return current_time( 'Y-m-d' ) <= $limite;
+    }
+
+    private function chemins_photos( array $paiement ): array {
+        return (array) ( json_decode( (string) ( $paiement['photo_cheque_path'] ?? '' ), true ) ?: [] );
+    }
+
+    /** Refuse de toucher aux justificatifs d'une facture réglée. */
+    public function exiger_non_reglee( int $sejour_id ): void {
+        $facture = $this->facture_repo->find_by_sejour( $sejour_id );
+        if ( $facture && $facture['statut'] === 'PAYEE' ) {
+            throw new ImmuabiliteFactureException( $facture['numero'] );
+        }
     }
 
     /**

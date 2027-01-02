@@ -34,7 +34,8 @@ class SejourStatistiquesService {
             $confirme = ! in_array( $sejour['statut'], self::NON_RETENUS, true );
 
             if ( $an === $annee && $confirme ) $sejours++;
-            if ( $sejour['statut'] === 'PLANIFIE' && isset( $planifies[ $an ] ) ) $planifies[ $an ]++;
+            // « Planifiés » : confirmés et à venir.
+            if ( $sejour['statut'] === 'PLANIFIE' && $sejour['date_debut'] > current_time( 'Y-m-d' ) && isset( $planifies[ $an ] ) ) $planifies[ $an ]++;
 
             // Facture émise ou payée, frais d'annulation compris
             if ( $sejour['montant_facture'] !== null ) {

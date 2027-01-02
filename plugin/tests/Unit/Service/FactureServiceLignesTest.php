@@ -25,9 +25,14 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
         [ 'type_ligne' => 'LIBRE', 'prix_total' => 10 ],
     ];
 
+    private const FACTUREES = [
+        [ 'type_ligne' => 'HEBERGEMENT', 'libelle' => 'Nuit', 'quantite' => 40, 'prix_unitaire' => 18, 'prix_total' => 720 ],
+    ];
+
     private function lignes( ?array $facture ): array {
         $facture_repo = Mockery::mock( FactureRepository::class );
         $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( $facture );
+        $facture_repo->shouldReceive( 'find_documents' )->andReturn( [ [ 'lignes_snapshot' => json_encode( self::FACTUREES ) ] ] );
         $ligne_repo = Mockery::mock( LigneSejourRepository::class );
         $ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( self::EN_BASE );
         $config = Mockery::mock( ConfigSiteRepository::class );
@@ -41,12 +46,13 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
         return ( new FactureService(
             $facture_repo, $ligne_repo, Mockery::mock( PaiementRepository::class ), $config,
             Mockery::mock( LocataireRepository::class ), new FactureCalculService(), Mockery::mock( PdfService::class ),
-            Mockery::mock( FileService::class ), Mockery::mock( EmailService::class ), $sejour,
+            Mockery::mock( FileService::class ), Mockery::mock( EmailService::class ), $sejour, Mockery::mock( \Locagest\Utils\Transaction::class ),
         ) )->lignes( 1 );
     }
 
     public function test_facture_emise_renvoie_les_lignes_enregistrees(): void {
-        $this->assertSame( self::EN_BASE, $this->lignes( [ 'statut' => 'EMISE', 'numero' => 'FAC-1' ] ) );
+        // Les lignes figées sur la facture, pas celles que la saisie a pu laisser en base.
+        $this->assertEquals( [ 720 ], array_column( $this->lignes( [ 'statut' => 'EMISE', 'numero' => 'FAC-1' ] ), 'prix_total' ) );
     }
 
     public function test_sans_facture_recalcule_et_garde_les_supplements(): void {

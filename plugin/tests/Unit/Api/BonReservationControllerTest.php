@@ -30,6 +30,11 @@ class BonReservationControllerTest extends LocagestUnitTestCase {
         $this->assertSame( 403, $this->lister( 'locagest_gardien', [ 'statut' => 'ANNULE', 'annule_non_confirme' => '1' ] )->get_status() );
     }
 
+    public function test_sejour_annule_apres_confirmation_ferme_au_gardien_seul(): void {
+        $this->assertSame( 403, $this->lister( 'locagest_gardien', [ 'statut' => 'ANNULE' ] )->get_status() );
+        $this->assertSame( 200, $this->lister( 'locagest_resp_location', [ 'statut' => 'ANNULE' ] )->get_status() );
+    }
+
     public function test_gardien_ne_voit_que_le_bon_valide(): void {
         $response = $this->lister( 'locagest_gardien', [ 'statut' => 'PLANIFIE' ] );
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Locagest\Repository;
 
+use Locagest\Utils\Transaction;
+
 class PaiementRepository {
 
     private string $table;
@@ -16,7 +18,7 @@ class PaiementRepository {
     public function find_by_sejour( int $sejour_id ): array {
         global $wpdb;
         return $wpdb->get_results(
-            $wpdb->prepare( "SELECT * FROM {$this->table} WHERE sejour_id = %d ORDER BY date_paiement ASC", $sejour_id ),
+            $wpdb->prepare( "SELECT * FROM {$this->table} WHERE sejour_id = %d ORDER BY date_paiement ASC, id ASC", $sejour_id ),
             ARRAY_A
         ) ?: [];
     }
@@ -29,7 +31,7 @@ class PaiementRepository {
 
     public function update( int $id, array $data ): void {
         global $wpdb;
-        $wpdb->update( $this->table, $data, [ 'id' => $id ] );
+        Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
     /** Total encaissé pour un séjour. */

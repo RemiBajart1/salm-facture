@@ -15,14 +15,85 @@ Idem pour les lignes de configuration (IBAN, adresse...)
 Pour toutes les données apparaissant sur la facture, les données sont copiées en snapshot dans la facture au moment de sa génération, et ne sont jamais relues depuis la configuration par la suite.
 Cela garantit qu'une facture émise reste un document légal immuable, même si un élément de configuration en est modifié (tarifs, adresse, libellés...)
 **Rappel : cette règle est indispensable et ne doit jamais être violée**
-En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflétant les conditions au moment de la génération. Seule une facture `BROUILLON` peut être regénérée et mise à jour.
-Elle peut éventuellement être regénérée : dans ce cas son contenu doit être strictement identique à l'original (à la mise en forme près)
+En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflétant les conditions au moment de la génération. Son PDF n'est produit à nouveau que pour y porter le règlement (§1.2), à partir des données figées, jamais des données actuelles du séjour.
 
 
-### 1.2 Immuabilité des factures
+### 1.2 Règles comptables : émission, paiement, correction
 
-Une facture `EMISE` ou `PAYEE` ne peut pas être recalculée → `409 CONFLICT`.
-Seule une facture `BROUILLON` peut être regénérée.
+**Deux statuts seulement : `EMISE` et `PAYEE`.** Une facture n'est jamais modifiée ni supprimée : numéro, lignes, montants, coordonnées et date d'émission sont figés. La saisie du séjour est verrouillée. `BROUILLON` et `INVALIDE` ne sont que des états techniques (écriture en cours, facture remplacée).
+
+**Numérotation** : unique, chronologique et continue, sans trou.
+
+#### Paiement (`EMISE` → `PAYEE`)
+- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas.
+- Le PDF d'origine est conservé en plus.
+
+#### Corriger une facture `EMISE`
+- Le gardien peut la corriger : une nouvelle facture, avec un nouveau numéro, porte la mention « Annule et remplace la facture FAC-AAAA-NNN du JJ/MM/AAAA ».
+- Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
+- L'ancienne facture est conservée.
+- Le resp. location et le trésorier le peuvent aussi.
+- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
+
+#### Corriger une facture `PAYEE`
+**Le trésorier seul**, y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
+- Toute correction garde les tarifs d'énergie et de taxe de la facture, même s'ils ont changé depuis.
+- Le resp. location et le trésorier peuvent, pendant une correction, changer le nom et l'adresse du destinataire ; c'est la seule correction possible ici sur une facture d'annulation.
+- Avoirs et factures se compensent : quand rien n'est plus dû, aucun document ne reste « à régler » ni « à rembourser ».
+- Une facture entièrement annulée par un avoir peut être suivie d'une nouvelle, sans « annule et remplace ».
+
+| Nature de l'erreur | Documents | Argent |
+|---|---|---|
+| Trop-perçu (remise oubliée, quantité à la baisse) | avoir partiel du montant de la différence | remboursement (la déduction d'une prochaine facture n'est pas gérée) |
+| Sous-facturation (prestation oubliée, prix à la hausse) | facture complémentaire (ou avoir total + nouvelle facture) | le client règle le complément |
+| Erreur administrative (nom, adresse, SIRET, libellé, TVA) | avoir total + nouvelle facture corrigée | aucun mouvement : le paiement est rattaché à la nouvelle facture |
+
+#### Mentions d'un avoir
+- Titre « Avoir » au lieu de « Facture ».
+- Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
+- « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
+- Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
+- Date, mode et référence du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
+
+#### TVA
+L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
+
+#### Limites connues
+- L'adresse du locataire est une mention obligatoire, mais son absence ne bloque pas l'émission (elle se saisit à l'étape Coordonnées, voir vue_gardien.md).
+- Acompte supérieur au montant final : la facture est `PAYEE` et le trop-perçu est affiché, sans avoir ni saisie du remboursement.
+- Une annulation sans frais d'un séjour facturé établit un avoir total : aucune facture ne disparaît.
+
+#### Sources
+Extraits de recherche seulement, les textes complets n'ont pas été lus : à faire confirmer par le trésorier ou un comptable.
+[BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
+
+#### Règlement et traitements
+- Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).
+- Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
+- Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
+
+### 1.2 bis Statuts
+
+**Séjour** : seul le statut de la réservation est enregistré. « À venir », « En cours » et « Terminé » se déduisent des dates.
+
+```mermaid
+stateDiagram-v2
+    [*] --> NON_CONFIRME : création (resp. location)
+    NON_CONFIRME --> PLANIFIE : confirmer
+    NON_CONFIRME --> ANNULE : annuler la demande
+    PLANIFIE --> ANNULE : annuler avec facturation
+```
+
+**Facture** :
+
+```mermaid
+stateDiagram-v2
+    [*] --> EMISE : établir (saisie complète, ou annulation de réservation)
+    EMISE --> PAYEE : règlement (PDF régénéré)
+    EMISE --> REMPLACEE : corriger, nouvelle facture « annule et remplace »
+    PAYEE --> PAYEE : avoir ou facture complémentaire (trésorier)
+    EMISE --> EMISE : annulation sans frais, avoir total
+```
 
 ### 1.3 HEBERGEMENT — forfait minimum par nuit (défaut 40 personnes au tarif plein)
 HEBERGEMENT`. Les catégories de tarifs s'appliquent normalement ; le forfait est un **plancher par nuit**.
@@ -175,7 +246,7 @@ Les champs suivants sont copiés en snapshot depuis `config_site` au moment de l
 
 ### 4.7 Immuabilité des factures
 
-Une facture `EMISE` ou `PAYEE` ne peut plus être recalculée (erreur `409 CONFLICT`). Seule une facture `BROUILLON` peut être regénérée.
+Voir [§1.2](#12-règles-comptables--émission-paiement-correction).
 
 
 ## FAQ

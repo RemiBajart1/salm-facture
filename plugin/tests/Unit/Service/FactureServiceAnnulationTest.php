@@ -31,8 +31,10 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
 
     private function service( array $sejour = [], array $paiements = [] ): FactureService {
         $facture_repo = Mockery::mock( FactureRepository::class );
-        $facture_repo->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->creee ?: null );
-        $facture_repo->shouldReceive( 'next_numero' )->andReturn( 'FAC-2026-001' );
+        $facture_repo->shouldReceive( 'verrouiller_sejour' );
+        $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
+        $facture_repo->shouldReceive( 'find_documents' )->andReturnUsing( fn() => $this->creee ? [ $this->creee ] : [] );
+        $facture_repo->shouldReceive( 'next_numero_dans_transaction' )->andReturn( 'FAC-2026-001' );
         $facture_repo->shouldReceive( 'create' )->andReturnUsing( function ( $data ) {
             $this->creee = $data + [ 'id' => 9 ];
             return 9;
@@ -59,9 +61,12 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         $files = Mockery::mock( FileService::class );
         $files->shouldReceive( 'save_pdf' )->andReturn( 'f.pdf' );
 
+        $transaction = Mockery::mock( \Locagest\Utils\Transaction::class );
+        $transaction->shouldReceive( 'executer' )->andReturnUsing( fn( $ecritures ) => $ecritures() );
+
         return new FactureService(
             $facture_repo, $ligne_repo, $paiement_repo, $config, Mockery::mock( LocataireRepository::class ),
-            new FactureCalculService(), $pdf, $files, Mockery::mock( EmailService::class ), $sejour_service,
+            new FactureCalculService(), $pdf, $files, Mockery::mock( EmailService::class ), $sejour_service, $transaction,
         );
     }
 
@@ -87,12 +92,10 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
     }
 
     public function test_sans_frais_ne_cree_aucune_facture(): void {
-        $this->creee = [ 'id' => 9, 'statut' => 'BROUILLON' ];
-
         $resultat = $this->service()->annuler( 1, 'SANS_FRAIS', false, false );
 
         $this->assertArrayNotHasKey( 'numero', $resultat );
-        $this->assertSame( 'INVALIDE', $this->statut_final );
+        $this->assertSame( [], $this->creee );
     }
 
     public function test_refuse_une_reservation_jamais_confirmee(): void {

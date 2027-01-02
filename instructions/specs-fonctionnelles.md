@@ -43,7 +43,7 @@ En plus du menu d'administration, la vue gardien s'affiche dans toute page du si
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
 | **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
 | **Pièces de la maison** | ❌ | ❌ | ❌ | ✏️ Configuration (catégories, pièces, ordre) |
-| **Checklist** | 👁️ Séjours passés · ✏️ Saisie séjour en cours | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
+| **Checklist** | ✏️ Saisie (confirmation hors des dates) | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
 | **Compte-rendu de séjour** | 👁️ Séjours passés · ✏️ Saisie jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
 | **Travaux** | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
 | **Planning des gardes** *(TODO)* | 👁️ Liste séjours · ✏️ Demande de garde + auto-attribution (en cours/prochain) | ✏️ Validation + gestion complète        | ❌ | ❌ |

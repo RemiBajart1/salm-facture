@@ -18,10 +18,12 @@ class SejourStatistiquesServiceTest extends LocagestUnitTestCase {
     }
 
     public function test_totaux_par_annee(): void {
+        // Le séjour du 8 janvier 2027 est passé : réalisé, plus « planifié ».
+        \Brain\Monkey\Functions\when( 'current_time' )->justReturn( '2027-02-01' );
         $repo = Mockery::mock( SejourRepository::class );
         $repo->shouldReceive( 'find_pour_statistiques' )->with( '2026-01-01' )->andReturn( [
-            $this->sejour( 1, 'TERMINE', '2026-05-01', '1000.00' ),
-            $this->sejour( 2, 'TERMINE', '2027-01-08', '500.00' ),
+            $this->sejour( 1, 'PLANIFIE', '2026-05-01', '1000.00' ),
+            $this->sejour( 2, 'PLANIFIE', '2027-01-08', '500.00' ),
             $this->sejour( 3, 'PLANIFIE', '2027-06-01' ),
             $this->sejour( 4, 'NON_CONFIRME', '2027-07-01' ),
             // Annulé avec frais : facturé, mais ni compté ni prévu

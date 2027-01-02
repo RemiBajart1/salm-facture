@@ -3,7 +3,8 @@ import { NumberInput } from '../common/NumberInput'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { adminApi, sejourApi } from '../../services/api'
+import { adminApi, sejourApi, messageRefus } from '../../services/api'
+import { factureVerrouille } from '../../utils/facture'
 import type { ConfigItem, LigneSejour } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
@@ -39,7 +40,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(f.statut === 'EMISE' || f.statut === 'PAYEE'))
+      .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -185,7 +186,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
       onNavigate('recapitulatif')
     } catch (err) {
       console.error('Erreur sauvegarde suppléments:', err)
-      setSaveError('Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }
@@ -200,8 +201,8 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         <div className={styles.warnBox}>
           <span aria-hidden="true">🔒</span>
           <span>
-            La facture a été émise — les suppléments sont verrouillés.
-            Pour modifier, annulez la facture depuis le récapitulatif.
+            La facture est établie — les suppléments sont verrouillés.
+            Voir le récapitulatif pour la corriger.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>

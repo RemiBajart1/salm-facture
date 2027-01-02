@@ -10,6 +10,6 @@ namespace Locagest\Utils\Exceptions;
  */
 class ImmuabiliteFactureException extends LocagestException {
     public function __construct( string $numero ) {
-        parent::__construct( "La facture $numero est figée (EMISE ou PAYEE) et ne peut pas être recalculée.", 409 );
+        parent::__construct( "La facture $numero est figée (EMISE ou PAYEE) : ouvrez une correction pour la modifier.", 409 );
     }
 }

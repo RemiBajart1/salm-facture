@@ -44,8 +44,12 @@ class BonReservationController {
                 return $this->service->lister( $id );
             }
             // Gardien : seulement après confirmation, et seulement le bon valide.
-            if ( SejourService::jamais_confirme( $this->sejour_service->find_or_fail( $id ) ) ) {
+            $sejour = $this->sejour_service->find_or_fail( $id );
+            if ( SejourService::jamais_confirme( $sejour ) ) {
                 throw new ForbiddenException( "La réservation n'est pas encore confirmée." );
+            }
+            if ( ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
+                throw new ForbiddenException( 'Ce séjour est annulé.' );
             }
             $reservation         = $this->service->lister( $id );
             $reservation['bons'] = array_slice( $reservation['bons'], 0, 1 );

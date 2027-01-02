@@ -47,6 +47,11 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->email_service  = Mockery::mock( EmailService::class );
         $this->sejour_service = Mockery::mock( SejourService::class );
 
+        $transaction = Mockery::mock( \Locagest\Utils\Transaction::class );
+        $transaction->shouldReceive( 'executer' )->andReturnUsing( fn( $ecritures ) => $ecritures() );
+        $this->facture_repo->shouldReceive( 'verrouiller_sejour' );
+        $this->facture_repo->shouldReceive( 'find_documents' )->andReturn( [] )->byDefault();
+
         $this->service = new FactureService(
             $this->facture_repo,
             $this->ligne_repo,
@@ -57,7 +62,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
             $this->pdf_service,
             $this->file_service,
             $this->email_service,
-            $this->sejour_service,
+            $this->sejour_service, $transaction,
         );
     }
 
@@ -98,7 +103,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
     public function test_generer_leve_exception_si_facture_emise(): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn(
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn(
             [ 'id' => 10, 'numero' => 'FAC-2025-001', 'statut' => 'EMISE' ]
         );
 
@@ -110,45 +115,12 @@ class FactureServiceTest extends LocagestUnitTestCase {
     public function test_generer_leve_exception_si_facture_payee(): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn(
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn(
             [ 'id' => 10, 'numero' => 'FAC-2025-002', 'statut' => 'PAYEE' ]
         );
 
         $this->expectException( ImmuabiliteFactureException::class );
         $this->service->generer( 1 );
-    }
-
-    public function test_generer_autorise_si_facture_brouillon(): void {
-        $this->stub_wp_functions();
-        $sejour = $this->sejour_detail();
-        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
-        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-
-        $brouillon = [ 'id' => 10, 'numero' => 'FAC-2025-003', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => '' ];
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( $brouillon );
-
-        $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => '', 'adresse' => '' ] );
-
-        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ [ 'libelle' => 'Héb', 'quantite' => 1.0, 'prix_unitaire' => 720.0, 'prix_total' => 720.0 ] ] );
-        $this->calcul_service->shouldReceive( 'calculer_presence_journee' )->andReturn( [] );
-        $this->calcul_service->shouldReceive( 'calculer_energie' )->andReturn( [ 'libelle' => 'Énergie', 'quantite' => 2.0, 'prix_unitaire' => 80.0, 'prix_total' => 160.0 ] );
-        $this->calcul_service->shouldReceive( 'calculer_taxe' )->andReturn( [ 'libelle' => 'Taxe', 'quantite' => 44.0, 'prix_unitaire' => 1.0, 'prix_total' => 44.0 ] );
-        $this->calcul_service->shouldReceive( 'calculer_taxe_enfants' )->andReturn( [ 'libelle' => 'Taxe enfants', 'quantite' => 0.0, 'prix_unitaire' => 0.0, 'prix_total' => 0.0 ] );
-
-        $this->ligne_repo->shouldReceive( 'delete_calculated_lines' )->once();
-        $this->ligne_repo->shouldReceive( 'create' )->times( 3 )->andReturn( 1 );
-        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->facture_repo->shouldReceive( 'update' )->twice();
-
-        $emise = array_merge( $brouillon, [ 'statut' => 'EMISE', 'pdf_path' => 'locagest/factures/FAC-2025-003.pdf' ] );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( $emise );
-
-        $this->pdf_service->shouldReceive( 'generer' )->andReturn( '%PDF-test' );
-        $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/FAC-2025-003.pdf' );
-
-        $result = $this->service->generer( 1, envoyer_email: false );
-        $this->assertSame( 'EMISE', $result['statut'] );
     }
 
     public function test_generer_remplace_une_categorie_forfait_orpheline(): void {
@@ -158,7 +130,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         array_unshift( $sejour['categories'], [ 'tarif_personne_id' => 2, 'nb_reelles' => 3, 'prix_nuit_snapshot' => 15.0 ] );
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
         $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( null );
 
         // La référence transmise au calcul doit être le tarif plein, même s'il n'est pas en premier
@@ -174,7 +146,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
     public function test_generer_refuse_un_sejour_jamais_saisi(): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'effectifs' => null ] + $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
         $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
 
         $this->expectExceptionMessage( 'chaque nuit' );
@@ -185,7 +157,7 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $sejour = [ 'effectifs' => [ 'nuits' => [ [ 'date' => '2025-07-11', 'categories' => [] ] ], 'journees' => [] ] ] + $this->sejour_detail();
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
         $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
 
         $this->expectExceptionMessage( 'chaque nuit' );
@@ -195,55 +167,10 @@ class FactureServiceTest extends LocagestUnitTestCase {
     public function test_annuler_une_journee_sur_base_forfaitaire_est_refuse(): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'nb_nuits' => 0, 'statut' => 'PLANIFIE' ] + $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
         $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
 
         $this->expectExceptionMessage( 'seul l\'acompte' );
         $this->service->annuler( 1, 'BASE', false, false );
-    }
-
-    // ── Statut BROUILLON avant PDF, EMISE après ───────────────────────────────────
-
-    public function test_generer_sauvegarde_brouillon_avant_pdf(): void {
-        $this->stub_wp_functions();
-        $sejour = $this->sejour_detail();
-        $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( $sejour );
-        $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
-        $facture_row = [ 'id' => 11, 'numero' => 'FAC-2025-004', 'statut' => 'BROUILLON', 'locataire_email_snapshot' => 'test@test.fr' ];
-        // Premier appel : pas de facture existante. Deuxième appel (après create) : retourne la ligne créée.
-        $this->facture_repo->shouldReceive( 'find_by_sejour' )
-            ->andReturnValues( [ null, $facture_row ] );
-
-        $this->locataire_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'nom' => 'Test', 'email' => 'test@test.fr', 'adresse' => '' ] );
-
-        $this->calcul_service->shouldReceive( 'calculer_hebergement' )->andReturn( [ [ 'libelle' => 'H', 'quantite' => 1.0, 'prix_unitaire' => 720.0, 'prix_total' => 720.0 ] ] );
-        $this->calcul_service->shouldReceive( 'calculer_presence_journee' )->andReturn( [] );
-        $this->calcul_service->shouldReceive( 'calculer_energie' )->andReturn( [ 'libelle' => 'E', 'quantite' => 2.0, 'prix_unitaire' => 80.0, 'prix_total' => 160.0 ] );
-        $this->calcul_service->shouldReceive( 'calculer_taxe' )->andReturn( [ 'libelle' => 'T', 'quantite' => 44.0, 'prix_unitaire' => 1.0, 'prix_total' => 44.0 ] );
-        $this->calcul_service->shouldReceive( 'calculer_taxe_enfants' )->andReturn( [ 'libelle' => 'Taxe enfants', 'quantite' => 0.0, 'prix_unitaire' => 0.0, 'prix_total' => 0.0 ] );
-
-        $this->ligne_repo->shouldReceive( 'delete_calculated_lines' );
-        $this->ligne_repo->shouldReceive( 'create' )->andReturn( 1 );
-        $this->ligne_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
-
-        $this->facture_repo->shouldReceive( 'next_numero' )->andReturn( 'FAC-2025-004' );
-
-        // La création doit sauvegarder le statut BROUILLON
-        $this->facture_repo->shouldReceive( 'create' )
-            ->withArgs( fn( $d ) => $d['statut'] === 'BROUILLON' )
-            ->once()
-            ->andReturn( 11 );
-
-        $this->pdf_service->shouldReceive( 'generer' )->andReturn( '%PDF-test' );
-        $this->file_service->shouldReceive( 'save_pdf' )->andReturn( 'locagest/factures/FAC-2025-004.pdf' );
-
-        // La mise à jour finale doit passer à EMISE
-        $this->facture_repo->shouldReceive( 'update' )
-            ->withArgs( fn( $id, $d ) => isset( $d['statut'] ) && $d['statut'] === 'EMISE' )
-            ->once();
-
-        $this->email_service->shouldReceive( 'envoyer_facture' )->once();
-
-        $this->service->generer( 1, envoyer_email: true );
     }
 }

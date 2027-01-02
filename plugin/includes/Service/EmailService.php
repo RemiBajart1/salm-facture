@@ -13,10 +13,11 @@ class EmailService {
     /**
      * Envoie la facture par email au locataire + copie au resp. location.
      */
-    public function envoyer_facture( array $facture, string $pdf_content, string $numero ): void {
+    public function envoyer_facture( array $facture, string $pdf_content, string $numero ): bool {
         $to      = $facture['locataire_email_snapshot'];
         $cc      = $this->config_repo->get( 'email_resp_location' ) ?? '';
-        $subject = "[UCJG Salm] Facture {$numero}";
+        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'Avoir', 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
+        $subject = "[UCJG Salm] {$type} {$numero}";
         $message = $this->build_message( $facture, $numero );
 
         $headers = [ 'Content-Type: text/html; charset=UTF-8' ];
@@ -27,9 +28,10 @@ class EmailService {
             $mailer->addStringAttachment( $pdf_content, "Facture-{$numero}.pdf", 'base64', 'application/pdf' );
         };
         add_action( 'phpmailer_init', $joindre );
-        wp_mail( $to, $subject, $message, $headers );
+        $envoye = (bool) wp_mail( $to, $subject, $message, $headers );
         // Sinon la pièce jointe suivrait les e-mails envoyés ensuite.
         remove_action( 'phpmailer_init', $joindre );
+        return $envoye;
     }
 
     private function build_message( array $facture, string $numero ): string {
@@ -38,6 +40,10 @@ class EmailService {
         $nom   = htmlspecialchars( $facture['locataire_nom_snapshot'] );
         $total = number_format( (float) $facture['montant_total'], 2, ',', ' ' );
         $iban  = htmlspecialchars( $facture['iban_snapshot'] );
+        $statut  = $facture['statut'] ?? '';
+        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'avoir', 'COMPLEMENT' => 'facture complémentaire', default => 'facture' };
+        $solde   = $statut === 'PAYEE' && ( $facture['type'] ?? '' ) !== 'AVOIR' ? ' Elle est réglée, merci.' : '';
+        $virement = $statut === 'PAYEE' || ( $facture['type'] ?? '' ) === 'AVOIR' ? '' : "<p>Pour le règlement par virement, l'IBAN est : <strong>$iban</strong></p>";
         return <<<HTML
 <!DOCTYPE html>
 <html lang="fr">
@@ -48,8 +54,8 @@ class EmailService {
 </head>
 <body>
 <p>Bonjour $nom,</p>
-<p>Veuillez trouver ci-joint votre facture <strong>$numero</strong> d'un montant de <strong>$total €</strong>.</p>
-<p>Pour le règlement par virement, l'IBAN est : <strong>$iban</strong></p>
+<p>Veuillez trouver ci-joint votre $type <strong>$numero</strong> d'un montant de <strong>$total €</strong>.$solde</p>
+$virement
 <p>Cordialement,<br>$assoc</p>
 </body>
 </html>

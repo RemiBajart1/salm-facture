@@ -4,8 +4,9 @@ import { NumberInput } from '../common/NumberInput'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
+import { factureVerrouille } from '../../utils/facture'
 import type { Sejour, NuitEffectifs, JourneeEffectifs, EffectifCategorie, SejourCategorie } from '../../types'
-import { sejourApi } from '../../services/api'
+import { sejourApi, messageRefus } from '../../services/api'
 import { calculerHebergement, calculerJournee, estJournee, prixForfaitReference, calculerTaxeSejour, calculerTaxeSejourEnfants, calculerEnergie, formatEuros } from '../../utils/calcul'
 import type { GardienStep } from '../../pages/GardienPage'
 
@@ -74,7 +75,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
   useEffect(() => {
     if (!sejour) return
     sejourApi.getFacture(sejour.id)
-      .then((f) => setLocked(f.statut === 'EMISE' || f.statut === 'PAYEE'))
+      .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
   }, [sejour])
 
@@ -115,8 +116,8 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
         <div className={styles.warnBox}>
           <span aria-hidden="true">🔒</span>
           <span>
-            La facture a été émise — la saisie des personnes est verrouillée.
-            Pour modifier, annulez la facture depuis le récapitulatif.
+            La facture est établie — la saisie des personnes est verrouillée.
+            Voir le récapitulatif pour la corriger.
           </span>
         </div>
         <button className="btn-secondary" onClick={() => onNavigate('recapitulatif')}>
@@ -153,7 +154,7 @@ export function SaisiePersonnes({ onNavigate, sejourId }: SaisiePersonnesProps) 
       onNavigate('supplements')
     } catch (err) {
       console.error('Erreur sauvegarde personnes:', err)
-      setSaveError('Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }

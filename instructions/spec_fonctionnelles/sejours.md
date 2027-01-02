@@ -24,8 +24,8 @@ Sur **tous** les séjours (indépendants des filtres), par année de la date d'a
 | Total | Règle |
 |---|---|
 | Séjours N | séjours confirmés |
-| Planifiés N, N+1, N+2 | statut `PLANIFIE` ; N+2 affiché seulement s'il y en a |
-| CA N-1 facturé | factures `EMISE` ou `PAYEE`, frais d'annulation compris |
+| Planifiés N, N+1, N+2 | séjours confirmés à venir (date d'arrivée après aujourd'hui) ; N+2 affiché seulement s'il y en a |
+| CA N-1 facturé | factures et compléments, avoirs déduits, frais d'annulation compris |
 | CA N facturé / prévisionnel | facturé ; reste à facturer des séjours confirmés |
 | CA N+1 prévisionnel | reste à facturer, plus ce qui serait déjà facturé |
 
@@ -44,25 +44,24 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 - **Séjour en cours** : saisie des données réelles (voir ci-dessous).[checklist.md](checklist.md)
 - **Séjour passé** : consultation uniquement, sauf si le séjour est encore à l'état `BROUILLON` ou a été réouvert (modification possible).
 
-## Réouverture d'un séjour passé ou facturé
+## Correction d'un séjour passé ou facturé
 
 - Un séjour dont la facture est `EMISE` ou `PAYEE` est verrouillé pour tous, resp. location et trésorier compris (`409`).
-- Le resp. location et le trésorier peuvent le corriger par l'action « Modification – réouvrir le séjour ». Après confirmation, l'ancienne facture est « annulée » (statut technique `INVALIDE` ; elle n'est ni modifiée ni supprimée).
-- Tant que la nouvelle facture n'est pas établie, le séjour s'affiche « En correction » (son statut n'est pas écrasé).
+- Une facture ne se modifie pas : voir les [règles de correction](facturation.md#12-règles-comptables--émission-paiement-correction).
+- Tant que la correction est ouverte, le séjour s'affiche « En correction » ; la facture en cours reste valable.
 - Les paiements déjà encaissés sont repris sur la nouvelle facture : listés et déduits ; elle est `PAYEE` s'ils la couvrent ; un trop-perçu est affiché comme à rembourser.
 - Après réouverture, ils corrigent la fiche du séjour (dates, forfait, notes…) et, avec les écrans du gardien, les effectifs réels et les suppléments.
-- Une nouvelle facture, avec un nouveau numéro, est ensuite générée.
 - L'acompte d'un séjour facturé est verrouillé de la même façon.
 - L'écran des effectifs reprend les valeurs déjà saisies ; un supplément peut être retiré ; le récapitulatif affiche le montant qui sera facturé.
 - Un séjour annulé n'a plus de fiche, d'effectifs, d'horaires ni de suppléments modifiables.
 
 ## Annulation d'une réservation confirmée
 
-- Le resp. location (ou le trésorier) annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture, les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
+- Le resp. location (ou le trésorier) annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture (un avoir total s'il en existait une), les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
 - Journée sans nuitée : seul l'acompte est facturable ([facturation.md §4.1 bis](facturation.md)).
 - Ni suppléments (carte de membre comprise) ni taxe de séjour.
 - Sauf sans frais, la facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
-- Elle se corrige comme une autre : réouverture, puis nouvelle facture d'annulation.
+- Elle se corrige comme une autre (correction, puis nouvelle facture d'annulation). Si la facture est déjà payée, seul le trésorier annule : avoir ou complément selon l'écart.
 - Une demande jamais confirmée s'annule sans facture.
 
 ---
@@ -128,6 +127,10 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 ---
 
+## Saisie hors des dates
+
+Le gardien peut saisir (effectifs, suppléments, checklist) avant ou après le séjour. Hors des dates, il confirme d'abord « Attention, vous modifiez un séjour futur/passé ». Rien n'est bloqué par les dates ; la facture, elle, verrouille toujours la saisie.
+
 ## Facturation — séjour en cours
 
 | Rôle | Accès |
@@ -149,6 +152,5 @@ Pour les règles de calcul de la facture, voir [Facturation](facturation.md).
 Règle Importante : une fois la facture éditée, le gardien ne peut plus saisir le nombre de personnes, les options, etc.
 Ces données doivent être verrouillées visuellement et techniquement
 
-En cas d'erreur, le gardien peut déclarer la facture invalide (séjour en cours uniquement) ce qui permet de débloquer la saisie pour corriger les données.
-Le trésorier peut aussi forcer une facture à l'état "invalide" pour permettre une correction en cas d'erreur détectée a posteriori.
-Une nouvelle facture (nouveau numéro) sera éditée dans ce cas.
+En cas d'erreur : le gardien corrige une facture émise, le trésorier seul une facture payée ([règles](facturation.md#12-règles-comptables--émission-paiement-correction)).
+Le document établi porte toujours un nouveau numéro.

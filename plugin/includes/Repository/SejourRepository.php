@@ -31,16 +31,15 @@ class SejourRepository {
                        l.telephone AS locataire_telephone_snapshot,
                        l.adresse   AS locataire_adresse_snapshot,
                        (SELECT f.numero FROM {$this->table_facture} f
-                         WHERE f.sejour_id = s.id AND f.statut = 'INVALIDE'
-                           AND NOT EXISTS (SELECT 1 FROM {$this->table_facture} a
-                                            WHERE a.sejour_id = s.id AND a.statut IN ('EMISE', 'PAYEE'))
-                           -- Annulé sans frais : plus de ligne à facturer, donc rien à corriger
-                           AND (s.statut <> 'ANNULE' OR EXISTS (SELECT 1 FROM {$this->table_ligne} g
-                                 WHERE g.sejour_id = s.id AND g.type_ligne IN ('HEBERGEMENT', 'ENERGIE')))
-                         ORDER BY f.id DESC LIMIT 1) AS facture_annulee,
+                         WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE') AND f.correction_ouverte_le IS NOT NULL
+                         ORDER BY f.id DESC LIMIT 1) AS facture_en_correction,
                        (SELECT e.numero FROM {$this->table_facture} e
-                         WHERE e.sejour_id = s.id AND e.statut IN ('EMISE', 'PAYEE')
+                         WHERE e.sejour_id = s.id AND e.type = 'FACTURE' AND e.statut IN ('EMISE', 'PAYEE')
                          ORDER BY e.id DESC LIMIT 1) AS facture_active,
+                       -- Un complément impayé suffit à garder le séjour « Facturé »
+                       (SELECT a.statut FROM {$this->table_facture} a
+                         WHERE a.sejour_id = s.id AND a.type <> 'AVOIR' AND a.statut IN ('EMISE', 'PAYEE')
+                         ORDER BY a.statut = 'EMISE' DESC, a.id DESC LIMIT 1) AS facture_statut,
                        (SELECT b.numero FROM {$this->table_bon} b
                          WHERE b.sejour_id = s.id ORDER BY b.id DESC LIMIT 1) AS bon_numero
                 FROM {$this->table} s
@@ -92,7 +91,7 @@ class SejourRepository {
      * @param ?string $date 'YYYY-MM-DD' : séjours présents ce jour-là
      * @return array{items: array, total: int, page: int, size: int}
      */
-    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC', ?string $recherche = null, ?string $date = null ): array {
+    public function find_paginated( ?string $statut, int $page, int $size, bool $actifs_only = false, string $order = 'DESC', ?string $recherche = null, ?string $date = null, bool $sans_annules = false ): array {
         global $wpdb;
         $offset = $page * $size;
         $order  = $order === 'ASC' ? 'ASC' : 'DESC';
@@ -100,7 +99,21 @@ class SejourRepository {
         $where_parts = [];
         $params      = [];
 
-        if ( $statut ) {
+        // Avec un paramètre : la requête sans paramètre ignore la clause WHERE.
+        if ( $sans_annules ) {
+            $where_parts[] = 's.statut <> %s';
+            $params[]      = 'ANNULE';
+        }
+        // « En cours » et « Terminé » ne sont pas enregistrés : ce sont des dates d'un séjour confirmé.
+        $dates = [
+            'PLANIFIE' => 's.date_debut > %s',
+            'EN_COURS' => '%s BETWEEN s.date_debut AND s.date_fin',
+            'TERMINE'  => 's.date_fin < %s',
+        ];
+        if ( isset( $dates[ (string) $statut ] ) ) {
+            $where_parts[] = "s.statut = 'PLANIFIE' AND {$dates[ $statut ]}";
+            $params[]      = current_time( 'Y-m-d' );
+        } elseif ( $statut ) {
             $where_parts[] = 's.statut = %s';
             $params[]      = $statut;
         }
@@ -150,9 +163,8 @@ class SejourRepository {
         return $wpdb->get_results(
             $wpdb->prepare(
                 "SELECT s.id, s.statut, s.date_debut,
-                        (SELECT f.montant_total FROM {$this->table_facture} f
-                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')
-                          ORDER BY f.id DESC LIMIT 1) AS montant_facture
+                        (SELECT SUM(f.montant_total) FROM {$this->table_facture} f
+                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')) AS montant_facture
                  FROM {$this->table} s WHERE s.date_debut >= %s",
                 $depuis
             ),

@@ -5,8 +5,6 @@
 export type StatutSejour =
   | 'NON_CONFIRME'
   | 'PLANIFIE'
-  | 'EN_COURS'
-  | 'TERMINE'
   | 'ANNULE'
 
 export type TypeLigne =
@@ -26,9 +24,25 @@ export type StatutFacture =
   | 'PAYEE'
   | 'INVALIDE'
 
+export type TypeDocument = 'FACTURE' | 'AVOIR' | 'COMPLEMENT'
+
+/** Ce qui distingue une erreur sur les montants d'une erreur sur le nom ou l'adresse. */
+export type MotifCorrection = 'MONTANT' | 'ADMINISTRATIF'
+
+export interface DocumentFacture {
+  id: string
+  numero: string
+  type: TypeDocument
+  statut: StatutFacture
+  montantTotal: number
+  dateEmission: string
+  pdfUrl?: string | null
+}
+
 export type ModePaiement =
   | 'CHEQUE'
   | 'VIREMENT'
+  | 'ESPECES'
 
 /* ── Entités ── */
 
@@ -69,9 +83,11 @@ export interface Sejour {
   /** Détail saisi par le gardien ; absent tant que rien n'est enregistré */
   effectifs?: PatchPersonnesRequest | null
   minPersonnesTotal: number
-  /** Numéro de la facture annulée tant que la nouvelle n'est pas établie (séjour « En correction »). */
-  factureAnnulee?: string | null
+  /** Numéro de la facture dont la correction est ouverte. */
+  factureEnCorrection?: string | null
   factureActive?: string | null
+  /** Statut de la facture en cours, absent tant qu'aucune n'est établie */
+  factureStatut?: StatutFacture | null
   /** Numéro du dernier bon de réservation, seul valide */
   bonNumero?: string | null
   annuleNonConfirme?: boolean
@@ -114,6 +130,14 @@ export interface Facture {
   montantTotal: number
   emailEnvoye: boolean
   pdfUrl?: string | null
+  /** Reste dû sur le séjour ; négatif : à rembourser. */
+  solde: number
+  correctionOuverte: boolean
+  /** Les avoirs ont annulé tout ce qui avait été facturé. */
+  annuleeParAvoir?: boolean
+  /** Première facture émise depuis plus de 4 h : prévenir avant de corriger. */
+  correctionTardive: boolean
+  documents: DocumentFacture[]
 }
 
 export interface Paiement {
@@ -123,7 +147,8 @@ export interface Paiement {
   dateEncaissement: string
   numeroCheque?: string | null
   banqueEmettrice?: string | null
-  chequePhotoUrl?: string | null
+  /** Nombre de photos de chèque consultables par l'utilisateur */
+  nbPhotos?: number
   enregistrePar?: string
   createdAt?: string
 }

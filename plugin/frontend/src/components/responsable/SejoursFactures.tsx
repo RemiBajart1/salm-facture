@@ -1,13 +1,13 @@
 import { messageRefus } from '../../services/api'
 import { formatDuree } from '../../utils/calcul'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { Modale } from '../common/Modale'
 import { reservationApi, sejourApi } from '../../services/api'
-import type { Sejour, Facture, Paiement } from '../../types'
+import type { DocumentFacture, ModePaiement, Sejour, Facture, Paiement } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
 import { AlerteChevauchement } from './AlerteChevauchement'
@@ -18,8 +18,12 @@ import { CorrigerSaisie } from './CorrigerSaisie'
 import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
 import { CompteRendu } from '../common/CompteRendu'
+import { PhotosCheque } from '../common/PhotosCheque'
+import { DocumentsFacture } from '../common/DocumentsFacture'
+import { statutAffiche, type CleStatut } from '../../utils/statut'
 
 const TAILLES_PAGE = [10, 25, 100]
+const MODES: Record<ModePaiement, string> = { CHEQUE: 'chèque', VIREMENT: 'virement', ESPECES: 'espèces' }
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
@@ -67,6 +71,11 @@ export function SejoursFactures() {
   const [editOptions, setEditOptions] = useState('')
   const [editSaving, setEditSaving] = useState(false)
   const [correction, setCorrection] = useState(false)
+  const [listeMsg, setListeMsg] = useState('')
+  const confirmationListe = useRef<HTMLOutputElement>(null)
+  // Le bouton « Virement reçu » disparaît : le focus va sur la confirmation.
+  useEffect(() => { if (listeMsg) confirmationListe.current?.focus() }, [listeMsg])
+  const [remboursements, setRemboursements] = useState<Record<string, { mode?: ModePaiement; reference?: string }>>({})
 
   // Le spinner n'est affiché qu'au premier chargement : la saisie de la recherche garde le focus
   useEffect(() => {
@@ -119,6 +128,22 @@ export function SejoursFactures() {
     } catch (err) {
       console.error('Erreur confirmation réservation:', err)
       setListeError("La réservation n'a pas pu être confirmée.")
+    }
+  }
+
+  const virementRecu = async (sejour: Sejour) => {
+    setListeError(null)
+    setListeMsg('')
+    try {
+      const facture = await sejourApi.getFacture(sejour.id)
+      const message = `Confirmer la réception d'un virement de ${formatEuros(facture.solde)} (${facture.numero}, ${sejour.nomLocataire}) ? La facture sera marquée payée.`
+      if (!window.confirm(message)) return
+      await sejourApi.reglerFacture(sejour.id, { mode: 'VIREMENT' })
+      setListeMsg(`Virement enregistré pour ${sejour.nomLocataire} : facture ${facture.numero} payée.`)
+      setVersion((v) => v + 1)
+    } catch (err) {
+      console.error('Erreur confirmation virement:', err)
+      setListeError(messageRefus(err, [400, 403, 409]) ?? "Le règlement n'a pas pu être enregistré.")
     }
   }
 
@@ -201,7 +226,7 @@ export function SejoursFactures() {
       terminerEdition(updated)
     } catch (err) {
       console.error('Erreur mise à jour séjour:', err)
-      setActionError(messageRefus(err) ?? 'Une erreur est survenue.')
+      setActionError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue.')
     } finally {
       setEditSaving(false)
     }
@@ -214,17 +239,24 @@ export function SejoursFactures() {
     setActionMsg('Séjour mis à jour.')
   }
 
-  const handleRegenerePdf = async () => {
+  const saisieRemboursement = (avoir: DocumentFacture) => ({ mode: 'VIREMENT' as ModePaiement, reference: '', ...remboursements[avoir.id] })
+  const saisirRemboursement = (avoir: DocumentFacture, saisie: { mode?: ModePaiement; reference?: string }) =>
+    setRemboursements((prev) => ({ ...prev, [avoir.id]: { ...prev[avoir.id], ...saisie } }))
+
+  const rembourser = async (avoir: DocumentFacture) => {
+    const { mode, reference } = saisieRemboursement(avoir)
     if (!detail) return
+    const montant = formatEuros(-avoir.montantTotal)
+    if (!window.confirm(`Confirmer le remboursement de ${montant} par ${MODES[mode]} (${avoir.numero}) ?`)) return
     setActionError(null)
-    setActionMsg(null)
     try {
-      const facture = await sejourApi.regenererFacture(detail.id)
-      setDetailFacture(facture)
-      setActionMsg('PDF régénéré avec succès.')
+      await sejourApi.rembourserAvoir(detail.id, avoir.id, { mode, reference })
+      setRemboursements(({ [avoir.id]: _fait, ...reste }) => reste)
+      await openDetail(detail)
+      setActionMsg('Remboursement enregistré.')
     } catch (err) {
-      console.error('Erreur régénération PDF:', err)
-      setActionError('Impossible de régénérer le PDF.')
+      console.error('Erreur remboursement:', err)
+      setActionError(messageRefus(err, [400, 403, 409]) ?? "Le remboursement n'a pas pu être enregistré.")
     }
   }
 
@@ -234,20 +266,14 @@ export function SejoursFactures() {
   const formatDateCourt = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
-  const statutLabel: Record<string, string> = {
-    NON_CONFIRME: 'Non confirmé',
-    PLANIFIE: 'Planifié',
-    EN_COURS: 'En cours',
-    TERMINE:  'Terminé',
-    ANNULE:   'Annulé',
-  }
-
-  const statutColor: Record<string, string> = {
+  const statutColor: Record<CleStatut, string> = {
     NON_CONFIRME: 'var(--red)',
     PLANIFIE: 'var(--teal)',
     EN_COURS: 'var(--warm)',
     TERMINE:  'var(--forest)',
     ANNULE:   'var(--red)',
+    FACTURE:  'var(--warm)',
+    REGLE:    'var(--forest)',
   }
 
   const totalEffectifPrevu = (s: Sejour) =>
@@ -272,7 +298,7 @@ export function SejoursFactures() {
           >
             <option value="">Tous les statuts</option>
             <option value="NON_CONFIRME">Non confirmé</option>
-            <option value="PLANIFIE">Planifié</option>
+            <option value="PLANIFIE">À venir</option>
             <option value="EN_COURS">En cours</option>
             <option value="TERMINE">Terminé</option>
           </select>
@@ -315,6 +341,7 @@ export function SejoursFactures() {
         {/* Les filtres restent utilisables : un nouveau chargement efface l'erreur */}
         {error && <ErrorBanner message={error} />}
         {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
+        <output ref={confirmationListe} tabIndex={-1} className={listeMsg ? styles.infoBox : undefined}>{listeMsg}</output>
 
         <figure className={styles.tableWrap} tabIndex={0}>
         <figcaption className="sr-only">Tableau défilable</figcaption>
@@ -367,11 +394,11 @@ export function SejoursFactures() {
                     <span
                       className={styles.actifBadge}
                       style={{
-                        background: `${statutColor[sejour.statut]}18`,
-                        color: statutColor[sejour.statut],
+                        background: `${statutColor[statutAffiche(sejour).cle]}18`,
+                        color: statutColor[statutAffiche(sejour).cle],
                       }}
                     >
-                      {sejour.factureAnnulee ? 'En correction' : statutLabel[sejour.statut] ?? sejour.statut}
+                      {statutAffiche(sejour).libelle}
                     </span>
                   </td>
                   <td>{sejour.bonNumero ?? '—'}</td>
@@ -404,6 +431,11 @@ export function SejoursFactures() {
                         <span aria-hidden="true">⬇</span> Télécharger le BR<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
+                    {isTresorier && sejour.factureStatut === 'EMISE' && !sejour.factureEnCorrection && (
+                      <button type="button" className={styles.tblEdit} onClick={() => virementRecu(sejour)}>
+                        <span aria-hidden="true">✓</span> Virement reçu<span className="sr-only">, {sejour.nomLocataire}</span>
+                      </button>
+                    )}
                     {sejour.factureActive && (
                       <button
                         type="button"
@@ -413,7 +445,7 @@ export function SejoursFactures() {
                         <span aria-hidden="true">⬇</span> Télécharger la facture<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
-                    {(sejour.statut === 'TERMINE' || (sejour.statut === 'ANNULE' && !!sejour.factureActive)) && (
+                    {!!sejour.factureActive && (
                       <button
                         type="button"
                         className={styles.tblEdit}
@@ -489,12 +521,12 @@ export function SejoursFactures() {
                   <ModifierSejour
                     sejour={detail}
                     facture={detailFacture === 'none' ? null : detailFacture}
-                    onModifier={(invalidee) => {
-                      if (invalidee && detailFacture !== 'none') {
-                        const corrige = { ...detail, factureAnnulee: detailFacture?.numero }
+                    onModifier={(corrigee) => {
+                      if (corrigee && detailFacture !== 'none' && detailFacture) {
+                        const corrige = { ...detail, factureEnCorrection: detailFacture.numero }
                         setDetail(corrige)
                         setSejours((prev) => prev.map((s) => (s.id === corrige.id ? { ...s, ...corrige } : s)))
-                        setDetailFacture(null)
+                        setDetailFacture({ ...detailFacture, correctionOuverte: true })
                       }
                       startEdit()
                     }}
@@ -709,20 +741,18 @@ export function SejoursFactures() {
                 {!editing && (
                   <div className={modal.section}>
                     <h3 className={modal.sectionTitle}>Facture</h3>
-                    {detail.statut !== 'ANNULE' && detailFacture !== 'none' && detailFacture?.statut === 'BROUILLON' && !correction && (
+                    {detailFacture !== 'none' && detailFacture && (detail.statut !== 'ANNULE' || detailFacture.correctionOuverte) && !correction && (
                       <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
-                        Corriger effectifs et suppléments
+                        {detailFacture.correctionOuverte ? 'Reprendre la correction' : 'Encaisser ou corriger la facture'}
                       </button>
                     )}
                     {detailFacture === null && (
                       <div className={modal.emptyNote}>
-                        {detail.factureAnnulee
-                          ? `En correction : la facture ${detail.factureAnnulee} est annulée`
-                          : 'Pas de facture en cours'}{' '}
+                        Pas de facture en cours{' '}
                         {detail.statut !== 'NON_CONFIRME' && detail.statut !== 'ANNULE' && !editing
                           && detail.dateArrivee <= new Date().toISOString().slice(0, 10) && (
                           <button type="button" className={styles.tblEdit} onClick={() => setCorrection(true)}>
-                            Corriger effectifs et suppléments
+                            Saisir effectifs et suppléments
                           </button>
                         )}
                       </div>
@@ -759,19 +789,29 @@ export function SejoursFactures() {
                           <span>Email envoyé</span>
                           <span><span aria-hidden="true">{detailFacture.emailEnvoye ? '✅ ' : '❌ '}</span>{detailFacture.emailEnvoye ? 'Oui' : 'Non'}</span>
                         </div>
-                        {isTresorier && (
-                          <div className={modal.factureRow}>
-                            <span>Template</span>
-                            <button
-                              type="button"
-                              className={styles.tblEdit}
-                              onClick={handleRegenerePdf}
-                              style={{ fontSize: 12 }}
-                            >
-                              <span aria-hidden="true">🔄</span> Régénérer le PDF
-                            </button>
-                          </div>
-                        )}
+                        <DocumentsFacture documents={detailFacture.documents} />
+                        {isTresorier && detailFacture.documents
+                          .filter((d) => d.type === 'AVOIR' && d.statut === 'EMISE')
+                          .map((avoir) => (
+                            <fieldset key={avoir.id}>
+                              <legend>Remboursement de l'avoir {avoir.numero}</legend>
+                              <label>
+                                Mode{' '}
+                                <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
+                                  <option value="VIREMENT">Virement</option>
+                                  <option value="CHEQUE">Chèque</option>
+                                  <option value="ESPECES">Espèces</option>
+                                </select>
+                              </label>
+                              <label>
+                                Référence{' '}
+                                <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
+                              </label>
+                              <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>
+                                Noter le remboursement
+                              </button>
+                            </fieldset>
+                          ))}
                       </div>
                     )}
                   </div>
@@ -790,7 +830,11 @@ export function SejoursFactures() {
 
                 {correction && !editing && (
                   <div className={modal.section}>
-                    <CorrigerSaisie sejourId={detail.id} onClose={() => openDetail(detail)} />
+                    <CorrigerSaisie
+                      sejourId={detail.id}
+                      etapeInitiale={detail.statut === 'ANNULE' || (detailFacture !== 'none' && detailFacture && !detailFacture.correctionOuverte) ? 'recapitulatif' : 'coordonnees'}
+                      onClose={() => openDetail(detail)}
+                    />
                   </div>
                 )}
 
@@ -805,6 +849,7 @@ export function SejoursFactures() {
                           <span className={modal.paiementMode}>{p.mode}</span>
                         </div>
                         <div className={modal.paiementDate}>{formatDateCourt(p.dateEncaissement)}</div>
+                        {!!p.nbPhotos && <PhotosCheque sejourId={detail.id} paiementId={p.id} precision={`paiement de ${formatEuros(p.montant)}`} />}
                       </div>
                     ))}
                   </div>

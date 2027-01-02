@@ -22,7 +22,7 @@ class CompteRenduService {
         private readonly PhotoService          $photo_service,
     ) {}
 
-    public function consulter( int $sejour_id ): array {
+    public function consulter( int $sejour_id, bool $voit_annules = false ): array {
         $sejour       = $this->sejour_service->find_or_fail( $sejour_id );
         $compte_rendu = $this->repo->find( $sejour_id );
         $auteur       = $compte_rendu ? get_userdata( (int) $compte_rendu['user_id'] ) : false;
@@ -34,7 +34,7 @@ class CompteRenduService {
             'version'     => $compte_rendu ? (int) $compte_rendu['version'] : null,
             'nb_nuitees'  => self::nb_nuitees( $sejour ),
             'photos'      => $this->photo_service->lister( self::OBJET, $sejour_id ),
-            'checklists'  => $this->checklist_service->pour_sejour( $sejour_id )['checklists'],
+            'checklists'  => $this->checklist_service->pour_sejour( $sejour_id, $voit_annules )['checklists'],
         ];
     }
 

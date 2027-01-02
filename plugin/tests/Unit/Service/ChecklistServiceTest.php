@@ -68,8 +68,21 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->saisir( 1, 5, '', 7 );
     }
 
-    public function test_saisir_refuse_un_sejour_passe(): void {
-        $this->sejour( '2025-07-01', '2025-07-03' );
+    /** @dataProvider hors_dates */
+    public function test_saisir_reste_possible_hors_des_dates( string $debut, string $fin ): void {
+        $this->sejour( $debut, $fin );
+        $this->item( 'CASE' );
+        $this->repo->shouldReceive( 'save_saisie' )->once()->with( 1, 5, '1', 7 );
+
+        $this->service->saisir( 1, 5, '1', 7 );
+    }
+
+    public static function hors_dates(): array {
+        return [ 'passé' => [ '2025-07-01', '2025-07-03' ], 'futur' => [ '2025-08-01', '2025-08-03' ] ];
+    }
+
+    public function test_saisir_refuse_un_sejour_non_confirme(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->andReturn( [ 'id' => 1, 'statut' => 'NON_CONFIRME' ] );
         $this->repo->shouldNotReceive( 'save_saisie' );
 
         $this->expectException( ConflictException::class );
@@ -112,7 +125,24 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->saisir( 1, 5, 'trois', 7 );
     }
 
-    public function test_pour_sejour_passe_est_en_lecture_seule_et_exclut_les_listes_posterieures(): void {
+    public function test_pour_sejour_annule_est_refuse(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->andReturn( [ 'id' => 1, 'statut' => 'ANNULE' ] );
+
+        $this->expectException( \Locagest\Utils\Exceptions\ForbiddenException::class );
+        $this->service->pour_sejour( 1 );
+    }
+
+    public function test_un_compte_gestionnaire_consulte_la_checklist_d_un_sejour_annule(): void {
+        $this->sejour_service->shouldReceive( 'find_or_fail' )
+            ->andReturn( [ 'id' => 1, 'statut' => 'ANNULE', 'date_debut' => '2025-07-01', 'date_fin' => '2025-07-03' ] );
+        $this->repo->shouldReceive( 'find_saisies' )->andReturn( [] );
+        $this->repo->shouldReceive( 'find_items' )->andReturn( [] );
+        $this->repo->shouldReceive( 'find_listes' )->andReturn( [] );
+
+        $this->assertFalse( $this->service->pour_sejour( 1, true )['modifiable'] );
+    }
+
+    public function test_pour_sejour_passe_reste_modifiable_et_exclut_les_listes_posterieures(): void {
         $this->sejour( '2025-07-01', '2025-07-03' );
         $this->repo->shouldReceive( 'find_saisies' )->andReturn( [ 5 => '1' ] );
         $this->repo->shouldReceive( 'find_items' )->andReturn( [ [ 'id' => '5', 'checklist_id' => '2' ] ] );
@@ -120,7 +150,7 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
 
         $result = $this->service->pour_sejour( 1 );
 
-        $this->assertFalse( $result['modifiable'] );
+        $this->assertTrue( $result['modifiable'] );
         $this->assertSame( '1', $result['checklists'][0]['items'][0]['valeur'] );
     }
 

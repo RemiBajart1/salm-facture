@@ -2,11 +2,12 @@ import { describe, it, expect } from 'vitest'
 import { sejourApi } from '../api'
 
 describe('sejourApi', () => {
-  describe('invaliderFacture', () => {
-    it('invalide la facture et retourne le message', async () => {
-      const result = await sejourApi.invaliderFacture('1')
-      expect(result.message).toBe('Facture invalidée.')
-      expect(result.ancien_numero).toBeDefined()
+  describe('ouvrirCorrection', () => {
+    it('ouvre puis abandonne la correction de la facture', async () => {
+      await sejourApi.ouvrirCorrection('1')
+      expect((await sejourApi.getFacture('1')).correctionOuverte).toBe(true)
+      await sejourApi.abandonnerCorrection('1')
+      expect((await sejourApi.getFacture('1')).correctionOuverte).toBe(false)
     })
   })
 

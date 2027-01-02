@@ -64,11 +64,16 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         ] );
         $this->assertSame( 15.0, (float) $ligne['prix_total'] );
 
-        // 4. Générer la facture (sans envoi email en test)
-        $facture = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
+        // 4. Établir la facture, puis la régler (sans envoi email en test)
+        $emise = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
 
-        $this->assertSame( 'EMISE', $facture['statut'] );
-        $this->assertStringStartsWith( 'FAC-', $facture['numero'] );
+        $this->assertSame( 'EMISE', $emise['statut'] );
+        $this->assertStringStartsWith( 'FAC-', $emise['numero'] );
+
+        $facture = $facture_service->regler( (int) $sejour['id'], [ 'mode' => 'ESPECES' ], envoyer_email: false );
+
+        $this->assertSame( 'PAYEE', $facture['statut'] );
+        $this->assertSame( $emise['numero'], $facture['numero'] );
 
         // Calcul attendu : forfait 40×18×2=1440 + énergie 160 + taxe 22×2×1.00=44 + suppl 15 = 1659€
         $this->assertSame( 1440.0, (float) $facture['montant_hebergement'] );
@@ -82,45 +87,88 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
     }
 
-    // ── transition PAYEE ─────────────────────────────────────────────────────────
+    // ── corrections ──────────────────────────────────────────────────────────────
 
-    public function test_paiement_complet_passe_facture_en_payee(): void {
-        $plugin           = $this->make_plugin();
-        $sejour_service   = $plugin->sejour_service();
-        $facture_service  = $plugin->facture_service();
-        $paiement_service = $plugin->paiement_service();
+    public function test_une_facture_payee_se_corrige_par_un_avoir_puis_un_remboursement(): void {
+        $plugin          = $this->make_plugin();
+        $sejour_service  = $plugin->sejour_service();
+        $facture_service = $plugin->facture_service();
 
         $sejour = $sejour_service->creer( [
             'date_debut'                 => '2025-08-01',
             'date_fin'                   => '2025-08-03',
+            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 50 ] ],
+            'tarif_forfait_categorie_id' => 1,
+        ] );
+        $id = (int) $sejour['id'];
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour, 50, 40 ) );
+
+        // Facture émise corrigée : annulée et remplacée.
+        $premiere = $facture_service->generer( $id, envoyer_email: false );
+        $facture_service->ouvrir_correction( $id, false );
+        $this->assertSame( $premiere['numero'], $sejour_service->get_detail( $id )['facture_en_correction'] );
+        $seconde = $facture_service->generer( $id, envoyer_email: false );
+        $this->assertSame( (int) $premiere['id'], (int) $seconde['facture_origine_id'] );
+        $this->assertNull( $sejour_service->get_detail( $id )['facture_en_correction'] );
+
+        // Payée, puis 5 personnes de moins : avoir partiel dans sa propre série.
+        $facture_service->regler( $id, [ 'mode' => 'VIREMENT' ], envoyer_email: false );
+        $facture_service->ouvrir_correction( $id, true );
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour_service->get_detail( $id ), 45, 35 ) );
+        $avoir = $facture_service->generer( $id, envoyer_email: false, tresorier: true, motif: 'MONTANT' );
+        $this->assertStringStartsWith( 'AV-', $avoir['numero'] );
+        $this->assertStringEndsWith( '-001', $avoir['numero'] );
+        $this->assertLessThan( 0, (float) $avoir['montant_total'] );
+
+        $facture_service->rembourser( $id, (int) $avoir['id'], [ 'mode' => 'VIREMENT' ] );
+
+        $relue = $facture_service->get_by_sejour( $id );
+        $this->assertSame( $seconde['numero'], $relue['numero'] );
+        $this->assertSame( 0.0, $relue['solde'] );
+        $this->assertSame( [ 'PAYEE', 'PAYEE' ], array_column( $relue['documents'], 'statut' ) );
+        // Une facture payée ne change ni de montant ni de lignes.
+        $this->assertSame( (float) $seconde['montant_total'], (float) $relue['montant_total'] );
+        $this->assertNotEmpty( $relue['lignes'] );
+    }
+
+    public function test_une_annulation_en_echec_ne_change_rien(): void {
+        $plugin          = $this->make_plugin();
+        $sejour_service  = $plugin->sejour_service();
+        $facture_service = $plugin->facture_service();
+
+        $sejour = $sejour_service->creer( [
+            'date_debut'                 => '2025-08-08',
+            'date_fin'                   => '2025-08-10',
             'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
             'tarif_forfait_categorie_id' => 1,
         ] );
-        $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 40, 35 ) );
+        $id = (int) $sejour['id'];
+        $sejour_service->update_personnes( $id, $this->saisie( $sejour, 40, 35 ) );
+        $sejour_service->confirmer( $id );
+        $emise = $facture_service->generer( $id, envoyer_email: false );
+        $statut   = $sejour_service->get_detail( $id )['statut'];
 
-        $facture = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
-        $total   = (float) $facture['montant_total'];
+        // La dernière écriture échoue : la facture est alors déjà remplacée et le séjour marqué annulé.
+        $panne = fn( $sql ) => str_starts_with( $sql, 'UPDATE' ) && str_contains( $sql, '`pdf_path`' ) ? 'PANNE' : $sql;
+        add_filter( 'query', $panne );
+        $affichage = self::$wpdb->suppress_errors( true );
+        try {
+            $facture_service->annuler( $id, 'ACOMPTE', false, false );
+            $this->fail( "L'annulation aurait dû échouer." );
+        } catch ( \RuntimeException $e ) {
+            $this->assertSame( 'Écriture en base en échec.', $e->getMessage() );
+        } finally {
+            remove_filter( 'query', $panne );
+            self::$wpdb->suppress_errors( $affichage );
+        }
 
-        // Paiement partiel : facture reste EMISE
-        $paiement_service->enregistrer( (int) $sejour['id'], [
-            'montant'       => $total / 2,
-            'mode'          => 'VIREMENT',
-            'date_paiement' => '2025-08-05',
-        ] );
+        $this->assertSame( $statut, $sejour_service->get_detail( $id )['statut'] );
+        $factures = self::$wpdb->get_results( 'SELECT numero, statut FROM ' . self::$wpdb->prefix . 'locagest_facture', ARRAY_A );
+        $this->assertSame( [ [ 'numero' => $emise['numero'], 'statut' => 'EMISE' ] ], $factures );
 
-        $facture_mid = $facture_service->get_by_sejour( (int) $sejour['id'] );
-        $this->assertSame( 'EMISE', $facture_mid['statut'] );
-
-        // Solde : facture passe PAYEE
-        $paiement_service->enregistrer( (int) $sejour['id'], [
-            'montant'       => $total / 2,
-            'mode'          => 'CHEQUE',
-            'date_paiement' => '2025-08-10',
-        ] );
-
-        $facture_final = $facture_service->get_by_sejour( (int) $sejour['id'] );
-        $this->assertSame( 'PAYEE', $facture_final['statut'] );
-        $this->assertCount( 2, $facture_final['paiements'] );
+        // Reprise : la numérotation n'a pas de trou.
+        $facture = $facture_service->annuler( $id, 'ACOMPTE', false, false );
+        $this->assertStringEndsWith( '-002', $facture['numero'] );
     }
 
     // ── numérotation séquentielle ─────────────────────────────────────────────────
@@ -139,7 +187,8 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
                 'tarif_forfait_categorie_id' => 1,
             ] );
             $sejour_service->update_personnes( (int) $sejour['id'], $this->saisie( $sejour, 40, 10 ) );
-            $facture   = $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
+            $facture_service->generer( (int) $sejour['id'], envoyer_email: false );
+            $facture   = $facture_service->regler( (int) $sejour['id'], [ 'mode' => 'ESPECES' ], envoyer_email: false );
             $numeros[] = $facture['numero'];
         }
 

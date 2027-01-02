@@ -72,6 +72,11 @@ class Auth {
         }
     }
 
+    /** Resp. location et trésorier ne subissent pas les restrictions du gardien, même s'ils le sont aussi. */
+    public static function est_gestionnaire( \WP_REST_Request $request ): bool {
+        return (bool) array_intersect( (array) $request->get_param( '_jwt_user_roles' ), [ 'locagest_resp_location', 'locagest_tresorier' ] );
+    }
+
     /**
      * Fabrique un permission_callback qui exige l'un des rôles donnés.
      */

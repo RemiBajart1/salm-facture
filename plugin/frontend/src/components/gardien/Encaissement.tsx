@@ -2,78 +2,74 @@ import { useState, useEffect, useRef } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { sejourApi } from '../../services/api'
+import { messageRefus, sejourApi } from '../../services/api'
+import { FormatPhotoError, reduirePhoto } from '../../utils/photo'
 import { formatEuros } from '../../utils/calcul'
-import type { ModePaiement } from '../../types'
+import type { Facture, ModePaiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 
 interface EncaissementProps {
   onNavigate: (step: GardienStep) => void
   sejourId?: string
+  onReglee?: (facture: Facture) => void
 }
 
 /** G5 — Encaissement du paiement */
-export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
+export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementProps) {
   const { sejour } = useSejourByIdOrCurrent(sejourId)
-  const [montantTotal, setMontantTotal] = useState<number | null>(null)
+  const [solde, setSolde] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState<ModePaiement>('CHEQUE')
   const [numeroCheque, setNumeroCheque] = useState('')
-  const [banque, setBanque] = useState('')
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
+  const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!sejour) return
-    sejourApi
-      .getFacture(sejour.id)
-      .then((f) => setMontantTotal(f.montantTotal))
+    sejourApi.getFacture(sejour.id)
+      .then((facture) => {
+        if (!facture.correctionOuverte && facture.solde > 0.005) setSolde(facture.solde)
+      })
       .catch((err) => {
         console.error('Erreur chargement facture:', err)
-        // Fallback : recalcul depuis les lignes
-        sejourApi.getLignes(sejour.id).then((lignes) => {
-          setMontantTotal(lignes.reduce((s, l) => s + l.montant, 0))
-        }).catch(() => {})
+        setChargementKo(true)
       })
       .finally(() => setLoading(false))
   }, [sejour])
 
+  const photoManquante = mode === 'CHEQUE' && photoFiles.length === 0
+
   const handleConfirmer = async () => {
-    if (!sejour || montantTotal === null) return
+    if (!sejour) return
+    const confirme = window.confirm(
+      'Confirmer le règlement ?\n\nLa facture sera marquée payée : seul le trésorier pourra la corriger.',
+    )
+    if (!confirme) return
     setSaving(true)
     setSaveError(null)
     try {
-      await sejourApi.addPaiement(sejour.id, {
-        montant: montantTotal,
+      const facture = await sejourApi.reglerFacture(sejour.id, {
         mode,
-        numeroCheque: mode === 'CHEQUE' ? numeroCheque : undefined,
-        banqueEmettrice: mode === 'CHEQUE' ? banque : undefined,
+        reference: mode === 'CHEQUE' ? numeroCheque : undefined,
+        photos: mode === 'CHEQUE' ? await Promise.all(photoFiles.map(reduirePhoto)) : undefined,
       })
-      // Upload photos chèque si sélectionnées (non bloquant en cas d'échec)
-      if (mode === 'CHEQUE' && photoFiles.length > 0) {
-        try {
-          const paiements = await sejourApi.getPaiements(sejour.id)
-          const dernier = paiements[paiements.length - 1]
-          if (dernier) {
-            await sejourApi.uploadPhotoCheque(sejour.id, dernier.id, photoFiles)
-          }
-        } catch (photoErr) {
-          console.error('Upload photos chèque échoué (non bloquant):', photoErr)
-        }
-      }
+      onReglee?.(facture)
       onNavigate('succes')
     } catch (err) {
       console.error('Erreur encaissement:', err)
-      setSaveError('Une erreur est survenue. Veuillez réessayer.')
+      setSaveError(err instanceof FormatPhotoError ? err.message : messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setSaving(false)
     }
   }
 
   if (loading) return <LoadingSpinner message="Chargement de la facture..." />
+  if (chargementKo) return <ErrorBanner message="Impossible de charger la facture. Vérifiez la connexion, puis revenez sur cet écran." />
+  if (solde === null) return <ErrorBanner message="Aucune facture à encaisser pour ce séjour." />
 
   return (
     <>
@@ -83,9 +79,9 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
         {/* Montant total */}
         <div className={styles.totalMontant}>
           <div className={styles.totalMontantValue}>
-            {montantTotal !== null ? formatEuros(montantTotal) : '—'}
+            {formatEuros(solde)}
           </div>
-          <div className={styles.totalMontantLabel}>Montant total dû</div>
+          <div className={styles.totalMontantLabel}>Montant à encaisser</div>
         </div>
 
         {/* Mode de paiement */}
@@ -96,10 +92,10 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
             <span className={styles.payIcon} aria-hidden="true">📝</span>
             <span className={styles.payLabel}>Chèque</span>
           </label>
-          <label className={`${styles.payChip} ${mode === 'VIREMENT' ? styles.payChipSelected : ''}`}>
-            <input type="radio" className="sr-only" name="mode-paiement" checked={mode === 'VIREMENT'} onChange={() => setMode('VIREMENT')} />
-            <span className={styles.payIcon} aria-hidden="true">🏦</span>
-            <span className={styles.payLabel}>Virement</span>
+          <label className={`${styles.payChip} ${mode === 'ESPECES' ? styles.payChipSelected : ''}`}>
+            <input type="radio" className="sr-only" name="mode-paiement" checked={mode === 'ESPECES'} onChange={() => setMode('ESPECES')} />
+            <span className={styles.payIcon} aria-hidden="true">💶</span>
+            <span className={styles.payLabel}>Espèces</span>
           </label>
           <button type="button" className={`${styles.payChip} ${styles.payChipDisabled}`} disabled>
             <span className={styles.payIcon} aria-hidden="true">💳</span>
@@ -110,12 +106,12 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
         {/* Détails chèque */}
         {mode === 'CHEQUE' && (
           <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h2 className={styles.cardTitle}>Photo du chèque</h2>
+            <h2 className={styles.cardTitle}>Photo du chèque (obligatoire)</h2>
             <input
               ref={fileInputRef}
               type="file"
+              required
               accept="image/*"
-              capture="environment"
               style={{ display: 'none' }}
               multiple
             onChange={(e) => {
@@ -157,39 +153,22 @@ export function Encaissement({ onNavigate, sejourId }: EncaissementProps) {
                 placeholder="Ex: 7654321"
               />
             </div>
-            <div className={styles.formGroup}>
-              <label className={styles.formLabel} htmlFor="banque">
-                Banque émettrice
-              </label>
-              <input
-                id="banque"
-                className={styles.formInput}
-                type="text"
-                value={banque}
-                onChange={(e) => setBanque(e.target.value)}
-                placeholder="Ex: Crédit Agricole"
-              />
-            </div>
           </div>
         )}
 
-        {mode === 'VIREMENT' && (
-          <div className={styles.infoBox}>
-            <span aria-hidden="true">🏦</span>
-            <span>
-              Le locataire doit effectuer un virement. Confirmez la réception avant de valider.
-            </span>
-          </div>
-        )}
+        <div className={styles.infoBox}>
+          <span aria-hidden="true">🏦</span>
+          <span>Paiement par virement : rien à saisir ici, le trésorier confirmera la réception.</span>
+        </div>
       </div>
 
       <div className={styles.bottomBar}>
         <button
           className="btn-primary"
           onClick={handleConfirmer}
-          disabled={saving || montantTotal === null}
+          disabled={saving || photoManquante}
         >
-          {saving ? 'Confirmation...' : <>Confirmer l'encaissement <span aria-hidden="true">✓</span></>}
+          {saving ? 'Confirmation...' : photoManquante ? 'Ajoutez la photo du chèque' : <>Confirmer l'encaissement <span aria-hidden="true">✓</span></>}
         </button>
       </div>
     </>
