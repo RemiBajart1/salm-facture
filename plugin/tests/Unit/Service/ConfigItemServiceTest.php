@@ -244,4 +244,14 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->expectException( ConflictException::class );
         $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE' ] );
     }
+
+    public function test_promouvoir_refuse_un_montant_non_divisible_par_la_quantite(): void {
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn(
+            [ 'id' => 10, 'sejour_id' => 3, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'quantite' => '3.000', 'prix_unitaire' => '2.00', 'prix_total' => '6.00' ]
+        );
+        $this->item_repo->shouldNotReceive( 'create' );
+
+        $this->expectExceptionMessage( 'ne se divise pas' );
+        $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 10 ] );
+    }
 }

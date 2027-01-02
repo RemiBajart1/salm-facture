@@ -23,6 +23,13 @@ describe('LignesLibres — montant validé', () => {
   }
   const valider = () => userEvent.click(screen.getByRole('button', { name: /Valider/ }))
 
+  it('préremplit le montant du gardien, validable tel quel', async () => {
+    const champ = await afficher(false)
+    expect(champ).toHaveValue('5,00')
+    await valider()
+    expect(adminApi.promouvoirLigne).toHaveBeenCalledWith('7', expect.objectContaining({ montant: 5 }))
+  })
+
   it('envoie le montant corrigé', async () => {
     const champ = await afficher(false)
     await userEvent.clear(champ)
