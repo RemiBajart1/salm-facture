@@ -191,6 +191,23 @@ describe('Travaux', () => {
     fetch.mockRestore()
   })
 
+  it('signale dans la liste les photos perdues si on a quitté pendant l’envoi', async () => {
+    let terminer!: (r: { id: string; nonEnvoyees: number }) => void
+    const creer = vi.spyOn(travailApi, 'creer').mockReturnValue(new Promise((resolve) => { terminer = resolve }))
+    render(<Travaux />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
+    await userEvent.type(screen.getByLabelText('Titre'), 'Vitre')
+    await userEvent.type(screen.getByLabelText('Pièce'), 'chaufferie')
+    await userEvent.type(screen.getByLabelText('Description du problème'), 'Fendue')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Tous les travaux' }))
+    terminer({ id: '3', nonEnvoyees: 2 })
+
+    expect(await screen.findByText(/2 photo\(s\) non envoyée/)).toBeInTheDocument()
+    creer.mockRestore()
+  })
+
   it('ajoute une réponse avec son statut', async () => {
     let recu: unknown
     server.use(

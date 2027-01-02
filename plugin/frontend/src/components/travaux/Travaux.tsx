@@ -76,6 +76,8 @@ export function Travaux() {
   return (
     <div className={styles.scrollArea}>
       {erreur && <ErrorBanner message={erreur} />}
+      {/* Photos en échec alors qu'on était revenu à la liste pendant l'envoi */}
+      {avertissement && <ErrorBanner message={avertissement} />}
       <button type="button" className="btn-primary" onClick={() => setOuvert('nouveau')}>+ Nouveau signalement</button>
 
       <div className={styles.formGroup}>

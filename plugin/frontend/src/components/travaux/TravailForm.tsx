@@ -34,7 +34,6 @@ interface TravailFormProps {
   brouillon: string
   initial?: Partial<SaisieTravail>
   libellePiece?: string
-  /** Les photos ne sont proposées qu'à la création : ensuite elles se gèrent sur la fiche. */
   /** `suivi` est appelé dès que le signalement existe, puis après chaque photo */
   onEnregistrer: (saisie: SaisieTravail, photos: Blob[], suivi: (photosTraitees: number) => void) => Promise<unknown>
   onAnnuler: () => void
@@ -134,6 +133,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
           ))}
         </select>
       </div>
+      {/* Photos à la création seulement : ensuite elles se gèrent sur la fiche. */}
       {!libellePiece && (
         <fieldset className={styles.formGroup} style={{ border: 'none', padding: 0 }}>
           <legend className={styles.formLabel}>Photos</legend>
