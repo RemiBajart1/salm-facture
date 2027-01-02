@@ -104,7 +104,6 @@ class Plugin {
     private const PAGES_PAR_ROLE = [
         'locagest_resp_location' => [ 'Location', [
             '/responsable?onglet=nouveau'   => 'Nouveau séjour',
-            '/responsable?onglet=confirmer' => 'À confirmer',
             '/responsable?onglet=sejours'   => 'Séjours & factures',
             '/responsable?onglet=planning'  => 'Planning des gardes',
         ] ],
@@ -343,7 +342,7 @@ class Plugin {
         $this->reservation_garde_svc = new ReservationGardeService( $reservations, new GardeRepository(), $sejour_repo, $config_repo, $email_service, $this->garde_svc );
         $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction(), $this->garde_svc, new LienPaiement( new PaiementCbRepository(), new HelloAssoClient() ) );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
-        $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );
+        $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo, $email_service );
     }
 
     /** Enregistre la page d'administration LocaGest dans le menu WP. */
@@ -606,7 +605,7 @@ class Plugin {
         $config_repo = new ConfigSiteRepository();
         $ligne_repo  = new LigneSejourRepository();
         $item_repo   = new ConfigItemRepository();
-        $item_service = new ConfigItemService( $item_repo, $ligne_repo, new FactureRepository(), new Transaction() );
+        $item_service = new ConfigItemService( $item_repo );
         return new AdminController( $tarif_repo, $config_repo, $ligne_repo, $item_service );
     }
 }

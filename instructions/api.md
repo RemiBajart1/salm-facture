@@ -16,7 +16,7 @@
 | `PATCH` | `/api/v1/sejours/{id}/horaires` | gardien, resp | Saisir horaires réels |
 | `PATCH` | `/api/v1/sejours/{id}/coordonnees` | gardien, resp, trésorier | `{adresse}` : adresse de facturation du locataire. `409` si la facture est établie sans correction ouverte |
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
-| `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou saisie libre |
+| `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou une saisie libre (alerte e-mail) |
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
 | `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture, ou le document qui la corrige. `{envoyer_email, motif?}` ; `motif` (`MONTANT` ou `ADMINISTRATIF`) pour une facture `PAYEE` (trésorier) |
 | `POST` `DELETE` | `/api/v1/sejours/{id}/facture/correction` | gardien, resp, trésorier (facture `PAYEE` : trésorier) | Ouvrir ou abandonner la correction |
@@ -78,8 +78,6 @@
 | `POST` | `/api/v1/admin/items` | resp, trésorier | Créer un item |
 | `PUT` | `/api/v1/admin/items/{id}` | resp, trésorier | Modifier un item |
 | `DELETE` | `/api/v1/admin/items/{id}` | resp, trésorier | Supprimer un item (409 si utilisé par un séjour) |
-| `GET` | `/api/v1/admin/lignes-libres` | resp, trésorier | Saisies libres en attente |
-| `POST` | `/api/v1/admin/lignes-libres/{id}/promouvoir` | resp, trésorier | Promouvoir → catalogue ; `montant` facultatif, 409 s'il change une facture émise ou payée |
 | `GET` | `/api/v1/admin/config` | trésorier | Lire la config site |
 | `PATCH` | `/api/v1/admin/config` | trésorier | Modifier des clés de config |
 

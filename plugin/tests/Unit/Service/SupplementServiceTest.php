@@ -6,6 +6,7 @@ namespace Locagest\Tests\Unit\Service;
 
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\LigneSejourRepository;
+use Locagest\Service\EmailService;
 use Locagest\Service\SejourService;
 use Locagest\Service\SupplementService;
 use Locagest\Tests\Unit\LocagestUnitTestCase;
@@ -121,6 +122,19 @@ class SupplementServiceTest extends LocagestUnitTestCase {
         $this->assertSame( 50, $result['id'] );
     }
 
+    public function test_catalogue_n_envoie_pas_d_alerte(): void {
+        $this->sejour_exist();
+        $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'libelle' => 'Verre', 'prix_unitaire' => 1.0, 'unite' => 'UNITE', 'actif' => true ] );
+        $this->ligne_repo->shouldReceive( 'find_by_sejour_and_config_item' )->andReturn( null );
+        $this->ligne_repo->shouldReceive( 'create' )->andReturn( 12 );
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 12 ] );
+        $email = Mockery::mock( EmailService::class );
+        $email->shouldNotReceive( 'alerter_item_ajoute' );
+        $service = new SupplementService( $this->ligne_repo, $this->item_repo, $this->sejour_service, null, $email );
+
+        $service->ajouter( 1, [ 'config_item_id' => 1 ] );
+    }
+
     // ── Saisie libre ──────────────────────────────────────────────────────────────
 
     public function test_libre_echoue_sans_libelle(): void {
@@ -140,7 +154,7 @@ class SupplementServiceTest extends LocagestUnitTestCase {
     public function test_libre_accepte_prix_zero(): void {
         $this->sejour_exist();
         $this->ligne_repo->shouldReceive( 'create' )
-            ->withArgs( fn( $d ) => $d['prix_total'] === 0.0 && $d['statut'] === 'BROUILLON' )
+            ->withArgs( fn( $d ) => $d['prix_total'] === 0.0 && $d['statut'] === 'CONFIRME' )
             ->andReturn( 20 );
         $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 20, 'prix_total' => 0.0 ] );
 
@@ -165,15 +179,18 @@ class SupplementServiceTest extends LocagestUnitTestCase {
         $this->assertSame( 24.99, $result['prix_total'] );
     }
 
-    public function test_libre_statut_brouillon(): void {
-        $this->sejour_exist();
+    public function test_libre_est_confirme_et_alerte_sans_validation(): void {
+        $sejour = [ 'id' => 1, 'date_debut' => '2027-01-08', 'date_fin' => '2027-01-10' ];
+        $this->sejour_service->shouldReceive( 'find_or_fail' )->andReturn( $sejour );
         $this->ligne_repo->shouldReceive( 'create' )
-            ->withArgs( fn( $d ) => $d['statut'] === 'BROUILLON' && $d['type_ligne'] === 'LIBRE' )
+            ->withArgs( fn( $d ) => $d['statut'] === 'CONFIRME' && $d['type_ligne'] === 'LIBRE' )
             ->andReturn( 22 );
-        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 22, 'statut' => 'BROUILLON' ] );
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 22 ] );
+        $email = Mockery::mock( EmailService::class );
+        $email->shouldReceive( 'alerter_item_ajoute' )->once()->with( $sejour, 'Casse', 10.0 );
+        $service = new SupplementService( $this->ligne_repo, $this->item_repo, $this->sejour_service, null, $email );
 
-        $result = $this->service->ajouter( 1, [ 'type' => 'LIBRE', 'libelle' => 'Casse', 'prix_unitaire' => 5.0 ] );
-        $this->assertSame( 'BROUILLON', $result['statut'] );
+        $service->ajouter( 1, [ 'type' => 'LIBRE', 'libelle' => 'Casse', 'prix_unitaire' => 5.0, 'quantite' => 2 ] );
     }
 
     // ── Supplément obligatoire (adhésion) ────────────────────────────────────────

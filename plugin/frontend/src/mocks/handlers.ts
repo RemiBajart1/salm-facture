@@ -115,7 +115,7 @@ const mockLignes: MockLigne[] = [
   { id: 4, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Assiette cassée',   quantite: 1, prix_unitaire: 8.0,  prix_total: 8.0,  config_item_id: 1 },
   { id: 5, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Verre cassé',       quantite: 2, prix_unitaire: 4.0,  prix_total: 8.0,  config_item_id: 2 },
   { id: 6, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Location barbecue', quantite: 1, prix_unitaire: 25.0, prix_total: 25.0, config_item_id: 3 },
-  { id: 7, _sejour_id: 1, type_ligne: 'LIBRE',        statut: 'BROUILLON', libelle: 'Drap taché (1)',    quantite: 1, prix_unitaire: 15.0, prix_total: 15.0 },
+  { id: 7, _sejour_id: 1, type_ligne: 'LIBRE',        statut: 'CONFIRME', libelle: 'Drap taché (1)',    quantite: 1, prix_unitaire: 15.0, prix_total: 15.0 },
 ]
 
 const mockFacture = {
@@ -503,7 +503,7 @@ export const handlers = [
       id:            nextLigneId(),
       _sejour_id:    Number(params.id),
       type_ligne:    isLibre ? 'LIBRE' : 'SUPPLEMENT',
-      statut:        isLibre ? 'BROUILLON' : 'CONFIRME',
+      statut:        'CONFIRME',
       libelle:       String(body.libelle ?? body.designation ?? ''),
       quantite:      Number(body.quantite ?? 1),
       prix_unitaire: Number(body.prix_unitaire ?? 0),
@@ -649,18 +649,6 @@ export const handlers = [
     mockItems.splice(idx, 1)
     return new HttpResponse(null, { status: 204 })
   }),
-
-  /* Lignes libres */
-  http.get(`${BASE}/admin/lignes-libres`, () => {
-    return HttpResponse.json(
-      mockLignes
-        .filter((l) => l.type_ligne === 'LIBRE')
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        .map(({ _sejour_id, ...l }) => l),
-    )
-  }),
-
-  http.post(`${BASE}/admin/lignes-libres/:id/promouvoir`, () => new HttpResponse(null, { status: 204 })),
 
   /* Signalement de bug */
   http.post(`${BASE}/signalements`, () => HttpResponse.json({ numero: 101 }, { status: 201 })),

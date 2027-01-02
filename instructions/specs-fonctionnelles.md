@@ -51,7 +51,7 @@ Tout utilisateur ayant un rôle LocaGest peut signaler un bug depuis l'applicati
 | **Bon de réservation** | 👁️ Bon valide, après confirmation | ✏️ Confirmation, génération | ❌ | ❌ |
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
-| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Lecture saisies libres              | ✏️ Gestion catalogue + promotion | ✏️ Gestion catalogue + promotion |
+| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | ❌                                       | ✏️ Gestion catalogue · ✉️ Alerte saisie libre | ✏️ Gestion catalogue · ✉️ Alerte saisie libre |
 | **Pièces de la maison** | ❌ | ❌ | ❌ | ✏️ Configuration (catégories, pièces, ordre) |
 | **Checklist** | ✏️ Saisie (gardiens du séjour) · 👁️ Lecture | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
 | **Compte-rendu de séjour** | 👁️ Lecture · ✏️ Saisie par les gardiens du séjour jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
@@ -94,7 +94,7 @@ Règle commune à tout texte modifiable contenant des variables (emails aujourd'
 - [Réservation en ligne](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — calendrier et formulaire publics
 - [Reprise des réservations](spec_fonctionnelles/reprise_reservations.md) *(TODO)* — depuis WP Booking Calendar
 - [Configuration](spec_fonctionnelles/configuration.md) — tarifs hébergement, config globale *(trésorier)*
-- [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres, promotion, snapshot
+- [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres et leur alerte, snapshot
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien
 - [Compte-rendu de séjour](spec_fonctionnelles/compte_rendu_sejour.md) — saisie gardien, relevés, consultation
 - [Travaux](spec_fonctionnelles/travaux.md) — signalement, suivi, résolution

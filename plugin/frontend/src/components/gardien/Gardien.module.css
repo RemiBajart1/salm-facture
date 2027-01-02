@@ -488,21 +488,6 @@
   border-color: var(--forest);
 }
 
-/* ── Warn badge (À confirmer) ── */
-.warnBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--warm-dim);
-  color: var(--warm);
-  border: 1px solid rgba(200, 121, 58, 0.3);
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  text-transform: uppercase;
-}
-
 /* ── Paiement ── */
 .payMode {
   position: relative;

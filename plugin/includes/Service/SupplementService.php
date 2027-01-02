@@ -19,6 +19,7 @@ class SupplementService {
         private readonly ConfigItemRepository  $item_repo,
         private readonly SejourService         $sejour_service,
         private readonly ?FactureRepository    $facture_repo = null,
+        private readonly ?EmailService         $email_service = null,
     ) {}
 
     /**
@@ -40,7 +41,7 @@ class SupplementService {
         if ( $type === 'SUPPLEMENT' ) {
             return $this->ajouter_catalogue( $sejour, $data );
         }
-        return $this->ajouter_libre( $sejour_id, $data );
+        return $this->ajouter_libre( $sejour, $data );
     }
 
     /** Retire un supplément (catalogue ou libre) saisi sur ce séjour. */
@@ -162,7 +163,7 @@ class SupplementService {
         }
     }
 
-    private function ajouter_libre( int $sejour_id, array $data ): array {
+    private function ajouter_libre( array $sejour, array $data ): array {
         if ( empty( $data['libelle'] ) ) {
             throw new InvalidInputException( 'Le libellé est obligatoire pour une saisie libre.' );
         }
@@ -173,14 +174,17 @@ class SupplementService {
         $total    = round( $quantite * (float) $data['prix_unitaire'], 2 );
 
         $id = $this->ligne_repo->create( [
-            'sejour_id'     => $sejour_id,
+            'sejour_id'     => (int) $sejour['id'],
             'type_ligne'    => 'LIBRE',
             'libelle'       => $data['libelle'],
             'quantite'      => $quantite,
             'prix_unitaire' => (float) $data['prix_unitaire'],
             'prix_total'    => $total,
-            'statut'        => 'BROUILLON',
+            'statut'        => 'CONFIRME',
         ] );
+
+        // Saisie hors catalogue : pas de validation, une simple alerte.
+        $this->email_service?->alerter_item_ajoute( $sejour, $data['libelle'], $total );
 
         return $this->ligne_repo->find_by_id( $id );
     }
