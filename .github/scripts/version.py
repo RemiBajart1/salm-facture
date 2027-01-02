@@ -72,9 +72,10 @@ def lignes_section(texte, titre):
     """Lignes non vides de la section « ## titre », sans puces ni commentaires."""
     lignes, dedans = [], False
     for ligne in COMMENTAIRE.sub("", texte or "").splitlines():
-        if re.match(r"#{1,6}\s", ligne):
-            dedans = ligne.lstrip("#").strip().lower() == titre.lower()
-        elif dedans and ligne.strip():
+        m = re.match(r"(#{1,6})\s+(.*)", ligne)
+        if m and len(m[1]) <= 2:
+            dedans = m[2].strip().lower() == titre.lower()
+        elif dedans and not m and ligne.strip():  # les sous-titres ne sont pas repris
             lignes.append(re.sub(r"^\s*[-*+]\s+", "", ligne).strip())
     return lignes
 

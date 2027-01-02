@@ -55,6 +55,10 @@ class VersionTest(unittest.TestCase):
         corps = "## Note de version\n#42 corrigé.\nSuite."
         self.assertEqual(["#42 corrigé.", "Suite."], lignes_section(corps, "Note de version"))
 
+    def test_un_sous_titre_ne_ferme_pas_la_section(self):
+        corps = "## Note de version\n### Gardiens\n- A.\n## Tests\n- B."
+        self.assertEqual(["A."], lignes_section(corps, "Note de version"))
+
     def test_en_bref(self):
         prs = [pr(5, "fix: b", "## Note de version\n- B."), pr(4, "feat: a", "## Note de version\nA."),
                pr(6, "chore: c")]
