@@ -338,6 +338,8 @@ Calculées au démarrage de chaque déploiement à partir des PR fusionnées dan
 
 Après le test : pré-version GitHub `vX.Y.Z-rc.N`. Après la production : release `vX.Y.Z`. La version est inscrite dans `locagest.php` du paquet déployé (visible dans les extensions WordPress) ; la valeur présente dans le dépôt n'est pas modifiée, le pipeline ne committe rien.
 
+**Dans l'application** : tous les rôles voient un lien « Nouveautés (version X.Y.Z) » (gardien : sur l'accueil seulement, pour ne pas perdre une saisie) qui liste toutes les versions. Le texte affiché vient de la section `## Note de version` de la description de chaque PR (modèle `.github/pull_request_template.md`) ; sans aucune ligne : « Améliorations techniques, sans changement visible. ». Il est repris en tête de la release GitHub (`## En bref`), d'où l'historique est relu à chaque déploiement : corriger cette section sur GitHub corrige l'application au déploiement suivant. Le pipeline écrit `plugin/frontend/src/data/versions.json` (vide dans le dépôt) avant le build. Le test et la production affichent le même numéro, sans suffixe `-rc.N`.
+
 La production refuse un déploiement dépassé (une version plus récente est déjà en production). Les titres de PR doivent donc suivre `type(scope): description`.
 
 ### Réglages GitHub (par environnement)

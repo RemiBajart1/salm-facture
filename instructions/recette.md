@@ -95,3 +95,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Avec le thème réel : boutons, champs et titres gardent leurs marges et dimensions (le thème peut l'emporter sur la réinitialisation).
 - [ ] Pas de grand défilement vide sous l'en-tête du thème (la vue occupe au moins la hauteur de l'écran).
 - [ ] Visiteur non connecté : le lien de connexion ramène sur la page.
+
+## Notes de version
+- [ ] Après un déploiement en test : le lien « Nouveautés (version X.Y.Z) » apparaît pour chaque rôle et la page liste la version.
+- [ ] Vérifier le retour à l'accueil et le lien « Notes complètes » sur mobile (320 px) et sur ordinateur, y compris dans une page du site.

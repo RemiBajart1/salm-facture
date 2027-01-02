@@ -107,6 +107,8 @@ Après push, fait une review de la PR *dans un process claude séparé* (pour ne
 - Valide la PR si tout est bon.
 
 ## Gestion des PR
+Toute description de PR contient une section `## Note de version` (modèle `.github/pull_request_template.md`) : texte court en français simple, affiché dans l'application ; vide si rien ne change pour les utilisateurs.
+
 Si tu appliques une correction suite à un commentaire sur une PR, fais vérifier par un agent séparé que tu as bien corrigé le problème remonté dans le commentaire. Si OK ferme le commentaire, sinon demande des précisions sur ce qui ne va pas.
 
 Travaille par worktree dès que possible, surtout pour les grosses fonctionnalités ou si j'ai plusieurs sessions en parallèle.
