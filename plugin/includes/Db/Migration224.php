@@ -55,7 +55,8 @@ class Migration224 {
 
         // Item renommé, supprimé ou retypé : rien à convertir.
         $item = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE libelle = %s AND type = 'POUBELLES' LIMIT 1 FOR UPDATE", $libelle ), ARRAY_A );
-        if ( ! $item ) return true;
+        // Une lecture en échec rend aussi null : à rejouer.
+        if ( ! $item ) return $wpdb->last_error === '';
 
         $decales = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET ordre = ordre + 1 WHERE checklist_id = %d AND ordre > %d", $item['checklist_id'], $item['ordre'] ) );
         return $decales !== false

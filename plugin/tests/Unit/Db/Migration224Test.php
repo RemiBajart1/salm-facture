@@ -15,9 +15,15 @@ class Migration224Test extends LocagestUnitTestCase {
         return $GLOBALS['wpdb'] = new class( $alter, $ajout ) {
             public string $prefix = 'wp_';
             public array $requetes = [];
+            public string $last_error = '';
+            public bool $lecture_en_echec = false;
             public function __construct( private bool $alter, private bool $ajout ) {}
             public function get_row( string $sql ): mixed {
                 if ( str_starts_with( $sql, 'SHOW' ) ) return (object) [ 'Type' => "enum('POUBELLES')" ];
+                if ( $this->lecture_en_echec ) {
+                    $this->last_error = 'Lock wait timeout exceeded';
+                    return null;
+                }
                 return [ 'id' => 1, 'checklist_id' => 1, 'ordre' => 1 ];
             }
             public function prepare( string $sql ): string { return $sql; }
@@ -64,5 +70,15 @@ class Migration224Test extends LocagestUnitTestCase {
 
         $this->assertFalse( Migration224::run() );
         $this->assertNotContains( 'START', $base->requetes );
+    }
+
+    public function test_une_lecture_en_echec_est_rejouee(): void {
+        $base = $this->base();
+        $base->lecture_en_echec = true;
+        Functions\when( 'get_option' )->justReturn( false );
+        Functions\expect( 'update_option' )->never();
+
+        $this->assertFalse( Migration224::run() );
+        $this->assertContains( 'ROLLBACK', $base->requetes );
     }
 }
