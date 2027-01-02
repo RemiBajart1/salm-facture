@@ -29,6 +29,8 @@ Sur **tous** les séjours (indépendants des filtres), par année de la date d'a
 | CA N facturé / prévisionnel | facturé ; reste à facturer des séjours confirmés |
 | CA N+1 prévisionnel | reste à facturer, plus ce qui serait déjà facturé |
 
+Les séjours [déjà facturés hors LocaGest](facturation.md#séjour-déjà-facturé-hors-locagest-todo) sont exclus de ces totaux.
+
 Les totaux sont mis en cache. Le cache est vidé après toute modification faite dans l'application (nouveau séjour, modification, facture, confirmation, annulation, suppléments, tarifs, configuration), et expire au plus tard au bout de 24 h.
 
 Le prévisionnel est estimé comme sur le bon de réservation (hébergement, énergie, taxe de séjour, suppléments, effectifs prévisionnels).
@@ -59,6 +61,7 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 
 - Le resp. location (ou le trésorier) annule seul, facture payée comprise ; l'avoir est émis automatiquement et seul le trésorier le rembourse ([facturation.md](facturation.md)). Il annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture (un avoir total s'il en existait une), les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
 - Journée sans nuitée : seul l'acompte est facturable ([facturation.md §4.1 bis](facturation.md)).
+- Séjour [déjà facturé hors LocaGest](facturation.md#séjour-déjà-facturé-hors-locagest-todo) : il passe à `ANNULE` sans aucun document.
 - Ni suppléments (carte de membre comprise) ni taxe de séjour.
 - Sauf sans frais, la facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
 - Elle se corrige comme une autre (correction, puis nouvelle facture d'annulation). Si la facture est déjà payée, seul le trésorier annule : avoir ou complément selon l'écart.
@@ -70,7 +73,7 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 
 | Rôle               | Accès                                                                                               |
 |--------------------|-----------------------------------------------------------------------------------------------------|                  
-| **Externe**        | ✏️ Initialisation par un formulaire externe (calendrier Wordpress), pas d'accès au reste de l'appli |
+| **Externe**        | ✏️ Initialisation par un formulaire public de LocaGest, pas d'accès au reste de l'appli |
 | **Gardien**        | ❌ Pas d'accès                                                                                       |
 | **Resp. location** | ✏️ Création                                                                                         |
 | **Trésorier**      | ❌ Pas d'accès                                                                                       |

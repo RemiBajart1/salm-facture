@@ -194,7 +194,7 @@ L'estimation du bon de réservation reprend les effectifs prévus pour chaque nu
 
 ### 4.1 bis Réservation à la journée (0 nuit)
 
-Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu du calendrier : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum d'une journée ni l'acompte ci-dessous ne s'appliquent à elles.
+Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu d'une demande en ligne : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum d'une journée ni l'acompte ci-dessous ne s'appliquent à elles.
 
 ```
 montant = max(nb_participants, min_personnes_journee) × prix_journee_seule (10 € par défaut, figé sur le séjour)
@@ -277,3 +277,8 @@ Voir [§1.2](#12-règles-comptables--émission-paiement-correction).
 
 Un séjour d'août 2024 facturé en septembre 2024 ne doit pas être affecté si le Trésorier augmente les tarifs en octobre 2024 pour 2025. Les snapshots garantissent que la facture est un document légal immuable reflétant les conditions au moment du séjour.
 
+## Séjour déjà facturé hors LocaGest *(TODO)*
+
+Un séjour [repris](reprise_reservations.md#déjà-facturé-hors-locagest) avec cette marque n'accepte **aucune facture**, facture d'annulation et avoir compris (`409` sur leur génération), et ne compte ni dans les totaux ni dans le CA.
+
+Son annulation n'est **pas refusée** : seul son statut passe à `ANNULE`, aucun document n'est établi, un remboursement éventuel se gère hors LocaGest. Pour facturer des frais d'annulation dans LocaGest, le resp. location décoche d'abord la marque.

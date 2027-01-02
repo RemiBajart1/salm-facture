@@ -47,6 +47,7 @@ Tout utilisateur ayant un rôle LocaGest peut signaler un bug depuis l'applicati
 |---|---|-----------------------------------------|---|---|
 | **Facturation — séjour en cours** | ✏️ Saisie (effectifs réels, suppléments, paiement) | 👁️ Lecture                             | 👁️ Lecture | ❌ |
 | **Liste des séjours** | 👁️ Lecture (tous) | ✏️ Lecture + création/modification/réouverture | 📊 Dashboard · ✏️ Modification/réouverture | ❌ |
+| **Réservation en ligne** *(TODO)* (dates indisponibles, emails et documents, reprise) | 👁️ Dates indisponibles et motif | ✏️ Réglage complet | ❌ | ❌ |
 | **Bon de réservation** | 👁️ Bon valide, après confirmation | ✏️ Confirmation, génération | ❌ | ❌ |
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
@@ -77,11 +78,21 @@ Règle commune à tous les écrans (les gardiens ne sont pas à l'aise avec l'in
 - Une saisie libre de supplément commencée doit avoir une description **et** un montant, sinon le récapitulatif est bloqué.
 - Le serveur refuse aussi (400) les nombres négatifs ou illisibles.
 
+## Textes à variables
+
+Règle commune à tout texte modifiable contenant des variables (emails aujourd'hui, documents demain).
+
+- Syntaxe : `{nom_de_variable}`, en français, sans accent.
+- Un bouton **(?)** à côté du champ ouvre la liste des variables utilisables **dans ce champ** : nom, signification, exemple.
+- La liste affichée et les variables réellement remplacées viennent de la même source.
+- Les valeurs insérées sont échappées.
+
 ## Modules
 
 - [Facturation](spec_fonctionnelles/facturation.md) — règles de calcul, immuabilité, suppléments
 - [Séjours](spec_fonctionnelles/sejours.md) — liste, création, saisie gardien, facturation séjour en cours
-- [Demande depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — pré-réservation web → séjour
+- [Réservation en ligne](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — calendrier et formulaire publics
+- [Reprise des réservations](spec_fonctionnelles/reprise_reservations.md) *(TODO)* — depuis WP Booking Calendar
 - [Configuration](spec_fonctionnelles/configuration.md) — tarifs hébergement, config globale *(trésorier)*
 - [Suppléments catalogue](spec_fonctionnelles/supplements_catalogue.md) — catalogue, saisies libres, promotion, snapshot
 - [Checklist](spec_fonctionnelles/checklist.md) *(TODO)* — gestion des listes et saisie par le gardien

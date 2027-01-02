@@ -7,6 +7,7 @@ import { GardienPage } from './pages/GardienPage'
 import { ResponsablePage } from './pages/ResponsablePage'
 import { TresorierPage } from './pages/TresorierPage'
 import { AdministrateurPage } from './pages/AdministrateurPage'
+import { NouveautesPage } from './pages/NouveautesPage'
 import type { UserRole } from './contexts/AuthContext'
 
 function RoleRedirect() {
@@ -53,6 +54,10 @@ export function App() {
         <Route
           path="/administrateur"
           element={<ProtectedRoute allowedRoles={['administrateur']}><AdministrateurPage /></ProtectedRoute>}
+        />
+        <Route
+          path="/nouveautes"
+          element={<ProtectedRoute allowedRoles={['gardien', 'resp_location', 'tresorier', 'administrateur']}><NouveautesPage /></ProtectedRoute>}
         />
         <Route path="/" element={<RoleRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />

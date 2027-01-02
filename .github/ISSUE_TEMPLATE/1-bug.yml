@@ -1,0 +1,114 @@
+name: Rapport de bug
+description: Quelque chose ne fonctionne pas comme prévu
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Cette page est publique.** N'écrivez aucun nom de locataire, adresse e-mail, numéro de téléphone, IBAN ni mot de passe.
+        Sur les captures d'écran, masquez ces informations.
+
+  - type: dropdown
+    id: environnement
+    attributes:
+      label: Environnement
+      description: Sur le site de test, l'adresse commence par test.ucjgsalm.org
+      options:
+        - Test (test.ucjgsalm.org)
+        - Production
+    validations:
+      required: true
+
+  - type: dropdown
+    id: profil
+    attributes:
+      label: Profil utilisé
+      options:
+        - Gardien
+        - Responsable location
+        - Trésorier
+        - Administrateur
+    validations:
+      required: true
+
+  - type: input
+    id: compte
+    attributes:
+      label: Compte utilisé
+      description: Nom du compte de test ou vos initiales. Pas d'adresse e-mail.
+    validations:
+      required: true
+
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: L'écran ou l'onglet où le problème est apparu.
+      placeholder: "Ex : vue gardien, fiche du séjour"
+    validations:
+      required: true
+
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Étapes
+      description: Ce que vous avez fait, dans l'ordre, jusqu'au problème. Sans nom ni coordonnées de personnes.
+      placeholder: |
+        1. J'ai ouvert le séjour du…
+        2. J'ai appuyé sur…
+        3. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: constate
+    attributes:
+      label: Comportement constaté
+      description: Ce qui s'est passé. Recopiez le message d'erreur s'il y en a un, sans donnée personnelle.
+    validations:
+      required: true
+
+  - type: textarea
+    id: attendu
+    attributes:
+      label: Comportement attendu
+      description: Ce qui aurait dû se passer.
+    validations:
+      required: true
+
+  - type: input
+    id: moment
+    attributes:
+      label: Date et heure (facultatif)
+      description: Aide à retrouver la trace du problème.
+      placeholder: "Ex : samedi 2 janvier, vers 14 h 30"
+
+  - type: input
+    id: appareil
+    attributes:
+      label: Appareil et navigateur (facultatif)
+      placeholder: "Ex : iPhone avec Safari, ordinateur avec Chrome"
+
+  - type: dropdown
+    id: gravite
+    attributes:
+      label: Gêne occasionnée (facultatif)
+      options:
+        - Bloquant, je ne peux pas continuer
+        - Gênant, mais j'ai pu contourner
+        - Mineur (affichage, texte)
+
+  - type: textarea
+    id: captures
+    attributes:
+      label: Captures d'écran (facultatif)
+      description: Glissez vos images ici, après avoir masqué les informations personnelles.
+
+  - type: checkboxes
+    id: confidentialite
+    attributes:
+      label: Données personnelles
+      options:
+        - label: Je confirme que mon texte et mes images ne contiennent aucune donnée personnelle (nom, e-mail, téléphone, adresse, IBAN, mot de passe).
+          required: true

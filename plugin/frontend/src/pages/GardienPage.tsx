@@ -13,6 +13,7 @@ import { Encaissement } from '../components/gardien/Encaissement'
 import { SuccesPage } from '../components/gardien/SuccesPage'
 import { Checklist } from '../components/gardien/Checklist'
 import { Principal } from '../components/common/Principal'
+import { LienNouveautes } from '../components/common/LienNouveautes'
 import { CompteRendu } from '../components/common/CompteRendu'
 import { Travaux } from '../components/travaux/Travaux'
 import { ReservationGardien } from '../components/gardien/ReservationGardien'
@@ -150,6 +151,9 @@ export function GardienPage() {
         {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} onReglee={setFactureReglee} />}
         {step === 'succes'        && <SuccesPage onNavigate={handleNavigate} facture={factureReglee} />}
       </div>
+
+      {/* Accueil seulement : quitter une étape ferait perdre la saisie en cours. */}
+      {step === 'accueil' && <LienNouveautes />}
     </Principal>
   )
 }

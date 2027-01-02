@@ -1,6 +1,7 @@
 import { useOnglet } from '../hooks/useOnglet'
 import styles from './Pages.module.css'
 import { Principal } from '../components/common/Principal'
+import { LienNouveautes } from '../components/common/LienNouveautes'
 import { Icone } from '../components/common/Icone'
 import { NouveauSejour } from '../components/responsable/NouveauSejour'
 import { LignesLibres } from '../components/responsable/LignesLibres'
@@ -56,6 +57,7 @@ export function ResponsablePage() {
         {tab === 'confirmer' && <LignesLibres />}
         {tab === 'sejours'   && <SejoursFactures />}
         {tab === 'planning'  && <PlanningGardes />}
+        <LienNouveautes />
       </Principal>
     </div>
   )

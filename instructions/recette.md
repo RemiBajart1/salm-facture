@@ -105,3 +105,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Facture : « Vous avez été accueilli par … » avec les prénoms.
 - [ ] Rappels 8 jours et 1 jour avant : vérifier leur arrivée en pré-production (planificateur WordPress).
 - [ ] Nouvel écran et liste gardien à 320 px, zoom 200 % et au clavier.
+
+## Notes de version
+- [ ] Après un déploiement en test : le lien « Nouveautés (version X.Y.Z) » apparaît pour chaque rôle et la page liste la version.
+- [ ] Vérifier le retour à l'accueil et le lien « Notes complètes » sur mobile (320 px) et sur ordinateur, y compris dans une page du site.

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maquette — Réservation en ligne LocaGest</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--forest:#2a5c3f;--forest-dk:#1a3d29;--cream:#f5f0e6;--cream-dk:#ede7d9;--warm:#874a19;--red:#a93226;--text:#1a2f1f;--muted:#4f6656;--border:#c8d8c4;--ui:#6b8563}
+body{font-family:'Source Sans 3',system-ui,sans-serif;font-size:17px;line-height:1.45;color:var(--text);background:#e8e4d8}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;color:var(--forest);line-height:1.2}
+h1{font-size:1.6rem}h2{font-size:1.25rem;margin-bottom:12px}h3{font-size:1.05rem;margin:18px 0 8px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bar{background:var(--forest-dk);color:#fff;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar strong{margin-right:8px;font-size:.9rem}
+.bar button{background:transparent;color:#fff;border:1px solid #fff;border-radius:20px;padding:5px 14px;font:inherit;font-size:.9rem;cursor:pointer}
+.bar button[aria-current]{background:#fff;color:var(--forest-dk);font-weight:600}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+main{max-width:860px;margin:0 auto;padding:20px 12px 60px}
+/* Module public : charte YMCA (institutionnel bleu et rouge), police du site, largeur de la colonne de contenu */
+.public{--forest:#003a72;--forest-dk:#002547;--cream:#ededE5;--cream-dk:#d9d9d8;--warm:#8a5a00;--red:#c00;--text:#1c2430;--muted:#4d5663;--border:#d9d9d8;--ui:#6f7680;color:var(--text);font-family:'Open Sans',system-ui,sans-serif;font-size:15px;container-type:inline-size}
+.public h2,.public h3,.public legend{font-family:'Myriad Pro','Open Sans',system-ui,sans-serif}
+.site{display:none;border:2px dashed #8a8a8a;border-radius:8px;padding:10px 14px;margin-bottom:14px;color:#444;font-size:.9rem;background:#fff}
+main.page .site{display:block}
+.vue>h2{font-size:1.6rem}
+.bar :focus-visible{outline-color:#fff}
+.erreur{color:var(--red);font-size:.9rem;margin-top:3px}
+input[aria-invalid],textarea[aria-invalid]{border:2px solid var(--red)!important}
+.choisi::after{content:"✓";font-size:.65rem;margin-top:3px}
+.choisi small{display:none}
+h2.sous{font-size:1.05rem;margin:18px 0 8px}
+main.page h1{font-size:1.1rem;text-transform:uppercase;color:#2c3e50;margin-bottom:8px}
+.vue{display:none}.vue.on{display:block}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(42,92,63,.12);padding:20px;margin-top:16px;min-width:0}
+.steps{display:flex;gap:8px;list-style:none;margin-top:14px;flex-wrap:wrap}
+.steps li{padding:5px 14px;border-radius:20px;border:1px solid var(--ui);font-size:.9rem}
+.steps li[aria-current]{background:var(--forest);border-color:var(--forest);color:#fff;font-weight:600}
+
+/* Calendrier */
+.nav{display:flex;justify-content:space-between;gap:8px;margin-bottom:10px}
+.mois{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+table.cal{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+.cal caption{font-weight:700;padding-bottom:6px}
+.cal th{font-size:.8rem;color:var(--muted);font-weight:600}
+.cal td{height:46px;text-align:center}
+.j{width:100%;height:100%;border-radius:8px;border:1px solid var(--ui);background:#fff;font:inherit;color:var(--text);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+button.j{cursor:pointer}button.j:hover{background:var(--cream-dk)}
+.j small{font-size:.65rem;margin-top:3px}
+.pris{background:#fadada;border-color:var(--red)}
+.attente{background:repeating-linear-gradient(45deg,#fde3ad,#fde3ad 5px,#fff 5px,#fff 10px);border-color:var(--warm)}
+.indispo{background:#d9d9d8;border-style:dashed;color:#333}
+.passe{border:none;color:#5f6b62;background:transparent}
+.arrivee{background:linear-gradient(135deg,#fff 50%,#fadada 50%);border-color:var(--red)}
+.arrivee.attente{background:linear-gradient(135deg,#fff 50%,transparent 50%),repeating-linear-gradient(45deg,#fde3ad,#fde3ad 5px,#fff 5px,#fff 10px);border-color:var(--warm)}
+.depart.attente{background:linear-gradient(135deg,transparent 50%,#fff 50%),repeating-linear-gradient(45deg,#fde3ad,#fde3ad 5px,#fff 5px,#fff 10px);border-color:var(--warm)}
+.depart{background:linear-gradient(135deg,#fadada 50%,#fff 50%);border-color:var(--red)}
+.j.choisi,.j.choisi:hover{background:var(--forest);color:#fff;border-color:var(--forest-dk);font-weight:700}
+.legende{display:flex;flex-wrap:wrap;gap:8px 18px;list-style:none;margin-top:14px;font-size:.9rem}
+.legende li{display:flex;align-items:center;gap:6px}
+.legende .j{width:34px;height:34px;font-size:.75rem}
+.recap{background:var(--cream);border-radius:10px;padding:12px 16px;margin-top:14px;display:block}
+
+/* Formulaires */
+fieldset{border:none;margin-top:8px;min-width:0}
+legend{font-family:'Playfair Display',Georgia,serif;color:var(--forest);font-weight:700;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.full{grid-column:1/-1}
+label{display:block;font-weight:600;font-size:.95rem;margin-bottom:3px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--ui);border-radius:9px;background:#fff;color:var(--text)}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+.check input{width:24px;height:24px;flex:none}
+.liste input[type=checkbox]{width:24px;height:24px}
+#modif .liste input{min-width:64px}
+.check label{font-weight:400}
+.aide{font-size:.88rem;color:var(--muted)}
+.btn{font:inherit;font-weight:600;padding:11px 22px;border-radius:9px;border:1px solid var(--forest);background:var(--forest);color:#fff;cursor:pointer;min-height:44px}
+.btn.sec{background:#fff;color:var(--forest)}
+.btn.petit{padding:4px 12px;min-height:32px;font-size:.9rem}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+a{color:var(--forest)}
+.scroll{overflow-x:auto;position:relative}
+table.liste{width:100%;border-collapse:collapse;font-size:.93rem}
+.liste th,.liste td{text-align:left;padding:8px;border-bottom:1px solid var(--border);vertical-align:top}
+.tag{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:0 9px;font-size:.82rem;font-weight:600;white-space:nowrap}
+.warn{color:var(--warm)}.ok{color:var(--forest)}
+details{border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-top:10px}
+summary{cursor:pointer;font-weight:600}
+
+.aidebtn{width:32px;height:32px;border-radius:50%;border:1px solid var(--forest);background:#fff;color:var(--forest);font:inherit;font-weight:700;cursor:pointer}
+.ligne{display:flex;align-items:center;gap:8px;margin-top:10px}.ligne label{margin:0}
+dialog{margin:auto;border:1px solid var(--ui);border-radius:14px;padding:20px;width:min(560px,calc(100% - 24px));color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+@media (max-width:640px){.grid{grid-template-columns:1fr}.card{padding:14px 8px}}
+@container (max-width:620px){.mois{grid-template-columns:1fr}.mois>:nth-child(2){display:none}}
+</style>
+</head>
+<body>
+<nav class="bar" aria-label="Écrans de la maquette">
+  <strong>MAQUETTE</strong>
+  <button data-vue="dates" aria-current="page">Visiteur : dates</button>
+  <button data-vue="form">Visiteur : coordonnées</button>
+  <button data-vue="merci">Visiteur : envoyé</button>
+  <button data-vue="seul">Calendrier seul</button>
+  <button data-vue="indispo">Resp. : indisponibilités</button>
+  <button data-vue="mails">Resp. : emails et documents</button>
+  <button data-vue="reprise">Resp. : reprise</button>
+</nav>
+<main class="page">
+<div class="site"><p>Page WordPress : en-tête et menu du site</p><h1>Pré-réserver</h1></div>
+
+<section class="vue on public" id="dates">
+  <h2>Réserver la maison de Salm</h2>
+  <ol class="steps"><li aria-current="step">1. Vos dates</li><li>2. Vos coordonnées</li><li>3. C'est envoyé</li></ol>
+  <div class="card">
+    <h2>Quand souhaitez-vous venir ?</h2>
+    <p class="aide">Touchez le jour d'arrivée, puis le jour de départ. Arrivée à partir de 14 h, départ avant 12 h. Réservation à partir de demain.</p>
+    <div class="check"><input type="checkbox" id="journee"><label for="journee">Je viens seulement pour la journée (sans nuit)</label></div>
+    <div class="nav" style="margin-top:12px"><button class="btn sec petit" disabled>‹ Mois précédent</button><button class="btn sec petit">Mois suivant ›</button></div>
+    <div class="mois" id="mois"></div>
+    <ul class="legende">
+      <li><span class="j" aria-hidden="true">12</span> Libre</li>
+      <li><span class="j pris" aria-hidden="true">✕</span> Réservé</li>
+      <li><span class="j attente" aria-hidden="true">?</span> En attente</li>
+      <li><span class="j indispo" aria-hidden="true">–</span> Indisponible</li>
+      <li><span class="j arrivee" aria-hidden="true">arr.</span> Arrivée d'un autre groupe</li>
+      <li><span class="j depart" aria-hidden="true">dép.</span> Départ d'un autre groupe</li>
+    </ul>
+    <output class="recap" id="recap">Choisissez votre jour d'arrivée.</output>
+    <p class="erreur" id="err" role="alert"></p>
+    <div class="actions"><button class="btn" data-vue="form">Continuer</button></div>
+  </div>
+</section>
+
+<section class="vue public" id="form">
+  <h2>Réserver la maison de Salm</h2>
+  <ol class="steps"><li>1. Vos dates</li><li aria-current="step">2. Vos coordonnées</li><li>3. C'est envoyé</li></ol>
+  <form class="card" onsubmit="event.preventDefault();voir('merci')">
+    <p class="recap" style="margin:0 0 14px">Du <strong>vendredi 15</strong> au <strong>dimanche 17 janvier 2027</strong> (2 nuits) · <button type="button" class="btn sec petit" data-vue="dates">Changer</button></p>
+    <p class="aide">Les champs marqués * sont obligatoires.</p>
+    <fieldset><legend>Votre groupe</legend><div class="grid">
+      <div><label for="type">Type de groupe *</label><select id="type" required><option>Famille</option><option>Association / Club</option><option>Paroisse</option><option>Education Nationale</option></select></div>
+      <div><label for="org" id="lorg">Organisation (facultatif)</label><input id="org" autocomplete="organization"></div>
+      <div><label for="nb">Nombre de personnes (1 à 69) *</label><input id="nb" type="number" min="1" max="69" required></div>
+      <div><label for="h">Heure d'arrivée prévue *</label><select id="h" required><option>14:00</option><option>14:30</option><option>15:00</option><option>15:30</option><option selected>16:00</option><option>16:30</option><option>17:00</option><option>17:30</option><option>18:00</option><option>18:30</option><option>19:00</option><option>19:30</option><option>20:00</option><option>20:30</option><option>21:00</option><option>21:30</option><option>22:00</option><option>22:30</option><option>23:00</option><option>23:30</option></select></div>
+      <div class="full"><label for="obj">Objet du séjour *</label><textarea id="obj" rows="2" required></textarea></div>
+    </div></fieldset>
+    <fieldset style="margin-top:18px"><legend>Vous</legend><div class="grid">
+      <div><label for="pre">Prénom *</label><input id="pre" autocomplete="given-name" required></div>
+      <div><label for="nom">Nom *</label><input id="nom" autocomplete="family-name" required></div>
+      <div><label for="mail">Email *</label><input id="mail" type="email" autocomplete="email" required></div>
+      <div><label for="tel">Téléphone *</label><input id="tel" type="tel" autocomplete="tel" required></div>
+      <div class="full"><label for="adr">Adresse *</label><input id="adr" autocomplete="street-address" required></div>
+      <div><label for="cp">Code postal *</label><input id="cp" autocomplete="postal-code" required></div>
+      <div><label for="ville">Ville *</label><input id="ville" autocomplete="address-level2" required></div>
+      <div><label for="pays">Pays *</label><select id="pays" required><option>France</option><option>Allemagne</option><option>Suisse</option></select></div>
+      <div class="full"><label for="msg">Message (facultatif)</label><textarea id="msg" rows="3"></textarea></div>
+    </div></fieldset>
+    <div class="check"><input type="checkbox" id="cgv" required><label for="cgv">J'accepte les <a href="conditions-de-location.pdf" target="_blank" rel="noopener">conditions de location (PDF, nouvel onglet)</a> *</label></div>
+    <p class="aide" style="margin-top:12px">Vos coordonnées servent uniquement à traiter votre réservation.</p>
+    <div class="actions"><button type="button" class="btn sec" data-vue="dates">Retour</button><button class="btn">Envoyer ma demande</button></div>
+  </form>
+</section>
+
+<section class="vue public" id="merci">
+  <h2>Demande envoyée ✓</h2>
+  <ol class="steps"><li>1. Vos dates</li><li>2. Vos coordonnées</li><li aria-current="step">3. C'est envoyé</li></ol>
+  <div class="card">
+    <p class="recap" style="margin:0">Du <strong>vendredi 15</strong> au <strong>dimanche 17 janvier 2027</strong>, 30 personnes.</p>
+    <h3 style="margin-top:14px">Et maintenant ?</h3>
+    <ol style="padding-left:22px">
+      <li>Vous recevez un email récapitulatif.</li>
+      <li>Le responsable des locations étudie votre demande. Les dates sont mises en attente.</li>
+      <li>Vous recevez la confirmation et les documents par email.</li>
+    </ol>
+    <p style="margin-top:12px">Une question ? <a href="mailto:location@ucjgsalm.org">location@ucjgsalm.org</a></p>
+  </div>
+</section>
+
+<section class="vue public" id="seul">
+    <p>Texte libre de la page WordPress, autour du calendrier.</p>
+  <div class="card">
+    <h2>Disponibilités de la maison de Salm</h2>
+    <div class="nav"><button class="btn sec petit" disabled>‹ Mois précédent</button><button class="btn sec petit">Mois suivant ›</button></div>
+    <div class="mois" id="mois-seul"></div>
+    <ul class="legende" id="legende-seul"></ul>
+  </div>
+</section>
+
+<section class="vue" id="indispo">
+  <h1>Dates indisponibles</h1>
+  <form class="card" onsubmit="event.preventDefault()">
+    <h2>Bloquer des dates</h2>
+    <div class="grid">
+      <div><label for="du">Du *</label><input id="du" type="date" required></div>
+      <div><label for="au">Au *</label><input id="au" type="date" required></div>
+      <div class="full"><label for="motif">Motif * <span class="aide">(visible par les gardiens, jamais par le public)</span></label><input id="motif" required></div>
+    </div>
+    <div class="actions"><button class="btn">Bloquer ces dates</button></div>
+  </form>
+  <div class="card"><h2>À venir</h2><div class="scroll"><table class="liste">
+    <caption class="sr">Périodes indisponibles à venir</caption>
+    <thead><tr><th scope="col">Période</th><th scope="col">Motif</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+      <tr><td>13 – 14 mars 2027</td><td>Travaux de printemps</td><td><button class="btn sec petit">Modifier<span class="sr"> la période de mars 2027</span></button> <button class="btn sec petit">Supprimer<span class="sr"> la période de mars 2027</span></button></td></tr>
+      <tr><td>24 déc. – 1 janv. 2028</td><td>Fêtes de fin d'année</td><td><button class="btn sec petit">Modifier<span class="sr"> la période de décembre 2027</span></button> <button class="btn sec petit">Supprimer<span class="sr"> la période de décembre 2027</span></button></td></tr>
+    </tbody></table></div></div>
+</section>
+
+<section class="vue" id="mails">
+  <h1>Emails et documents</h1>
+  <form class="card" onsubmit="event.preventDefault()">
+    <label for="resp">Adresse du responsable location (avis et copies)</label>
+    <input id="resp" type="email" value="location@ucjgsalm.org">
+    <label for="cond" style="margin-top:14px">Document « Conditions de location » du formulaire</label>
+    <select id="cond"><option>conditions-de-location.pdf</option></select>
+    <details><summary>Accusé de réception de la demande</summary><p class="aide">Objet, texte et documents, comme ci-dessous.</p></details>
+    <details open><summary>Confirmation de la réservation</summary>
+      <label for="ob" style="margin-top:10px">Objet</label><input id="ob" value="Votre réservation de la maison de Salm est confirmée">
+      <div class="ligne"><label for="tx">Texte</label><button type="button" class="aidebtn" id="aide"><span aria-hidden="true">?</span><span class="sr">Variables disponibles</span></button></div><textarea id="tx" rows="5">Bonjour {prenom},
+Votre réservation du {date_arrivee} au {date_depart} est confirmée.</textarea>
+      <h2 class="sous">Documents joints</h2>
+      <div class="scroll"><table class="liste"><caption class="sr">Documents de l'email de confirmation</caption>
+        <thead><tr><th scope="col">Fichier de la médiathèque</th><th scope="col">Envoi</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          <tr><td>contrat-de-sejour.pdf</td><td><label class="sr" for="m1">Envoi du contrat</label><select id="m1"><option>Pièce jointe</option><option>Lien</option></select></td><td><button type="button" class="btn sec petit">Retirer<span class="sr"> le contrat</span></button></td></tr>
+          <tr><td>reglement-interieur.pdf</td><td><label class="sr" for="m2">Envoi du règlement</label><select id="m2"><option>Lien</option><option>Pièce jointe</option></select></td><td><button type="button" class="btn sec petit">Retirer<span class="sr"> le règlement</span></button></td></tr>
+        </tbody></table></div>
+      <div class="actions"><button type="button" class="btn sec">+ Choisir un fichier</button></div>
+    </details>
+    <details><summary>Annulation ou refus</summary><p class="aide">Objet, texte et documents. Un motif peut être ajouté à chaque envoi.</p></details>
+    <div class="actions"><button class="btn">Enregistrer</button><button type="button" class="btn sec">M'envoyer un essai</button></div>
+  </form>
+</section>
+
+<section class="vue" id="reprise">
+  <h1>Reprise de l'ancien calendrier</h1>
+  <div class="card">
+    <p><span class="tag ok">Aperçu : rien n'est encore créé</span></p>
+    <p style="margin:10px 0">Réservations à venir et passées depuis 2027. Les données ci-dessous sont fictives.</p>
+    <div class="scroll"><table class="liste"><caption class="sr">Réservations à reprendre</caption>
+      <thead><tr><th scope="col">Choix</th><th scope="col">N°</th><th scope="col">Dates</th><th scope="col">Demandeur</th><th scope="col">Deviendra</th><th scope="col">À vérifier</th><th scope="col">Avant reprise</th></tr></thead>
+      <tbody>
+        <tr><td><label class="sr" for="r901">Reprendre la réservation 901</label><input id="r901" type="checkbox" checked></td><td>901</td><td>9 – 10 janv. 2027</td><td>Camille Exemple</td><td>Planifié</td><td><span class="tag ok">✓ Rien</span></td><td><button class="btn sec petit" data-modif="901">Modifier<span class="sr"> la réservation 901</span></button></td></tr>
+        <tr><td><label class="sr" for="r902">Reprendre la réservation 902</label><input id="r902" type="checkbox" disabled></td><td>902</td><td>19 – 20 janv. 2027</td><td>Alex Modèle</td><td>Planifié</td><td><span class="tag warn">! Email vide</span> <button class="btn sec petit">Compléter<span class="sr"> la réservation 902</span></button></td><td><button class="btn sec petit" data-modif="902">Modifier<span class="sr"> la réservation 902</span></button></td></tr>
+        <tr><td><label class="sr" for="r903">Reprendre la réservation 903</label><input id="r903" type="checkbox" checked></td><td>903</td><td>15 – 17 mai 2027</td><td>Sacha Fictif</td><td>Non confirmé</td><td><span class="tag warn">! Heure illisible</span></td><td><button class="btn sec petit" data-modif="903">Modifier<span class="sr"> la réservation 903</span></button></td></tr>
+      </tbody></table></div>
+    <div class="grid" style="margin-top:16px"><div class="full"><label for="ids">Ajouter des réservations par numéro <span class="aide">(séparés par des virgules)</span></label><input id="ids" inputmode="numeric"></div></div>
+    <div class="actions"><button class="btn sec">Ajouter à l'aperçu</button><button class="btn">Reprendre la sélection</button></div>
+  </div>
+</section>
+</main>
+<dialog id="modif" aria-labelledby="tmod">
+  <h2 id="tmod">Tarifs et personnes</h2>
+  <form method="dialog">
+    <figure class="scroll"><figcaption class="sr">Tarifs et effectifs</figcaption><table class="liste"><caption class="sr">Tarifs et effectifs de la réservation</caption>
+      <thead><tr><th scope="col">Catégorie</th><th scope="col">Prix par nuit (€)</th><th scope="col">Personnes</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Extérieur</th><td><label class="sr" for="px1">Prix Extérieur</label><input id="px1" inputmode="decimal" value="18"></td><td><label class="sr" for="n1">Personnes Extérieur</label><input id="n1" inputmode="numeric" value="30"></td></tr>
+        <tr><th scope="row">Membres</th><td><label class="sr" for="px2">Prix Membres</label><input id="px2" inputmode="decimal" value="15"></td><td><label class="sr" for="n2">Personnes Membres</label><input id="n2" inputmode="numeric" value="0"></td></tr>
+      </tbody></table></figure>
+    <div class="check"><input type="checkbox" id="deja"><label for="deja">Déjà facturé hors LocaGest</label></div>
+    <div class="actions"><button class="btn">Valider</button><button class="btn sec">Annuler</button></div>
+  </form>
+</dialog>
+<dialog id="variables" aria-labelledby="tvar">
+  <h2 id="tvar">Variables disponibles</h2>
+  <p class="aide">Écrivez la variable avec ses accolades : elle sera remplacée à l'envoi. Objet et texte.</p>
+  <figure class="scroll" tabindex="0"><figcaption class="sr">Liste des variables</figcaption><table class="liste"><caption class="sr">Variables et exemples</caption>
+    <thead><tr><th scope="col">Variable</th><th scope="col">Remplacée par</th><th scope="col">Exemple</th></tr></thead>
+    <tbody id="lvar"></tbody></table></figure>
+  <form method="dialog" class="actions"><button class="btn">Fermer</button></form>
+</dialog>
+
+<script>
+function voir(id){
+  document.querySelectorAll('.vue').forEach(v=>v.classList.toggle('on',v.id===id));
+  document.querySelector('main').classList.toggle('page',['dates','form','merci','seul'].includes(id));
+  document.querySelectorAll('.bar button').forEach(b=>b.dataset.vue===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  scrollTo(0,0);
+  const t=document.querySelector('#'+id+' h2, #'+id+' h1');t.tabIndex=-1;t.focus();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-vue]');if(b)voir(b.dataset.vue)});
+
+const type=document.getElementById('type');
+type.addEventListener('change',()=>{const f=type.value==='Famille';document.getElementById('lorg').textContent=f?'Organisation (facultatif)':'Organisation *';const o=document.getElementById('org');o.required=!f;o.dispatchEvent(new Event('input',{bubbles:true}))});
+
+// États fictifs : [classe, symbole, texte lu]
+const E={pris:['pris','✕','réservé'],att:['attente','?','en attente'],ind:['indispo','–','indisponible'],arr:['arrivee','arr.','libre le matin, arrivée d’un groupe'],dep:['depart','dép.','départ d’un groupe, libre à partir de midi']};
+E.arrAtt=['arrivee attente','arr. ?','libre le matin, arrivée d’un groupe en attente'];E.depAtt=['depart attente','dép. ?','départ d’un groupe en attente, libre à partir de midi'];
+E.jour=['pris','✕ jour','réservé la journée'];
+const etats={'1-23':'jour','1-2':'arr','1-3':'dep','1-9':'arr','1-10':'dep','1-19':'arr','1-20':'dep','2-5':'arr','2-6':'pris','2-7':'dep','2-12':'arrAtt','2-13':'att','2-14':'depAtt','2-27':'ind','2-28':'ind'};
+const noms=['janvier','février'];
+let debut=null,fin=null;
+const date=(m,j)=>new Date(2027,m-1,j);
+const enLettres=d=>d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+function dessiner(){
+  document.getElementById('mois').innerHTML=noms.map((n,i)=>{
+    const m=i+1,nb=new Date(2027,m,0).getDate(),dec=(date(m,1).getDay()+6)%7;
+    let c=Array(dec).fill('<td></td>');
+    for(let j=1;j<=nb;j++){
+      const d=date(m,j),e=E[etats[m+'-'+j]],sel=debut&&d>=debut&&d<=(fin||debut);
+      if(m===1&&j<3){c.push(`<td><span class="j passe">${j}<span class="sr"> non réservable</span></span></td>`);continue}
+      const cls=(e?e[0]:'')+(sel?' choisi':''),txt=`${j} ${n} : ${e?e[2]:'libre'}${sel?', sélectionné':''}`;
+      const occupe=e&&['pris','attente','indispo'].includes(e[0]);   // les demi-journées restent choisissables
+      const tag=occupe?'span':'button';
+      c.push(`<td><${tag} class="j ${cls}" ${occupe?'':`type="button" data-d="${m}-${j}"`}><span aria-hidden="true">${j}</span>${e&&e[1]?`<small aria-hidden="true">${e[1]}</small>`:''}<span class="sr">${txt}</span></${tag}></td>`);
+    }
+    while(c.length%7)c.push('<td></td>');
+    let r='';for(let k=0;k<c.length;k+=7)r+='<tr>'+c.slice(k,k+7).join('')+'</tr>';
+    return `<table class="cal"><caption>${n[0].toUpperCase()+n.slice(1)} 2027</caption><thead><tr>${['lun','mar','mer','jeu','ven','sam','dim'].map(x=>`<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${r}</tbody></table>`;
+  }).join('');
+}
+document.getElementById('mois').addEventListener('click',e=>{
+  const b=e.target.closest('[data-d]');if(!b)return;
+  const [m,j]=b.dataset.d.split('-').map(Number),d=date(m,j),r=document.getElementById('recap'),err=document.getElementById('err');
+  const etat=x=>(etats[(x.getMonth()+1)+'-'+x.getDate()]||'').replace('Att','');
+  let msg=r.textContent,erreur='';
+  if(document.getElementById('journee').checked){
+    if(etat(d)==='')  {debut=fin=d;msg=`La journée du ${enLettres(d)} ${d.getFullYear()}, sans nuit.`}
+    else erreur="Un autre groupe occupe une partie de ce jour : choisissez un autre jour.";
+  }else if(!debut||fin||d<debut){
+    if(etat(d)==='arr')erreur="Un autre groupe arrive ce jour-là : choisissez un autre jour d'arrivée.";
+    else{debut=d;fin=null;msg=`Arrivée le ${enLettres(d)}. Choisissez maintenant le jour de départ.`}
+  }else{
+    // Rotation : on peut arriver le jour d'un départ et partir le jour d'une arrivée, jamais les traverser
+    let libre=!(+d===+debut&&etat(d));   // une journée occupe la date entière
+    for(const x=new Date(debut);x<=d;x.setDate(x.getDate()+1)){const k=etat(x);if(['pris','att','ind','jour'].includes(k)||(k==='arr'&&x<d)||(k==='dep'&&x>debut))libre=false}
+    if(libre){fin=d;const n=Math.round((fin-debut)/864e5);msg=`Du ${enLettres(debut)} au ${enLettres(fin)} 2027 : ${n===0?'la journée, sans nuit':n+' nuit'+(n>1?'s':'')}.`}
+    else erreur='Certaines dates de cette période sont déjà prises. Choisissez un autre départ.';
+  }
+  err.textContent=erreur;
+  dessiner();r.textContent=msg;document.querySelector(`[data-d="${b.dataset.d}"]`).focus();
+});
+dessiner();
+document.getElementById('journee').addEventListener('change',e=>{
+  debut=fin=null;dessiner();document.getElementById('err').textContent='';
+  document.getElementById('recap').textContent=e.target.checked?'Choisissez le jour de votre venue.':"Choisissez votre jour d'arrivée.";
+  const h=document.getElementById('h'),[a,z]=e.target.checked?[8,20]:[14,23];
+  h.innerHTML='';for(let x=a*2;x<=z*2+(z===20?0:1);x++)h.add(new Option(`${x>>1}:${x%2?'30':'00'}`));
+});
+
+// Erreurs de saisie : sous le champ, reliées par aria-describedby
+const champs=document.getElementById('form');
+champs.addEventListener('invalid',e=>{
+  const c=e.target;e.preventDefault();
+  let m=document.getElementById('e-'+c.id);
+  if(!m){m=document.createElement('p');m.id='e-'+c.id;m.className='erreur';m.setAttribute('role','alert');(c.closest('.check')||c.parentNode).append(m)}
+  m.textContent=c.validationMessage;c.setAttribute('aria-invalid','true');c.setAttribute('aria-describedby',m.id);
+  champs.querySelector('[aria-invalid]').focus();
+},true);
+champs.addEventListener('input',e=>{const c=e.target;if(c.validity.valid){c.removeAttribute('aria-invalid');c.removeAttribute('aria-describedby');document.getElementById('e-'+c.id)?.remove()}});
+
+// Calendrier seul : mêmes mois, sans aucune sélection
+(function(){
+  const c=document.getElementById('mois').cloneNode(true);
+  c.querySelectorAll('.choisi').forEach(x=>x.classList.remove('choisi'));
+  c.querySelectorAll('.sr').forEach(x=>x.textContent=x.textContent.replace(', sélectionné',''));
+  c.querySelectorAll('button').forEach(b=>{const s=document.createElement('span');s.className=b.className;s.innerHTML=b.innerHTML;b.replaceWith(s)});
+  document.getElementById('mois-seul').innerHTML=c.innerHTML;
+  document.getElementById('legende-seul').innerHTML=document.querySelector('#dates .legende').innerHTML;
+})();
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-modif]');if(b){document.getElementById('tmod').textContent=`Réservation ${b.dataset.modif} : tarifs et personnes`;document.getElementById('modif').showModal()}});
+
+const VARIABLES=[
+ ['prenom','Prénom du demandeur','Camille'],['nom','Nom du demandeur','Exemple'],['organisation','Organisation (vide si non saisie)','Club Exemple'],
+ ['date_arrivee',"Date d'arrivée",'vendredi 15 janvier 2027'],['date_depart','Date de départ','dimanche 17 janvier 2027'],['heure_arrivee',"Heure d'arrivée prévue",'16:00'],
+ ['nb_nuits','Nombre de nuits','2'],['nb_personnes','Nombre de personnes','30'],['recapitulatif','Toute la demande saisie','(liste des champs)']];
+document.getElementById('lvar').innerHTML=VARIABLES.map(v=>`<tr><td><code>{${v[0]}}</code></td><td>${v[1]}</td><td>${v[2]}</td></tr>`).join('');
+document.getElementById('aide').addEventListener('click',()=>document.getElementById('variables').showModal());
+</script>
+</body>
+</html>
