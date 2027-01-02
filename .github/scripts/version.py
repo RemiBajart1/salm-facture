@@ -18,6 +18,7 @@ COMMENTAIRE = re.compile(r"<!--.*?-->", re.DOTALL)
 SECTION_PR = "Note de version"  # dans la description d'une PR
 SECTION_RELEASE = "En bref"     # dans les notes d'une release GitHub
 SANS_CHANGEMENT_VISIBLE = "Améliorations techniques, sans changement visible."
+SIGNATURE = "🤖 Generated with"  # mention de fin d'une PR, qui n'est pas une note
 
 
 def analyser(pr):
@@ -75,7 +76,7 @@ def lignes_section(texte, titre):
         m = re.match(r"(#{1,6})\s+(.*)", ligne)
         if m and len(m[1]) <= 2:
             dedans = m[2].strip().lower() == titre.lower()
-        elif dedans and not m and ligne.strip():  # les sous-titres ne sont pas repris
+        elif dedans and not m and ligne.strip() and not ligne.startswith(SIGNATURE):  # les sous-titres ne sont pas repris
             lignes.append(re.sub(r"^\s*[-*+]\s+", "", ligne).strip())
     return lignes
 
@@ -151,7 +152,7 @@ def calculer():
     lignes = en_bref(precedente, prs)
     texte = texte_release(precedente, prs)
     if inchangee:
-        texte = f"## {SECTION_RELEASE}\n\n- {SANS_CHANGEMENT_VISIBLE}\n\nAucun changement depuis la dernière mise en production.\n"
+        texte = texte.replace(notes(precedente, prs), "Aucun changement depuis la dernière mise en production.\n")
     # Avant la première mise en production, une pré-version décrit ce qui a changé depuis la précédente.
     texte_test = texte
     reference_test = derniere_pre_version(version, tags)
@@ -165,7 +166,7 @@ def calculer():
         sortie.write(f"version={version}\nversion_test={version_test}\nhistorique={versions}\nnotes<<FIN_DES_NOTES\n{texte}FIN_DES_NOTES\n"
                      f"notes_test<<FIN_DES_NOTES\n{texte_test}FIN_DES_NOTES\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as resume:
-        resume.write(f"# Version {version} (test : {version_test})\n\n{texte_test}")
+        resume.write(f"# Version {version} (test : {version_test})\n\n{texte}")
 
 
 if __name__ == "__main__":

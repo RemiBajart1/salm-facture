@@ -84,6 +84,10 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(["Un écran de plus.", "Un autre."], lignes_section(corps, "Note de version"))
         self.assertEqual([], lignes_section(None, "Note de version"))
 
+    def test_la_signature_n_est_pas_une_note(self):
+        corps = "## Note de version\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)"
+        self.assertEqual([], lignes_section(corps, "Note de version"))
+
     def test_une_ligne_commencant_par_un_numero_n_est_pas_un_titre(self):
         corps = "## Note de version\n#42 corrigé.\nSuite."
         self.assertEqual(["#42 corrigé.", "Suite."], lignes_section(corps, "Note de version"))
