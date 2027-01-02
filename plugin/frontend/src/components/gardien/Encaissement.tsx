@@ -49,7 +49,11 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
 
   const paiementCarteRecu = async () => {
     if (!sejour) return
-    const facture = await sejourApi.getFacture(sejour.id)
+    const facture = await sejourApi.getFacture(sejour.id).catch(() => null)
+    if (!facture) {
+      setSaveError('Impossible de relire la facture. Vérifiez la connexion avant tout nouvel encaissement.')
+      return
+    }
     if (facture.solde > 0.005) {
       setSolde(facture.solde)
       return

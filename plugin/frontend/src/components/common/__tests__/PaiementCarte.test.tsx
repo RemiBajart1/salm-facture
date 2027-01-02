@@ -63,6 +63,25 @@ describe('PaiementCarte', () => {
     expect(screen.queryByLabelText(/Montant à payer/)).not.toBeInTheDocument()
   })
 
+  it('voit un paiement déjà enregistré par la notification', async () => {
+    let reste = 300
+    simuler([])
+    server.use(http.get(URL, () => HttpResponse.json({ disponible: true, reste_acompte: 0, reste_solde: reste })))
+    const onPaiement = vi.fn()
+    render(<PaiementCarte sejourId="1" objet="SOLDE" peutProposer onPaiement={onPaiement} />)
+    const verifier = await screen.findByRole('button', { name: 'Vérifier le paiement' })
+
+    await userEvent.click(verifier)
+    expect(await screen.findByText(/Aucun nouveau paiement/)).toBeInTheDocument()
+    // La facture est relue même sans nouveauté : le paiement a pu précéder l'ouverture de l'écran.
+    expect(onPaiement).toHaveBeenCalledTimes(1)
+
+    reste = 0
+    await userEvent.click(verifier)
+    expect(await screen.findByText('Paiement par carte reçu.')).toBeInTheDocument()
+    expect(onPaiement).toHaveBeenCalledTimes(2)
+  })
+
   it("n'apparaît pas sans configuration HelloAsso", async () => {
     simuler([], { disponible: false })
     const { container } = render(<PaiementCarte sejourId="1" objet="SOLDE" peutProposer onPaiement={() => {}} />)

@@ -32,6 +32,7 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
     const reste = objet === 'ACOMPTE' ? recu.resteAcompte : recu.resteSolde
     setEtat(recu)
     setMontant(reste > 0 ? reste.toFixed(2).replace('.', ',') : '')
+    return reste
   }, [sejourId, objet])
 
   // Sans réponse, le paiement par carte n'est simplement pas proposé.
@@ -78,15 +79,16 @@ export function PaiementCarte({ sejourId, objet, peutProposer, onPaiement }: Pro
   })
 
   const verifier = () => executer(async () => {
+    const avant = reste
     const nouveaux = await paiementCarteApi.verifier(sejourId)
-    if (nouveaux === 0) {
-      setMessage("Aucun nouveau paiement pour l'instant.")
-      return
-    }
-    setLien(null)
-    await charger()
-    setMessage('Paiement par carte reçu.')
-    onPaiement()
+    // La notification HelloAsso a pu l'enregistrer avant : c'est alors le reste dû qui a baissé.
+    const apres = await charger()
+    const recu = nouveaux > 0 || apres < avant - 0.005
+    if (recu) setLien(null)
+    setMessage(recu ? 'Paiement par carte reçu.' : "Aucun nouveau paiement pour l'instant.")
+    // Solde : la facture est toujours relue, le paiement ayant pu arriver avant l'ouverture du panneau.
+    // Acompte : relire effacerait une saisie manuelle en cours.
+    if (recu || objet === 'SOLDE') onPaiement()
   })
 
   return (
