@@ -12,6 +12,7 @@ use Locagest\Api\BonReservationController;
 use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\CompteRenduController;
+use Locagest\Api\HelloAssoController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
 use Locagest\Api\TravailController;
@@ -63,6 +64,8 @@ use Locagest\Service\EmailService;
 use Locagest\Service\FactureCalculService;
 use Locagest\Service\FactureService;
 use Locagest\Service\FileService;
+use Locagest\Repository\HelloAssoConfigRepository;
+use Locagest\Service\HelloAssoClient;
 use Locagest\Service\PaiementService;
 use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
@@ -220,6 +223,7 @@ class Plugin {
         $this->build_sejour_controller()->register_routes();
         $this->build_admin_controller()->register_routes();
         ( new AuthController() )->register_routes();
+        ( new HelloAssoController( new HelloAssoConfigRepository(), new HelloAssoClient() ) )->register_routes();
         $bon_service = new BonReservationService(
             new BonReservationRepository(),
             $this->sejour_svc,

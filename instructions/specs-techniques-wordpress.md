@@ -277,6 +277,7 @@ Contrairement à la version Lambda, la config est stockée dans `wp-config.php` 
 // wp-config.php (ou .env via un plugin comme WP Dotenv)
 define('LOCAGEST_JWT_SECRET', 'clé secrète distincte de AUTH_KEY');        // 32 caractères minimum
 define('LOCAGEST_ENCRYPTION_KEY', 'clé de chiffrement des fichiers');        // 32 caractères minimum, obligatoire
+define('LOCAGEST_HELLOASSO_SANDBOX', true);                   // serveur de test SEULEMENT : bac à sable HelloAsso
 define('LOCAGEST_SES_FROM', 'noreply@ucjgsalm.org');  // ou via wp_mail settings
 define('LOCAGEST_PDF_DIR', WP_CONTENT_DIR . '/uploads/locagest/factures/');
 define('LOCAGEST_CHEQUE_DIR', WP_CONTENT_DIR . '/uploads/locagest/cheques/');

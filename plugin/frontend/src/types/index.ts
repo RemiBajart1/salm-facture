@@ -176,6 +176,14 @@ export interface ConfigItem {
   obligatoire?: boolean
 }
 
+/** Le secret n'est jamais renvoyé par l'API. */
+export interface ConfigHelloAsso {
+  organisation: string
+  client_id: string
+  secret_defini: boolean
+  bac_a_sable: boolean
+}
+
 export interface ConfigSiteEntry {
   cle: string
   valeur: string

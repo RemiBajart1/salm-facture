@@ -36,6 +36,8 @@ add_action( 'plugins_loaded', static function (): void {
 
 // Chiffrement des factures, bons et photos de chèques — obligatoire, à définir dans wp-config.php :
 //   define( 'LOCAGEST_ENCRYPTION_KEY', '32 caractères aléatoires minimum' );
+// Serveur de test seulement : paiements CB dans le bac à sable HelloAsso.
+//   define( 'LOCAGEST_HELLOASSO_SANDBOX', true );
 // À sauvegarder à part : sans elle, les fichiers enregistrés sont irrécupérables.
 
 // Autoloader Composer (disponible après `composer install` dans plugin/)

@@ -54,6 +54,8 @@
 | `POST` | `/api/v1/admin/lignes-libres/{id}/promouvoir` | resp, trésorier | Promouvoir → catalogue ; `montant` facultatif, 409 s'il change une facture émise ou payée |
 | `GET` | `/api/v1/admin/config` | trésorier | Lire la config site |
 | `PATCH` | `/api/v1/admin/config` | trésorier | Modifier des clés de config |
+| `GET` | `/api/v1/admin/helloasso` | trésorier, administrateur | `{organisation, client_id, secret_defini, bac_a_sable}` ; le secret n'est jamais renvoyé |
+| `PUT` | `/api/v1/admin/helloasso` | trésorier, administrateur | `{organisation, client_id, client_secret}` ; un secret vide conserve le précédent. Les identifiants sont vérifiés auprès de HelloAsso (`400` s'ils sont refusés, `502` si HelloAsso ne répond pas) |
 
 ---
 

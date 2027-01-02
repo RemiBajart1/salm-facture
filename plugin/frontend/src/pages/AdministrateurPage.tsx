@@ -3,8 +3,9 @@ import { Principal } from '../components/common/Principal'
 import { Icone } from '../components/common/Icone'
 import { GestionChecklists } from '../components/administrateur/GestionChecklists'
 import { GestionPieces } from '../components/administrateur/GestionPieces'
+import { ConfigHelloAsso } from '../components/common/ConfigHelloAsso'
 
-/** Layout administrateur : gestion des checklists et des pièces */
+/** Layout administrateur : checklists, pièces et paiement par carte */
 export function AdministrateurPage() {
   return (
     <div className={styles.desktopPage}>
@@ -14,6 +15,7 @@ export function AdministrateurPage() {
         <GestionChecklists />
         <h2><Icone>🏠</Icone> Pièces de la maison</h2>
         <GestionPieces />
+        <ConfigHelloAsso />
       </Principal>
     </div>
   )

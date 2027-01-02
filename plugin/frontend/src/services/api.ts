@@ -28,7 +28,7 @@ import type { Acompte, DocumentHistorique,
   SaisieTravail,
   StatutReponse,
   Travail,
-  TravailDetail, MotifCorrection } from '../types'
+  TravailDetail, MotifCorrection, ConfigHelloAsso } from '../types'
 
 function apiBase(): string {
   return window.locagestConfig?.apiBase ?? '/wp-json/locagest/v1'
@@ -619,6 +619,16 @@ export const adminApi = {
 
   patchConfig: (entries: { cle: string; valeur: string }[]) =>
     request<void>('PATCH', '/admin/config', { entries }),
+}
+
+// ── API HelloAsso ─────────────────────────────────────────────────────────────
+
+export const helloAssoApi = {
+  lire: () => request<ConfigHelloAsso>('GET', '/admin/helloasso'),
+
+  /** Un secret vide conserve celui déjà enregistré. */
+  enregistrer: (saisie: { organisation: string; client_id: string; client_secret: string }) =>
+    request<ConfigHelloAsso>('PUT', '/admin/helloasso', saisie),
 }
 
 // ── API Checklists ────────────────────────────────────────────────────────────
