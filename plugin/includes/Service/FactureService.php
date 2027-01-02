@@ -315,6 +315,11 @@ class FactureService {
     }
 
     /** Ce qui reste à payer sur la facture du séjour ; 0 sans facture. */
+    /** Le numéro de la facture en vigueur, null sans facture. */
+    public function numero_facture( int $sejour_id ): ?string {
+        return $this->facture_repo->find_active_by_sejour( $sejour_id )['numero'] ?? null;
+    }
+
     public function reste_du( int $sejour_id ): float {
         return $this->facture_repo->find_active_by_sejour( $sejour_id ) ? max( 0, $this->solde( $sejour_id ) ) : 0;
     }
