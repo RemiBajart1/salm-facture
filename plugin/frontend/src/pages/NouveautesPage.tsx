@@ -14,6 +14,8 @@ const enFrancais = (date: string) =>
 export function NouveautesPage() {
   usePleineLargeur()
   const depuisApp = useLocation().state?.depuisApp === true
+  // Un double clic ne doit pas reculer deux fois : le second quitterait l'application.
+  const parti = useRef(false)
   const titreRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => titreRef.current?.focus(), [])
 
@@ -21,7 +23,9 @@ export function NouveautesPage() {
     <Principal className={styles.page}>
       <Link to="/" className={styles.lien} onClick={(e) => {
         // Venu de l'application : on recule, pour que « précédent » ne rouvre pas cette page.
-        if (depuisApp) { e.preventDefault(); window.history.back() }
+        if (!depuisApp || e.metaKey || e.ctrlKey || e.shiftKey) return
+        e.preventDefault()
+        if (!parti.current) { parti.current = true; window.history.back() }
       }}>
         <span aria-hidden="true">← </span>Retour à l'accueil
       </Link>

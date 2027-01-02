@@ -39,6 +39,8 @@ export function Travaux() {
 
   useEffect(() => {
     if (ouvert !== null) return
+    // Aussi après le « précédent » du navigateur : l'avertissement ne vaut que pour la fiche quittée.
+    setAvertissement('')
     travailApi.lister()
       .then((liste) => { setTravaux(liste); setErreur(null) })
       .catch(() => setErreur('Impossible de charger les travaux.'))

@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { HashRouter, MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import { server } from './test/server'
@@ -130,5 +130,18 @@ describe('bouton « précédent » du navigateur', () => {
     precedent()
 
     expect(await screen.findByRole('button', { name: /Réserver une date de garde/ })).toBeTruthy()
+  })
+
+  it('ne quitte pas deux écrans sur un double clic au retour des nouveautés', async () => {
+    sansTravaux()
+    ouvrir(['locagest_gardien'], true)
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveautés/ }))
+    const recul = vi.spyOn(window.history, 'back')
+
+    await userEvent.dblClick(await screen.findByRole('link', { name: /Retour à l'accueil/ }))
+
+    await titre('Mes séjours')
+    expect(recul).toHaveBeenCalledTimes(1)
+    recul.mockRestore()
   })
 })

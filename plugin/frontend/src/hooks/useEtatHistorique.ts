@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 interface Marque {
   rang: number
   valeurs: Record<string, unknown>
-  /** Par clé, les valeurs déjà traversées et le rang de leur entrée. */
-  piles: Record<string, { valeur: unknown; rang: number }[]>
+  /** Par clé, les valeurs déjà traversées, le rang de leur entrée et ce que les autres clés valaient alors. */
+  piles: Record<string, { valeur: unknown; rang: number; autres: string }[]>
 }
 
 const marque = (): Marque => window.history.state?.locagest ?? { rang: 0, valeurs: {}, piles: {} }
+const sauf = (valeurs: Marque['valeurs'], cle: string) =>
+  JSON.stringify(Object.entries(valeurs).filter(([autre]) => autre !== cle).sort())
 const identiques = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const lire = <T,>(cle: string, initiale: T): T => cle in marque().valeurs ? marque().valeurs[cle] as T : initiale
 
@@ -27,8 +29,10 @@ let recul = false
  * `useState` que le bouton « précédent » du navigateur sait remonter : chaque nouvelle valeur ajoute
  * une entrée d'historique. Revenir à une valeur déjà traversée recule au lieu d'en ajouter une.
  * La valeur doit être sérialisable. Avec `neuf`, la valeur gardée par l'historique est ignorée à l'ouverture.
+ * Avec `independant` (volet ouvrable à côté d'autres), on ne recule que si rien d'autre n'a changé depuis :
+ * sinon reculer refermerait aussi les autres volets.
  */
-export function useEtatHistorique<T>(cle: string, initiale: T, { neuf = false } = {}) {
+export function useEtatHistorique<T>(cle: string, initiale: T, { neuf = false, independant = false } = {}) {
   const defaut = useRef(initiale)
   const [valeur, setValeur] = useState<T>(() => neuf ? initiale : lire(cle, initiale))
   // L'écran affiché fait foi : le routeur peut réécrire l'entrée courante sans notre marque.
@@ -63,20 +67,22 @@ export function useEtatHistorique<T>(cle: string, initiale: T, { neuf = false } 
     const { rang, valeurs, piles } = marque()
     const pile = piles[cle] ?? []
     const traversee = [...pile].reverse().find((p) => identiques(p.valeur, suivante))
-    if (traversee && !remplacer) {
+    const sansRecul = Boolean(traversee) && independant && traversee!.autres !== sauf(valeurs, cle)
+    if (traversee && !remplacer && !sansRecul) {
       recul = true
       window.history.go(traversee.rang - rang)
       return
     }
+    const surPlace = remplacer || sansRecul
     const locagest: Marque = {
-      rang: remplacer ? rang : rang + 1,
+      rang: surPlace ? rang : rang + 1,
       valeurs: { ...valeurs, [cle]: suivante },
-      piles: remplacer ? piles : { ...piles, [cle]: [...pile, { valeur: actuelle, rang }] },
+      piles: surPlace ? piles : { ...piles, [cle]: [...pile, { valeur: actuelle, rang, autres: sauf(valeurs, cle) }] },
     }
-    ecrire(locagest, remplacer ? 'replaceState' : 'pushState')
+    ecrire(locagest, surPlace ? 'replaceState' : 'pushState')
     affichee.current = suivante
     setValeur(suivante)
-  }, [cle])
+  }, [cle, independant])
 
   return [valeur, changer] as const
 }

@@ -42,8 +42,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   const [refus, setRefus] = useState<string | null>(null)
   const confirmation = useRef<HTMLOutputElement>(null)
   /** Séjour dont le gardien précise ses horaires. */
-  const [horaires, setHoraires] = useEtatHistorique<string | null>('horaires', null)
-  const [planning, setPlanning] = useEtatHistorique('planning', false)
+  const [horaires, setHoraires] = useEtatHistorique<string | null>('horaires', null, { independant: true })
+  const [planning, setPlanning] = useEtatHistorique('planning', false, { independant: true })
   /** Bouton qui a ouvert la saisie d'horaires : le focus y revient à sa fermeture. */
   const ouvreur = useRef<HTMLElement | null>(null)
   useEffect(() => { if (message) confirmation.current?.focus() }, [message])

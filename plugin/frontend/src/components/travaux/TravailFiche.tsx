@@ -1,5 +1,5 @@
-import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import { useCallback, useEffect, useState } from 'react'
+import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import styles from '../gardien/Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -14,8 +14,8 @@ import type { TravailDetail } from '../../types'
 export function TravailFiche({ travailId, avertissement }: { travailId: string; avertissement?: string }) {
   const [travail, setTravail] = useState<TravailDetail | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
-  const [edition, setEdition] = useEtatHistorique('travailEdition', false)
-  const [reponseEditee, setReponseEditee] = useEtatHistorique<string | null>('reponseEditee', null)
+  const [edition, setEdition] = useEtatHistorique('travailEdition', false, { independant: true })
+  const [reponseEditee, setReponseEditee] = useEtatHistorique<string | null>('reponseEditee', null, { independant: true })
   const [message, setMessage] = useState('')
   const [alerte, setAlerte] = useState(avertissement)
 

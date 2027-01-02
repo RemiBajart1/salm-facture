@@ -1,5 +1,5 @@
-import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from './ErrorBanner'
 import { FormulaireCreneau } from './FormulaireCreneau'
@@ -27,7 +27,7 @@ export function PlanningReservations({ gardien, version, onChange }: {
 }) {
   const [reservations, setReservations] = useState<ReservationGarde[]>([])
   const [sejours, setSejours] = useState<Sejour[]>([])
-  const [formulaire, setFormulaire] = useEtatHistorique<ReservationGarde | 'nouveau' | null>('reservationGarde', null)
+  const [formulaire, setFormulaire] = useEtatHistorique<ReservationGarde | 'nouveau' | null>('reservationGarde', null, { independant: true })
   const [erreur, setErreur] = useState<string | null>(null)
   const [message, setMessage] = useState('')
   const confirmation = useRef<HTMLOutputElement>(null)
