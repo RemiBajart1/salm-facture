@@ -201,6 +201,25 @@ class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
         $this->assertSame( 'PAYEE', $factures->historique( $id )[1]['statut'] );
     }
 
+    public function test_le_remboursement_par_carte_ne_depasse_pas_ce_qui_a_ete_paye_par_carte(): void {
+        $plugin   = $this->make_plugin();
+        $cb       = $plugin->build_paiement_cb_service();
+        $factures = $plugin->facture_service();
+        $id       = $this->sejour_saisi( $plugin );
+        $total    = (float) $factures->generer( $id, envoyer_email: false )['montant_total'];
+        $factures->regler( $id, [ 'mode' => 'ESPECES', 'montant' => (string) ( $total - 100 ) ], envoyer_email: false );
+        $demande = $cb->demander( $id, 'SOLDE', 100, 1 );
+        $cb->payer( $demande['jeton'], 'https://exemple.test/page' );
+        $this->paye = true;
+        $cb->verifier( $id );
+        $factures->annuler( $id, 'SANS_FRAIS', false, false );
+        $avoirs = array_values( array_filter( $factures->historique( $id ), fn( $d ) => $d['type'] === 'AVOIR' ) );
+
+        $this->expectException( ConflictException::class );
+        $this->expectExceptionMessage( 'payé par carte' );
+        $factures->rembourser( $id, (int) $avoirs[0]['id'], [ 'mode' => 'CB', 'reference' => 'HA-REMB-2', 'date_paiement' => current_time( 'Y-m-d' ) ] );
+    }
+
     private function sejour_saisi( \Locagest\Plugin $plugin ): int {
         $sejours = $plugin->sejour_service();
         $sejour  = $sejours->creer( [
