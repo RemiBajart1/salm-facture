@@ -32,7 +32,7 @@ Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference
 - Le lien d'un document paie le reste dû au moment du clic.
 - Après « annule et remplace », l'ancien lien reste utilisable et présente le reste dû à jour.
 - Le PDF « réglé » ne porte plus le lien. Le PDF d'origine, conservé, le porte encore : le lien affiche alors « déjà réglé ».
-- Les documents émis avant la mise en service ne sont pas modifiés (immuabilité).
+- Sur une facture, le lien et le QR code font partie du contenu **figé à l'émission** ([immuabilité](facturation.md#47-immuabilité-des-factures)) : ils ne sont jamais ajoutés après coup, donc pas aux documents émis avant la mise en service.
 - Sans configuration HelloAsso, aucun lien ni QR code n'est ajouté.
 
 ## Éviter le double paiement
@@ -69,7 +69,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 - API REST HelloAsso appelée **uniquement par le backend**. Le frontend ne contient aucun secret.
 - Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
-- Webhook : la signature HelloAsso est réservée aux partenaires. On filtre l'adresse IP de HelloAsso et on revérifie par l'API.
+- Webhook : la signature HelloAsso est réservée aux partenaires. La revérification par l'API est la protection ; le filtrage de l'adresse IP de HelloAsso ([notifications](https://dev.helloasso.com/docs/notifications-webhook)) la complète si l'hébergement le permet.
 - Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
 - Le QR code est généré par le serveur (PDF et écran).
@@ -83,6 +83,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 ## À vérifier avant de développer
 
 - Les conditions de HelloAsso autorisent-elles l'encaissement de locations ?
+- Sur l'hébergement mutualisé OVH, l'adresse IP vue par le serveur est-elle bien celle de HelloAsso ?
 - HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
 
 ## Questions ouvertes

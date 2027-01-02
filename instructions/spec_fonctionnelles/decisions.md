@@ -214,4 +214,4 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Comment éviter le double paiement ? | Même lien pour l'e-mail et le QR code ; LocaGest refuse un nouveau checkout quand rien n'est dû (HelloAsso ne bloque pas). |
 | Paiement reçu pendant une correction ou sur un séjour annulé ? | Toujours enregistré, avec alerte au trésorier. |
 | Notification perdue ? | Bouton « Vérifier le paiement ». |
-| Lien sur les documents ? | Lien et QR code sur les documents non réglés, acompte comme solde. |
+| Lien sur les documents ? | Lien et QR code sur les documents non réglés, acompte comme solde. Le document porteur pour l'acompte (bon de réservation) reste à confirmer. |

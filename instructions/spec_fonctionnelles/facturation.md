@@ -33,7 +33,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
 - L'ancienne facture est conservée.
 - Le resp. location et le trésorier le peuvent aussi.
-- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
+- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps, sauf un [paiement CB](paiement_cb_helloasso.md#confirmation-du-paiement) déjà effectué en ligne : il est toujours enregistré.
 
 #### Corriger une facture `PAYEE`
 **Le trésorier seul** (hors annulation de réservation, voir « Annulation et remboursement »), y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
@@ -68,7 +68,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
 #### Acompte reçu et facture d'acompte
-- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.**
+- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.** Un [paiement CB](paiement_cb_helloasso.md) de l'acompte *(à développer)* est confirmé par HelloAsso, sans saisie.
 - Une **facture d'acompte** est établie à ce moment (série `FAC`, payée dès son émission), envoyée au locataire si la case est cochée (cochée par défaut). Elle ne verrouille pas la saisie du séjour.
 - Elle n'est jamais modifiée. Correction (**trésorier seul**) : une nouvelle facture d'acompte « annule et remplace ». Suppression (**trésorier seul**) : un avoir.
 - La facture du séjour déduit l'acompte par une ligne négative « Acompte versé – facture FAC-AAAA-NNN ». L'acompte ne change plus ensuite.
@@ -84,7 +84,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.
 
 #### Règlement et traitements
-- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**).
+- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**), CB en ligne *(à développer)* : jamais saisie à la main, [confirmée par HelloAsso](paiement_cb_helloasso.md).
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 
