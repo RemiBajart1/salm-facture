@@ -253,4 +253,17 @@ describe('Checklist', () => {
     await userEvent.click(titre)
     await waitFor(() => expect(volets).toBeVisible())
   })
+
+  it('ne replie pas une liste qui contient une erreur', async () => {
+    server.use(items({ id: 5, libelle: 'Chauffe-eau', type: 'TEMPERATURE', valeur: '' }))
+    render(<Checklist sejourId="1" />)
+    const champ = await screen.findByRole('textbox')
+
+    await userEvent.type(champ, '100')
+    await userEvent.tab()
+    await userEvent.click(screen.getByRole('heading', { name: /^Ouverture/ }))
+
+    expect(screen.getByRole('alert')).toBeVisible()
+    expect(champ).toBeVisible()
+  })
 })
