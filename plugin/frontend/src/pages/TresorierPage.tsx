@@ -1,6 +1,7 @@
 import { useOnglet } from '../hooks/useOnglet'
 import styles from './Pages.module.css'
 import { Principal } from '../components/common/Principal'
+import { LienNouveautes } from '../components/common/LienNouveautes'
 import { Icone } from '../components/common/Icone'
 import { TarifsPersonne } from '../components/tresorier/TarifsPersonne'
 import { ItemsSupplements } from '../components/tresorier/ItemsSupplements'
@@ -66,6 +67,7 @@ export function TresorierPage() {
         {tab === 'config'    && <ConfigSite />}
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'sejours'   && <SejoursFactures />}
+        <LienNouveautes />
       </Principal>
     </div>
   )

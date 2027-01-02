@@ -10,6 +10,7 @@ import { handlers } from './mocks/handlers'
 import { server } from './test/server'
 import { AdministrateurPage } from './pages/AdministrateurPage'
 import { GardienPage } from './pages/GardienPage'
+import { NouveautesPage } from './pages/NouveautesPage'
 import { ResponsablePage } from './pages/ResponsablePage'
 import { TresorierPage } from './pages/TresorierPage'
 
@@ -48,6 +49,11 @@ describe('accessibilité des écrans', () => {
   })
 
   const avecDonnees = () => server.use(...handlers)
+
+  it('notes de version', async () => {
+    render(<NouveautesPage />, { wrapper: MemoryRouter })
+    expect(await violations()).toEqual([])
+  })
 
   it('rôles cumulés : barre de changement d’écran', async () => {
     auth.user.roles = ['tresorier', 'gardien']
@@ -121,7 +127,7 @@ describe('accessibilité des écrans', () => {
 
   it('administrateur : checklists', async () => {
     avecDonnees()
-    render(<AdministrateurPage />)
+    render(<AdministrateurPage />, { wrapper: MemoryRouter })
     await screen.findAllByRole('textbox', { name: 'Nom de la checklist' })
     await screen.findByRole('textbox', { name: 'Nouvelle catégorie' })
     expect(await violations()).toEqual([])
@@ -129,7 +135,7 @@ describe('accessibilité des écrans', () => {
 
   it('gardien : accueil, checklist, saisie, suppléments et récapitulatif', async () => {
     avecDonnees()
-    render(<GardienPage />)
+    render(<GardienPage />, { wrapper: MemoryRouter })
     await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
     await screen.findAllByRole('button', { name: /Checklist/ })
     expect(await violations()).toEqual([])
@@ -158,7 +164,7 @@ describe('accessibilité des écrans', () => {
 
   it('gardien et responsable location : compte-rendu', async () => {
     avecDonnees()
-    const gardien = render(<GardienPage />)
+    const gardien = render(<GardienPage />, { wrapper: MemoryRouter })
     await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
     await cliquer(/Compte-rendu/)
     await screen.findByRole('heading', { level: 1, name: 'Compte-rendu' })
@@ -176,7 +182,7 @@ describe('accessibilité des écrans', () => {
   it('gardien : travaux, signalement et fiche', async () => {
     localStorage.clear()
     avecDonnees()
-    render(<GardienPage />)
+    render(<GardienPage />, { wrapper: MemoryRouter })
     await cliquer(/Travaux de la maison/)
     await screen.findByRole('button', { name: /Nouveau signalement/ })
     expect(await violations()).toEqual([])
@@ -213,7 +219,7 @@ describe('accessibilité des écrans', () => {
     server.use(http.get('/wp-json/locagest/v1/sejours/:id/compte-rendu', () => HttpResponse.json({
       modifiable: true, commentaire: 'Vitre fendue', auteur: null, nb_nuitees: null, version: 1, photos: [], checklists: [],
     })))
-    render(<GardienPage />)
+    render(<GardienPage />, { wrapper: MemoryRouter })
     await userEvent.click(await screen.findByRole('radio', { name: 'Tous' }))
     await cliquer(/Compte-rendu/)
     await userEvent.click(await screen.findByRole('checkbox', { name: 'Ajouter un travail à prévoir' }))

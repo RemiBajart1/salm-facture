@@ -1,0 +1,13 @@
+.pied {
+  text-align: center;
+  padding: 12px;
+}
+
+/* Deux classes : les couleurs de liens de wp-admin ne doivent pas l'emporter. */
+.pied .lien {
+  display: inline-block;
+  padding: 6px 8px;
+  color: var(--text-mid);
+  font-size: 13px;
+  text-decoration: underline;
+}
