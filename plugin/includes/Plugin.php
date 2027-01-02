@@ -35,7 +35,7 @@ use Locagest\Db\Migration214;
 use Locagest\Db\Migration215;
 use Locagest\Db\Migration216;
 use Locagest\Db\Migration217;
-use Locagest\Db\Migration218;
+use Locagest\Db\Migration219;
 use Locagest\Repository\GardeRepository;
 use Locagest\Service\GardeService;
 use Locagest\Repository\PieceRepository;
@@ -192,7 +192,7 @@ class Plugin {
         Migration215::run();
         Migration216::run();
         Migration217::run();
-        Migration218::run();
+        Migration219::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -230,7 +230,7 @@ class Plugin {
             Migration215::run();
             Migration216::run();
             Migration217::run();
-            Migration218::run();
+            Migration219::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }

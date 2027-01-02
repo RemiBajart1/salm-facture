@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Locagest\Db;
 
 /** Planning des gardes : affectations, rappels et nom des gardiens figé sur la facture. */
-class Migration218 {
+class Migration219 {
 
     public static function run(): void {
         global $wpdb;
