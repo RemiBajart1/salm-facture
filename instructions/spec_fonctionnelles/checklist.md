@@ -25,6 +25,10 @@ L'administrateur peut :
 
 Le gardien coche/remplit les items de tout séjour confirmé et non annulé. Hors des dates du séjour, une confirmation lui est demandée ([sejours.md](sejours.md#saisie-hors-des-dates)).
 
+## Signaler une intervention
+
+Le bouton « Signaler une intervention nécessaire » de la checklist ouvre le formulaire d'un [travail](travaux.md), lié au séjour (non lié si le séjour est annulé ou non confirmé).
+
 ## Données par défaut
 Ces items sont à préconfigurer lors de la création de la feature (mock + db initiale) :
 
