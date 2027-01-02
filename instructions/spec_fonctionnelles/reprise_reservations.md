@@ -7,7 +7,7 @@ Voir [reservation_calendrier.md](reservation_calendrier.md). LocaGest **lit** le
 | Réservation (hors corbeille) | Reprise |
 |---|---|
 | À venir ou en cours, approuvée | `PLANIFIE` |
-| À venir, en attente | `NON_CONFIRME` |
+| À venir ou en cours, en attente | `NON_CONFIRME` |
 | Terminée, approuvée, arrivée à partir du 01/01/2027 | `PLANIFIE` |
 | Terminée, arrivée avant le 01/01/2027 | seulement par identifiant, à la demande du resp. location (problème de facturation) |
 | Terminée, jamais approuvée | *(proposé)* seulement par identifiant |

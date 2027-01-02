@@ -39,7 +39,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Comment reprendre ? | Depuis LocaGest, en lisant les tables du plugin dans la même base. |
 | Une demande en attente bloque-t-elle les dates ? | Oui. |
 | Anti-spam ? | Champ piège, délai minimal et limite par adresse IP, à la place du CAPTCHA. |
-| Quels emails ? | Accusé, avis au resp. location, confirmation, annulation ; copie au resp. location. |
+| Quels emails ? | Accusé, avis au resp. location, confirmation, annulation ; copie au resp. location. L'email « mise en attente » de l'ancien plugin n'est pas repris. |
 | Qui règle les emails et documents ? | Le resp. location ; documents pris dans la médiathèque, en lien ou en pièce jointe. |
 | Dates d'indisponibilité ? | Saisies à la main par le resp. location, avec un motif visible des gardiens et du resp. location. |
 | Email vide à la reprise ? | Complété par le resp. location avant la reprise. |

@@ -67,6 +67,7 @@ label{display:block;font-weight:600;font-size:.95rem;margin-bottom:3px}
 input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--ui);border-radius:9px;background:#fff;color:var(--text)}
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
 .check input{width:24px;height:24px;flex:none}
+.liste input[type=checkbox]{width:24px;height:24px}
 .check label{font-weight:400}
 .aide{font-size:.88rem;color:var(--muted)}
 .btn{font:inherit;font-weight:600;padding:11px 22px;border-radius:9px;border:1px solid var(--forest);background:var(--forest);color:#fff;cursor:pointer;min-height:44px}
@@ -135,7 +136,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <fieldset><legend>Votre groupe</legend><div class="grid">
       <div><label for="type">Type de groupe *</label><select id="type" required><option>Famille</option><option>Association / Club</option><option>Paroisse</option><option>Education Nationale</option></select></div>
       <div><label for="org" id="lorg">Organisation (facultatif)</label><input id="org" autocomplete="organization"></div>
-      <div><label for="nb">Nombre de personnes (1 à 69) *</label><input id="nb" inputmode="numeric" required></div>
+      <div><label for="nb">Nombre de personnes (1 à 69) *</label><input id="nb" type="number" min="1" max="69" required></div>
       <div><label for="h">Heure d'arrivée prévue *</label><input id="h" type="time" min="14:00" value="16:00" required></div>
       <div class="full"><label for="obj">Objet du séjour *</label><textarea id="obj" rows="2" required></textarea></div>
     </div></fieldset>
@@ -247,9 +248,9 @@ Votre réservation du {date_arrivee} au {date_depart} est confirmée.</textarea>
 <dialog id="variables" aria-labelledby="tvar">
   <h2 id="tvar">Variables disponibles</h2>
   <p class="aide">Écrivez la variable avec ses accolades : elle sera remplacée à l'envoi. Objet et texte.</p>
-  <div class="scroll"><table class="liste"><caption class="sr">Variables et exemples</caption>
+  <figure class="scroll" tabindex="0"><figcaption class="sr">Liste des variables</figcaption><table class="liste"><caption class="sr">Variables et exemples</caption>
     <thead><tr><th scope="col">Variable</th><th scope="col">Remplacée par</th><th scope="col">Exemple</th></tr></thead>
-    <tbody id="lvar"></tbody></table></div>
+    <tbody id="lvar"></tbody></table></figure>
   <form method="dialog" class="actions"><button class="btn">Fermer</button></form>
 </dialog>
 
@@ -264,7 +265,7 @@ function voir(id){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-vue]');if(b)voir(b.dataset.vue)});
 
 const type=document.getElementById('type');
-type.addEventListener('change',()=>{const f=type.value==='Famille';document.getElementById('lorg').textContent=f?'Organisation (facultatif)':'Organisation *';document.getElementById('org').required=!f});
+type.addEventListener('change',()=>{const f=type.value==='Famille';document.getElementById('lorg').textContent=f?'Organisation (facultatif)':'Organisation *';const o=document.getElementById('org');o.required=!f;o.dispatchEvent(new Event('input',{bubbles:true}))});
 
 // États fictifs : [classe, symbole, texte lu]
 const E={pris:['pris','✕','réservé'],att:['attente','?','en attente'],ind:['indispo','–','indisponible'],arr:['arrivee','arr.','libre le matin, arrivée d’un groupe'],dep:['depart','dép.','départ d’un groupe, libre à partir de midi']};

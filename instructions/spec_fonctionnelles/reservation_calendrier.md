@@ -152,3 +152,4 @@ Autorisée : `date_fin = date_debut`, `nb_nuits = 0`, sans taxe de séjour. Fact
 2. L'accusé part vers une adresse saisie librement et reprend du texte libre : faut-il neutraliser les liens et limiter aussi les envois par adresse email ?
 3. Combien de temps conserver les demandes refusées, et les adresses IP de la limite d'envois ?
 4. L'email d'annulation part-il automatiquement, ou au choix comme la facture d'annulation ?
+5. La rotation le même jour vaut-elle aussi autour d'une demande en attente et d'une période indisponible ? La maquette les montre en journées entières.
