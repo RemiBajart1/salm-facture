@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useLocation } from 'react-router'
 import { messageRefus, signalementApi } from '../../services/api'
 import { ErrorBanner } from './ErrorBanner'
+import { useRetourFerme } from '../../hooks/useRetourFerme'
 import { Modale } from './Modale'
 import styles from './SignalementBug.module.css'
 
@@ -76,6 +77,7 @@ function Formulaire({ onFermer }: { onFermer: () => void }) {
 /** Accès au signalement, proposé quand le serveur est réglé pour créer des issues. */
 export function SignalementBug() {
   const [ouvert, setOuvert] = useState(false)
+  useRetourFerme('signalement', ouvert, () => setOuvert(false))
   if (!window.locagestConfig?.signalement) return null
 
   return (

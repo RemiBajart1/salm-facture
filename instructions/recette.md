@@ -130,3 +130,9 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 ## Notes de version
 - [ ] Après un déploiement en test : le lien « Nouveautés (version X.Y.Z) » apparaît pour chaque rôle et la page liste la version.
 - [ ] Vérifier le retour à l'accueil et le lien « Notes complètes » sur mobile (320 px) et sur ordinateur, y compris dans une page du site.
+
+## Bouton « précédent » du navigateur
+- [ ] Dans une page du site, sur téléphone (bouton ou geste retour) : remonter les étapes d'un séjour une à une, puis quitter la page seulement depuis « Mes séjours ».
+- [ ] Après un encaissement, « précédent » revient à la liste des séjours.
+- [ ] Travaux, « Nouveautés », « Signaler un problème » : « précédent » revient ou ferme la fenêtre.
+- [ ] Administration : « précédent » change d'onglet et ferme le détail d'un séjour.

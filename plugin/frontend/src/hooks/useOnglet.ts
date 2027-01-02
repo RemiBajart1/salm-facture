@@ -5,9 +5,9 @@ export function useOnglet<T extends string>(onglets: readonly [T, ...T[]]) {
   const [params, setParams] = useSearchParams()
   const demande = params.get('onglet')
   const onglet = onglets.find((o) => o === demande) ?? onglets[0]
-  const choisir = (suivant: T) => setParams((actuels) => {
+  const choisir = (suivant: T) => suivant !== onglet && setParams((actuels) => {
     actuels.set('onglet', suivant)
     return actuels
-  }, { replace: true })
+  })
   return [onglet, choisir] as const
 }
