@@ -64,7 +64,7 @@ class ConfigItemService {
 
     /**
      * Promeut une saisie libre en item catalogue (effet atomique).
-     * @param array $data { categorie_item: string, unite: string, nom_catalogue: string }
+     * @param array $data { categorieItem: string, unite: string, nomCatalogue?: string }
      */
     public function promouvoir( int $ligne_id, array $data ): array {
         $ligne = $this->ligne_repo->find_by_id( $ligne_id );
@@ -75,13 +75,16 @@ class ConfigItemService {
             throw new InvalidInputException( 'Montant négatif : cette ligne ne peut pas être ajoutée au catalogue.' );
         }
 
-        // Crée l'item catalogue
-        $item_id = $this->item_repo->create( [
-            'libelle'       => $data['nom_catalogue'] ?? $ligne['libelle'],
-            'categorie'     => $data['categorie_item'],
+        // Noms de l'API : voir supplements_catalogue.md, « Promotion d'une saisie libre ».
+        $item = [
+            'libelle'       => $data['nomCatalogue'] ?? $ligne['libelle'],
+            'categorie'     => $data['categorieItem'] ?? '',
             'prix_unitaire' => $ligne['prix_unitaire'],
             'unite'         => $data['unite'] ?? 'UNITE',
-        ] );
+        ];
+        // Vérifié avant d'écrire : une création refusée par la base rattacherait la ligne à un article inexistant.
+        $this->validate( $item );
+        $item_id = $this->item_repo->create( $item );
 
         // Met à jour la ligne (montant inchangé)
         $this->ligne_repo->promouvoir( $ligne_id, $item_id );

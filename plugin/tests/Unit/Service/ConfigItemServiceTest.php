@@ -114,7 +114,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->ligne_repo->shouldReceive( 'find_by_id' )->with( 10 )->andReturn( null );
 
         $this->expectException( NotFoundException::class );
-        $this->service->promouvoir( 10, [ 'categorie_item' => 'CASSE', 'unite' => 'UNITE' ] );
+        $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'unite' => 'UNITE' ] );
     }
 
     public function test_promouvoir_echoue_si_ligne_pas_libre(): void {
@@ -123,7 +123,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
 
         $this->expectException( InvalidInputException::class );
         $this->expectExceptionMessageMatches( '/LIBRE/' );
-        $this->service->promouvoir( 10, [ 'categorie_item' => 'CASSE' ] );
+        $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE' ] );
     }
 
     public function test_promouvoir_cree_item_et_met_a_jour_ligne(): void {
@@ -137,9 +137,9 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->item_repo->shouldReceive( 'find_by_id' )->with( 5 )->andReturn( $item_result );
 
         $result = $this->service->promouvoir( 10, [
-            'categorie_item' => 'CASSE',
+            'categorieItem' => 'CASSE',
             'unite'          => 'UNITE',
-            'nom_catalogue'  => 'Verre cassé',
+            'nomCatalogue'  => 'Verre cassé',
         ] );
 
         $this->assertSame( 5, $result['id'] );
@@ -154,7 +154,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->ligne_repo->shouldReceive( 'promouvoir' )->andReturn( null );
         $this->item_repo->shouldReceive( 'find_by_id' )->with( 6 )->andReturn( [ 'id' => 6, 'libelle' => 'Casse verre' ] );
 
-        $result = $this->service->promouvoir( 10, [ 'categorie_item' => 'CASSE' ] );
+        $result = $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE' ] );
         $this->assertSame( 'Casse verre', $result['libelle'] );
     }
 
@@ -168,6 +168,15 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->item_repo->shouldNotReceive( 'create' );
 
         $this->expectException( InvalidInputException::class );
-        $this->service->promouvoir( 1, [ 'categorie_item' => 'CASSE' ] );
+        $this->service->promouvoir( 1, [ 'categorieItem' => 'CASSE' ] );
+    }
+
+    public function test_promouvoir_sans_categorie_n_ecrit_rien(): void {
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '5.00' ] );
+        $this->item_repo->shouldNotReceive( 'create' );
+        $this->ligne_repo->shouldNotReceive( 'promouvoir' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->promouvoir( 1, [] );
     }
 }
