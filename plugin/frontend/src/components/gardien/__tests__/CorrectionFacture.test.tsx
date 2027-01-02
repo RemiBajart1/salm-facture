@@ -58,4 +58,28 @@ describe('Facture et correction', () => {
     expect(await screen.findByRole('button', { name: 'Abandonner la correction' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Encaisser/ })).not.toBeInTheDocument()
   })
+
+  it('déduit l’acompte facturé sans recompter son paiement', async () => {
+    preparer(null)
+    server.use(
+      http.get(`${BASE}/lignes`, () => HttpResponse.json([
+        { id: 1, type_ligne: 'HEBERGEMENT', libelle: 'Nuit', prix_total: 1000 },
+        { id: 2, type_ligne: 'ACOMPTE', libelle: 'Acompte versé – facture FAC-2026-009 du 01/12/2026', prix_total: -300 },
+      ])),
+      http.get(`${BASE}/paiements`, () => HttpResponse.json([
+        { id: 2, type: 'ACOMPTE', montant: '300.00', mode: 'CHEQUE', date_paiement: '2026-12-01' },
+      ])),
+    )
+    expect(await screen.findByText(/Acompte versé – facture FAC-2026-009/)).toBeInTheDocument()
+    expect(screen.getByText('TOTAL DÛ').nextSibling).toHaveTextContent('700,00')
+    expect(screen.queryByText('Déjà réglé')).not.toBeInTheDocument()
+  })
+
+  it('affiche l’historique avec la facture annulée et remplacée', async () => {
+    server.use(http.get(`${BASE}/factures`, () => HttpResponse.json([
+      { id: 1, numero: 'FAC-2027-001', type: 'ACOMPTE', statut: 'INVALIDE', montant_total: 300, date_emission: '2027-01-01', remplacee_par: 'FAC-2027-002', avoirs: [] },
+    ])))
+    preparer(null)
+    expect(await screen.findByText(/annulée et remplacée par FAC-2027-002/)).toBeInTheDocument()
+  })
 })

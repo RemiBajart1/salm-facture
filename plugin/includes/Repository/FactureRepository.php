@@ -43,6 +43,18 @@ class FactureRepository {
         ) ?: [];
     }
 
+    /** Tous les documents émis, factures remplacées comprises. */
+    public function find_historique( int $sejour_id ): array {
+        global $wpdb;
+        return $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT * FROM {$this->table} WHERE sejour_id = %d AND statut <> 'BROUILLON' AND pdf_path <> '' ORDER BY id ASC",
+                $sejour_id
+            ),
+            ARRAY_A
+        ) ?: [];
+    }
+
     /**
      * Alias de compatibilité — retourne la facture active.
      */

@@ -146,6 +146,12 @@ class SejourController {
             'permission_callback' => $gardien_resp,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/factures', [
+            'methods'             => 'GET',
+            'callback'            => [ $this, 'get_historique' ],
+            'permission_callback' => $any,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture', [
             [
                 'methods'             => 'POST',
@@ -311,12 +317,17 @@ class SejourController {
                 $id,
                 (string) ( $data['facturation'] ?? '' ),
                 ! empty( $data['avec_energie'] ),
-                ! empty( $data['envoyer_email'] ),
-                $this->est_tresorier( $request )
+                ! empty( $data['envoyer_email'] )
             );
             AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;
         } );
+    }
+
+    public function get_historique( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( fn() => $this->facture_service->historique( (int) $request->get_param( 'id' ) ) );
     }
 
     public function get_lignes( \WP_REST_Request $request ): \WP_REST_Response {
@@ -453,6 +464,9 @@ class SejourController {
                 throw new NotFoundException( "Paiement #$pid introuvable pour ce séjour." );
             }
             $this->paiement_service->exiger_non_reglee( (int) $request->get_param( 'id' ) );
+            if ( $this->est_restreint( $request ) ) {
+                $this->paiement_service->exiger_hors_acompte( (int) $request->get_param( 'id' ), $pid );
+            }
             $files_data = $this->lire_photos( $request );
             if ( ! $files_data ) {
                 throw new InvalidInputException( 'Aucun fichier reçu.' );

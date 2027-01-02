@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { adminApi, ApiError } from '../../services/api'
 import type { TarifPersonne } from '../../types'
 import { formatEuros } from '../../utils/calcul'
+
+const PRIX_INVALIDE = 'Indiquez un prix valide (exemple : 16,00).'
 
 /** TR1 — Gestion des tarifs par personne / nuit */
 export function TarifsPersonne() {
@@ -18,6 +22,8 @@ export function TarifsPersonne() {
   const [newPrix, setNewPrix] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [saving, setSaving] = useState(false)
+  /** Formulaire dont le prix a été refusé à l'enregistrement */
+  const [refusPrix, setRefusPrix] = useState<'nouveau' | 'edition' | null>(null)
 
   // Édition en ligne
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -38,12 +44,17 @@ export function TarifsPersonne() {
 
   const handleCreate = async () => {
     if (!newNom || !newPrix) return
+    const prix = lireMontant(newPrix)
+    if (prix === null) {
+      setRefusPrix('nouveau')
+      return
+    }
     setSaving(true)
     setActionError(null)
     try {
       const created = await adminApi.createTarif({
         nom: newNom,
-        prixNuit: parseFloat(newPrix.replace(',', '.')),
+        prixNuit: prix,
         description: newDesc || undefined,
         actif: true,
         ordre: tarifs.length + 1,
@@ -65,9 +76,11 @@ export function TarifsPersonne() {
   const fermerEdition = () => {
     setRetourFocus(editingId)
     setEditingId(null)
+    setRefusPrix(null)
   }
 
   const handleStartEdit = (t: TarifPersonne) => {
+    setRefusPrix(null)
     setEditingId(t.id)
     setEditNom(t.nom)
     setEditPrix(t.prixNuit.toFixed(2).replace('.', ','))
@@ -106,11 +119,16 @@ export function TarifsPersonne() {
 
   const handleSaveEdit = async () => {
     if (!editingId) return
+    const prix = lireMontant(editPrix)
+    if (prix === null) {
+      setRefusPrix('edition')
+      return
+    }
     setActionError(null)
     try {
       const updated = await adminApi.updateTarif(editingId, {
         nom: editNom,
-        prixNuit: parseFloat(editPrix.replace(',', '.')),
+        prixNuit: prix,
         description: editDesc || undefined,
       })
       setTarifs((prev) => prev.map((t) => (t.id === editingId ? updated : t)))
@@ -199,10 +217,11 @@ export function TarifsPersonne() {
                   {editingId === tarif.id ? (
                     <>
                     <label className="sr-only" htmlFor={`prix-${tarif.id}`}>Prix de {tarif.nom}</label>
-                    <input
+                    <ChampNombre format="montant"
                       className={styles.dformInput}
                       id={`prix-${tarif.id}`} value={editPrix}
-                      onChange={(e) => setEditPrix(e.target.value)}
+                      onChange={(v) => { setEditPrix(v); setRefusPrix(null) }}
+                      erreur={refusPrix === 'edition' ? PRIX_INVALIDE : undefined}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
                     </>
@@ -278,11 +297,11 @@ export function TarifsPersonne() {
         </div>
         <div>
           <label className={`${styles.tnfLabel} requis`} htmlFor="nouveau-tarif-prix">Prix / nuit (€)</label>
-          <input
+          <ChampNombre format="montant"
             className={styles.tnfInput}
-            type="text"
             id="nouveau-tarif-prix" required value={newPrix}
-            onChange={(e) => setNewPrix(e.target.value)}
+            onChange={(v) => { setNewPrix(v); setRefusPrix(null) }}
+            erreur={refusPrix === 'nouveau' ? PRIX_INVALIDE : undefined}
             placeholder="16,00"
           />
         </div>

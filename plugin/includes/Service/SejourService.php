@@ -63,6 +63,7 @@ class SejourService {
         }
 
         $this->validate_forfait_categorie_id( $data );
+        $this->valider_previsions( $data );
 
         $nb_nuits  = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
         if ( $nb_nuits === 0 ) $this->exiger_categories_journee( $data['categories'] );
@@ -139,6 +140,7 @@ class SejourService {
     }
 
     private function appliquer_modification( int $sejour_id, array $data ): array {
+        $this->valider_previsions( $data );
         $sejour = $this->find_or_fail( $sejour_id );
 
         if ( $sejour['statut'] === 'ANNULE' ) {
@@ -331,8 +333,9 @@ class SejourService {
         }
     }
 
-    public function marquer_annule( int $sejour_id ): void {
-        $this->sejour_repo->update( $sejour_id, [ 'statut' => 'ANNULE' ] );
+    /** @param bool $non_confirme demande jamais confirmée : elle reste cachée aux gardiens */
+    public function marquer_annule( int $sejour_id, bool $non_confirme = false ): void {
+        $this->sejour_repo->update( $sejour_id, [ 'statut' => 'ANNULE' ] + ( $non_confirme ? [ 'annule_non_confirme' => 1 ] : [] ) );
     }
 
     /** En attente de confirmation, ou annulée sans avoir été confirmée. */
@@ -389,6 +392,11 @@ class SejourService {
             }
             $update['statut'] = $data['statut'];
             // Jamais validée : elle doit rester cachée aux gardiens après annulation.
+            // Un acompte facturé s'annule par un avoir, que seule l'annulation avec facturation établit.
+            if ( $data['statut'] === 'ANNULE' && $sejour['statut'] === 'NON_CONFIRME'
+                && round( array_sum( array_column( $this->facture_repo?->find_documents( $sejour_id ) ?? [], 'montant_total' ) ), 2 ) !== 0.0 ) {
+                throw new ConflictException( "Un acompte est facturé : utilisez « Annuler la demande »." );
+            }
             if ( $sejour['statut'] === 'NON_CONFIRME' ) $update['annule_non_confirme'] = 1;
         }
         if ( $update ) $this->sejour_repo->update( $sejour_id, $update );
@@ -471,9 +479,20 @@ class SejourService {
         return array_values( $valides );
     }
 
+    /** Effectifs prévus et minimum facturé saisis à la réservation : entiers positifs ou nuls. */
+    private function valider_previsions( array $data ): void {
+        if ( isset( $data['min_personnes_total'] ) ) $this->nombre( $data['min_personnes_total'] );
+        foreach ( (array) ( $data['categories'] ?? [] ) as $categorie ) {
+            $this->nombre( $categorie['nb_previsionnel'] ?? 0 );
+        }
+        foreach ( (array) ( $data['supplements'] ?? [] ) as $supplement ) {
+            $this->nombre( $supplement['quantite'] ?? 0 );
+        }
+    }
+
     private function nombre( mixed $valeur ): int {
         $nb = filter_var( $valeur, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0 ] ] );
-        if ( $nb === false ) throw new InvalidInputException( 'Les effectifs doivent être des nombres positifs.' );
+        if ( $nb === false ) throw new InvalidInputException( 'Les effectifs et les quantités doivent être des nombres positifs.' );
         return $nb;
     }
 

@@ -1,3 +1,10 @@
+.bloc {
+  display: flex;
+  flex-direction: column;
+  width: 168px;
+  flex-shrink: 0;
+}
+
 .container {
   display: flex;
   align-items: center;
@@ -41,8 +48,9 @@
   opacity: 0.5;
 }
 
-/* Double classe : le thème WordPress stylise input[type=number] et encadrait le chiffre */
-.container .input {
+/* Double classe : le thème WordPress stylise les champs et encadrait le chiffre */
+.container .input,
+.container .input[type=text] {
   flex: 1;
   width: 100%;
   min-width: 0;
@@ -65,17 +73,6 @@
 
 .container .input:disabled {
   color: var(--text-muted);
-}
-
-.input::-webkit-outer-spin-button,
-.input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.container .input[type=number] {
-  -moz-appearance: textfield;
-  appearance: textfield;
 }
 
 /* Cadre du champ actif */

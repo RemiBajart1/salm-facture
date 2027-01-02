@@ -120,7 +120,7 @@ class FactureWorkflowTest extends LocagestIntegrationTestCase {
         $this->assertStringEndsWith( '-001', $avoir['numero'] );
         $this->assertLessThan( 0, (float) $avoir['montant_total'] );
 
-        $facture_service->rembourser( $id, (int) $avoir['id'], [ 'mode' => 'VIREMENT' ] );
+        $facture_service->rembourser( $id, (int) $avoir['id'], [ 'mode' => 'VIREMENT', 'date_paiement' => current_time( 'Y-m-d' ) ] );
 
         $relue = $facture_service->get_by_sejour( $id );
         $this->assertSame( $seconde['numero'], $relue['numero'] );

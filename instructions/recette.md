@@ -43,7 +43,16 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 ## Barre du haut
 - [ ] **Sur le site public** (barre WordPress affichée) : le lien LocaGest et son icône apparaissent, le menu déroulant ouvre les bonnes pages ; rien pour un compte sans rôle LocaGest
 
+## Saisie des nombres
+
+- [ ] Sur ordinateur **et** sur téléphone : taper « -5 », « 1e3 », des lettres dans un effectif, un supplément libre, un acompte, un prix du catalogue ; vérifier que le caractère est ignoré et que le message est lisible.
+- [ ] Le message sous un sélecteur − / + ne décale pas la ligne de façon gênante (zoom 200 %, écran de 320 px).
+- [ ] Le clavier numérique s'affiche sur téléphone.
+- [ ] Saisie libre (responsable) : « Valider » avec un autre montant avant facture ; le récapitulatif le reprend. Après facture, le champ est grisé et « Valider » fonctionne.
+- [ ] Supplément libre avec montant sans description : le message bloque le passage au récapitulatif.
+
 ## Autres modules
+- [ ] **Acompte reçu** : saisie par le resp. location (chèque, sans et avec photo) puis le trésorier (virement), correction, suppression ; récapitulatif gardien, facture PDF (acompte déduit, reste à payer), facture d'acompte (PDF, e-mail), annule et remplace, avoir, annulation par le resp. location (sans frais, avec frais inférieurs à l'acompte, demande non confirmée), remboursement par le trésorier, historique des trois rôles, saisie figée après facture
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
 - [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)

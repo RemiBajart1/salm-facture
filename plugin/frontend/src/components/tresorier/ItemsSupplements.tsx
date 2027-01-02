@@ -1,10 +1,14 @@
 import { useState, useEffect } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { adminApi, ApiError } from '../../services/api'
 import type { ConfigItem } from '../../types'
 import { formatEuros } from '../../utils/calcul'
+
+const PRIX_INVALIDE = 'Indiquez un prix valide (exemple : 16,00).'
 
 /** TR2 — Gestion du catalogue d'items suppléments */
 export function ItemsSupplements() {
@@ -18,6 +22,8 @@ export function ItemsSupplements() {
   const [newUnite, setNewUnite] = useState<'UNITE' | 'SEJOUR'>('UNITE')
   const [newCategorie, setNewCategorie] = useState('CASSE')
   const [saving, setSaving] = useState(false)
+  /** Formulaire dont le prix a été refusé à l'enregistrement */
+  const [refusPrix, setRefusPrix] = useState<'nouveau' | 'edition' | null>(null)
 
   // Édition en ligne
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -39,12 +45,17 @@ export function ItemsSupplements() {
 
   const handleCreate = async () => {
     if (!newNom || !newPrix) return
+    const prix = lireMontant(newPrix)
+    if (prix === null) {
+      setRefusPrix('nouveau')
+      return
+    }
     setSaving(true)
     setActionError(null)
     try {
       const created = await adminApi.createItem({
         designation: newNom,
-        prixUnitaire: parseFloat(newPrix.replace(',', '.')),
+        prixUnitaire: prix,
         unite: newUnite,
         categorie: newCategorie,
         actif: true,
@@ -65,9 +76,11 @@ export function ItemsSupplements() {
   const fermerEdition = () => {
     setRetourFocus(editingId)
     setEditingId(null)
+    setRefusPrix(null)
   }
 
   const handleStartEdit = (item: ConfigItem) => {
+    setRefusPrix(null)
     setEditingId(item.id)
     setEditNom(item.designation)
     setEditPrix(item.prixUnitaire.toFixed(2).replace('.', ','))
@@ -77,11 +90,16 @@ export function ItemsSupplements() {
 
   const handleSaveEdit = async () => {
     if (!editingId) return
+    const prix = lireMontant(editPrix)
+    if (prix === null) {
+      setRefusPrix('edition')
+      return
+    }
     setActionError(null)
     try {
       const updated = await adminApi.updateItem(editingId, {
         designation: editNom,
-        prixUnitaire: parseFloat(editPrix.replace(',', '.')),
+        prixUnitaire: prix,
         unite: editUnite,
         categorie: editCategorie,
       })
@@ -218,10 +236,11 @@ export function ItemsSupplements() {
                   {editingId === item.id ? (
                     <>
                     <label className="sr-only" htmlFor={`prix-${item.id}`}>Prix de {item.designation}</label>
-                    <input
+                    <ChampNombre format="montant"
                       className={styles.dformInput}
                       id={`prix-${item.id}`} value={editPrix}
-                      onChange={(e) => setEditPrix(e.target.value)}
+                      onChange={(v) => { setEditPrix(v); setRefusPrix(null) }}
+                      erreur={refusPrix === 'edition' ? PRIX_INVALIDE : undefined}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
                     </>
@@ -303,11 +322,11 @@ export function ItemsSupplements() {
         </div>
         <div>
           <label className={`${styles.tnfLabel} requis`} htmlFor="nouvel-item-prix">Prix (€)</label>
-          <input
+          <ChampNombre format="montant"
             className={styles.tnfInput}
-            type="text"
             id="nouvel-item-prix" required value={newPrix}
-            onChange={(e) => setNewPrix(e.target.value)}
+            onChange={(v) => { setNewPrix(v); setRefusPrix(null) }}
+            erreur={refusPrix === 'nouveau' ? PRIX_INVALIDE : undefined}
             placeholder="3,00"
           />
         </div>

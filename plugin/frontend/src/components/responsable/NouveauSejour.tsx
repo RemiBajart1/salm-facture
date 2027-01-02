@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
 import styles from './Desktop.module.css'
 import { focaliser } from '../../utils/focaliser'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -398,7 +399,7 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
           </div>
           <div className={styles.dformGroup}>
             <label className={styles.dformLabel} htmlFor="locataire-tel">Téléphone</label>
-            <input id="locataire-tel" className={styles.dformInput} type="tel" value={locataireTel} onChange={(e) => setLocataireTel(e.target.value)} />
+            <ChampNombre format="telephone" id="locataire-tel" className={styles.dformInput} value={locataireTel} onChange={setLocataireTel} />
           </div>
           <div className={styles.dformGroup}>
             <label className={styles.dformLabel} htmlFor="locataire-adresse">Adresse facturation</label>

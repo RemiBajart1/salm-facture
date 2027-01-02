@@ -14,6 +14,14 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Question | Réponse |
 |---|---|
 | Comment une réservation est-elle validée ? | Bouton du responsable location. |
+| Qui confirme la réception de l'acompte ? | Resp. location et trésorier ; un virement reste confirmé par le trésorier seul. |
+| Quel montant d'acompte reçu ? | Pré-rempli avec celui du bon, modifiable. |
+| Photo du chèque d'acompte ? | Facultative. |
+| Corriger un acompte saisi par erreur ? | Trésorier seul, tant que le séjour n'est pas facturé : la nouvelle facture d'acompte annule et remplace ; suppression par avoir. |
+| Une facture à la réception de l'acompte ? | Oui, facture d'acompte ; envoi par e-mail au choix (case cochée par défaut). |
+| Qui annule, et qui rembourse ? | Le resp. location annule seul (avoir automatique), même facture payée ; seul le trésorier rembourse (chèque ou virement, date, coordonnées facultatives). |
+| Acompte supérieur aux frais d'annulation ? | Avoir de la différence. |
+| Qui voit l'historique des factures ? | Tous, le gardien en consultation. |
 | Comment est calculé l'acompte ? | 50 % de l'hébergement au forfait (40 personnes par défaut) au tarif de référence ; modifiable par le resp. location. |
 | Forme du modèle « modifiable par un non tech » ? | Mise en page fixe, textes éditables. |
 | Rôle « Externe » (formulaire du calendrier WordPress) ? | Spécifié : [reservation_calendrier.md](reservation_calendrier.md). |
@@ -191,3 +199,8 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Question | Décision |
 |---|---|
 | Comment ajouter la photo ? | Deux boutons : « Prendre une photo » et « Choisir dans la galerie ». Les photos s'ajoutent et se retirent une par une. |
+
+## Validation d'une saisie libre ([supplements_catalogue.md](supplements_catalogue.md#promotion-dune-saisie-libre--catalogue), 2027-01-02)
+| Question | Décision |
+|---|---|
+| Le « Montant validé » peut-il différer de celui du gardien ? | Oui tant qu'aucune facture n'est émise ou payée ; ensuite le montant est figé. Pendant la correction d'une facture payée, trésorier seul. |

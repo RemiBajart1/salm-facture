@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant, REGLAGES_NOMBRE } from '../../utils/saisie'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -14,6 +16,7 @@ export function ConfigSite() {
   const [editingValeur, setEditingValeur] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [refus, setRefus] = useState('')
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
 
   useEffect(() => {
@@ -37,18 +40,25 @@ export function ConfigSite() {
   const handleEdit = (entry: ConfigSiteEntry) => {
     setEditingCle(entry.cle)
     setEditingValeur(entry.valeur)
+    setRefus('')
     setSaveError(null)
     setSaveSuccess(null)
   }
 
   const handleSave = async () => {
     if (!editingCle) return
+    if (REGLAGES_NOMBRE[editingCle] && lireMontant(editingValeur) === null) {
+      setRefus('Indiquez un nombre (exemple : 12).')
+      return
+    }
+    // La virgule est admise à la saisie ; le réglage est enregistré avec un point.
+    const valeur = REGLAGES_NOMBRE[editingCle] ? editingValeur.replace(',', '.') : editingValeur
     setSaving(true)
     setSaveError(null)
     try {
-      await adminApi.patchConfig([{ cle: editingCle, valeur: editingValeur }])
+      await adminApi.patchConfig([{ cle: editingCle, valeur }])
       setConfig((prev) =>
-        prev.map((e) => (e.cle === editingCle ? { ...e, valeur: editingValeur } : e)),
+        prev.map((e) => (e.cle === editingCle ? { ...e, valeur } : e)),
       )
       setSaveSuccess(`Paramètre "${editingCle}" mis à jour.`)
       fermerEdition()
@@ -104,6 +114,24 @@ export function ConfigSite() {
                     onChange={(e) => setEditingValeur(e.target.value)}
                     rows={6}
                     autoFocus
+                    id={`valeur-${entry.cle}`}
+                  />
+                  </>
+                ) : editingCle === entry.cle && REGLAGES_NOMBRE[entry.cle] ? (
+                  <>
+                  <label className="sr-only" htmlFor={`valeur-${entry.cle}`}>Valeur de {entry.cle}</label>
+                  <ChampNombre
+                    format={REGLAGES_NOMBRE[entry.cle]}
+                    className={styles.dformInput}
+                    value={editingValeur}
+                    onChange={(v) => { setEditingValeur(v); setRefus('') }}
+                    erreur={refus}
+                    style={{ padding: '6px 10px' }}
+                    autoFocus
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleSave()
+                      if (e.key === 'Escape') fermerEdition()
+                    }}
                     id={`valeur-${entry.cle}`}
                   />
                   </>

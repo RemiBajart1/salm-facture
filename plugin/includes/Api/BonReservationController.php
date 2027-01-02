@@ -8,6 +8,7 @@ use Locagest\Service\BonReservationService;
 use Locagest\Service\SejourService;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
+use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\ForbiddenException;
 
 /** Réservation : confirmation du séjour et bons de réservation (resp. location). */
@@ -60,9 +61,12 @@ class BonReservationController {
     public function generer( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
             $params  = (array) $request->get_json_params();
-            $acompte = isset( $params['montant_acompte'] ) && is_numeric( $params['montant_acompte'] )
-                ? (float) $params['montant_acompte']
-                : null;
+            $saisi   = $params['montant_acompte'] ?? null;
+            // Un montant illisible ne doit pas être remplacé en silence par l'acompte proposé.
+            if ( $saisi !== null && ! is_numeric( $saisi ) ) {
+                throw new InvalidInputException( "Indiquez un montant d'acompte valide." );
+            }
+            $acompte = $saisi === null ? null : (float) $saisi;
             $result = $this->service->generer( (int) $request['id'], $acompte, (int) $request->get_param( '_jwt_user_id' ) );
             AuditLog::log( $request, 'bon_reservation.generer', [ 'sejour_id' => (int) $request['id'], 'numero' => $result['bons'][0]['numero'] ?? '' ] );
             return new \WP_REST_Response( $result, 201 );

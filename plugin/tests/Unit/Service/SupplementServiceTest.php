@@ -252,4 +252,17 @@ class SupplementServiceTest extends LocagestUnitTestCase {
         $this->expectException( NotFoundException::class );
         $this->service->ajouter( 99, [ 'type' => 'SUPPLEMENT', 'config_item_id' => 1 ] );
     }
+
+    /** @dataProvider saisies_libres_refusees */
+    public function test_saisie_libre_refuse_un_nombre_negatif_ou_illisible( mixed $prix, mixed $quantite ): void {
+        $this->sejour_exist();
+        $this->ligne_repo->shouldNotReceive( 'create' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->ajouter( 1, [ 'type' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => $prix, 'quantite' => $quantite ] );
+    }
+
+    public static function saisies_libres_refusees(): array {
+        return [ [ -5, 1 ], [ 'abc', 1 ], [ null, 1 ], [ 5, -1 ] ];
+    }
 }

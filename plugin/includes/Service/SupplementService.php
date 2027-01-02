@@ -76,6 +76,7 @@ class SupplementService {
             return $this->ajouter_obligatoire( $sejour_id, $item, $data );
         }
 
+        $this->exiger_nombre( $data['quantite'] ?? 1, 'La quantité' );
         // Quantité = 1 si unité SEJOUR
         $quantite = $item['unite'] === 'SEJOUR' ? 1.0 : max( 1.0, (float) ( $data['quantite'] ?? 1 ) );
         $total    = round( $quantite * (float) $item['prix_unitaire'], 2 );
@@ -112,6 +113,7 @@ class SupplementService {
      * Remplace toute ligne existante pour ce config_item sur ce séjour.
      */
     private function ajouter_obligatoire( int $sejour_id, array $item, array $data ): array {
+        $this->exiger_nombre( $data['quantite'] ?? 1, 'La quantité' );
         $deja_membre = isset( $data['quantite'] ) && (float) $data['quantite'] === 0.0;
         $quantite    = $deja_membre ? 0.0 : 1.0;
         $prix        = (float) $item['prix_unitaire'];
@@ -146,6 +148,12 @@ class SupplementService {
         return $this->ligne_repo->find_by_id( $id );
     }
 
+    private function exiger_nombre( mixed $valeur, string $nom ): void {
+        if ( ! is_numeric( $valeur ) || $valeur < 0 ) {
+            throw new InvalidInputException( "$nom doit être un nombre positif ou nul." );
+        }
+    }
+
     private function check_facture_not_locked( int $sejour_id ): void {
         if ( ! $this->facture_repo ) return;
         $facture = $this->facture_repo->find_active_by_sejour( $sejour_id );
@@ -158,9 +166,8 @@ class SupplementService {
         if ( empty( $data['libelle'] ) ) {
             throw new InvalidInputException( 'Le libellé est obligatoire pour une saisie libre.' );
         }
-        if ( ! isset( $data['prix_unitaire'] ) || (float) $data['prix_unitaire'] < 0 ) {
-            throw new InvalidInputException( 'Le prix unitaire doit être ≥ 0.' );
-        }
+        $this->exiger_nombre( $data['prix_unitaire'] ?? null, 'Le prix unitaire' );
+        $this->exiger_nombre( $data['quantite'] ?? 1, 'La quantité' );
 
         $quantite = max( 0.001, (float) ( $data['quantite'] ?? 1 ) );
         $total    = round( $quantite * (float) $data['prix_unitaire'], 2 );
