@@ -40,6 +40,12 @@ describe('App : rôles cumulés', () => {
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 
+  it('n\'affiche aucun écran sans rôle LocaGest (WordPress affiche le message)', () => {
+    ouvrir(['administrator'])
+
+    expect(screen.queryByText(/écran/)).not.toBeInTheDocument()
+  })
+
   it('renvoie vers un écran autorisé', () => {
     ouvrir(['locagest_gardien'], '/admin')
 

@@ -46,9 +46,6 @@ class PageAdminTest extends LocagestUnitTestCase {
     }
 
     private function barre(): object {
-        if ( ! class_exists( 'WP_Admin_Bar' ) ) {
-            eval( 'class WP_Admin_Bar { public array $noeuds = []; public function add_node( array $n ): void { $this->noeuds[] = $n; } }' );
-        }
         Functions\when( 'is_admin' )->justReturn( true );
         Functions\when( 'admin_url' )->returnArg();
         Functions\when( 'sanitize_key' )->returnArg();

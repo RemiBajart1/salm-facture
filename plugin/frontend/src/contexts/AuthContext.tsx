@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
-import { useLocation } from 'react-router'
 
 export type UserRole = 'gardien' | 'resp_location' | 'tresorier' | 'administrateur'
 
@@ -33,18 +32,9 @@ function rolesFromWP(wpRoles: string[]): UserRole[] {
     .map(([, role]) => role)
 }
 
-// Écran demandé → rôle à activer, si le compte le possède.
-const ROUTE_ROLES: Record<string, UserRole> = {
-  '/gardien':        'gardien',
-  '/responsable':    'resp_location',
-  '/admin':          'tresorier',
-  '/administrateur': 'administrateur',
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser]       = useState<AuthUser | null>(null)
   const [loading, setLoading] = useState(true)
-  const { pathname } = useLocation()
 
   useEffect(() => {
     const cfg = window.locagestConfig
@@ -64,12 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setLoading(false)
   }, [])
 
-  const demande = ROUTE_ROLES[pathname]
-  const autorise = demande && window.locagestConfig?.roles?.some((r) => roleFromWP(r) === demande)
-  const actif = user && autorise ? { ...user, role: demande } : user
-
   return (
-    <AuthContext.Provider value={{ user: actif, loading }}>
+    <AuthContext.Provider value={{ user, loading }}>
       {children}
     </AuthContext.Provider>
   )
