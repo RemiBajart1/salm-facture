@@ -73,6 +73,8 @@ class VersionTest(unittest.TestCase):
         versions = historique(releases, "1.11.0", "2027-02-01", ["onze"])
         self.assertEqual(["1.11.0", "1.10.0", "1.9.0"], [v["version"] for v in versions])
         self.assertEqual({"version": "1.9.0", "date": "2027-01-01", "lignes": ["neuf"]}, versions[-1])
+        sans_section = historique([release("v1.0.0", None)], "1.0.0", "2027-02-01", [])
+        self.assertEqual([SANS_CHANGEMENT_VISIBLE], sans_section[0]["lignes"])
         # Redéploiement d'une version déjà publiée : ni doublon, ni texte remplacé.
         self.assertEqual(["dix"], historique(releases, "1.10.0", "2027-02-01", ["autre"])[0]["lignes"])
 

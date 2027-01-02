@@ -97,7 +97,7 @@ def historique(releases, version, date, lignes):
             versions[tuple(map(int, m.groups()))] = {
                 "version": release["tag_name"][1:],
                 "date": release["published_at"][:10],
-                "lignes": lignes_section(release["body"], SECTION_RELEASE),
+                "lignes": lignes_section(release["body"], SECTION_RELEASE) or [SANS_CHANGEMENT_VISIBLE],
             }
     versions.setdefault(tuple(map(int, version.split("."))),
                         {"version": version, "date": date, "lignes": lignes})
