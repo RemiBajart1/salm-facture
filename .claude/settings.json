@@ -1,6 +1,14 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./plugin/frontend/.env.local)"
+    ]
+  },
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true
   },
-  "enabledMcpjsonServers": ["playwright"]
+  "enabledMcpjsonServers": [
+    "playwright"
+  ]
 }

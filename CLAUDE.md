@@ -33,6 +33,7 @@ Avant tout travail sur ce projet, lire :
 - tu dois t'y référer pour tout développement. 
 - Si une demande viole une règle métier, demande confirmation en précisant que c'est interdit de base et ce que tu recommandes (propose les options).
 - En cas de doute, demande.
+- Les spécifications techniques sont à suivre impérativement, sauf si tu demandes confirmation pour les modifier ou ne pas les suivre.
 ---
                                                                               
 # Humour 
