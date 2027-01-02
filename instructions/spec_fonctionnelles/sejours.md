@@ -61,6 +61,7 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 
 - Le resp. location (ou le trésorier) annule seul, facture payée comprise ; l'avoir est émis automatiquement et seul le trésorier le rembourse ([facturation.md](facturation.md)). Il annule en choisissant la facturation : **sans frais** (proposé par défaut si l'arrivée est dans plus de 2 mois ; aucune facture (un avoir total s'il en existait une), les paiements déjà reçus sont signalés à rembourser), **acompte seul**, ou **base forfaitaire** (annulation tardive : minimum de personnes × tarif de référence × nuits), avec ou sans l'énergie. Aucun délai automatique.
 - Journée sans nuitée : seul l'acompte est facturable ([facturation.md §4.1 bis](facturation.md)).
+- Séjour [déjà facturé hors LocaGest](facturation.md#séjour-déjà-facturé-hors-locagest-todo) : il passe à `ANNULE` sans aucun document.
 - Ni suppléments (carte de membre comprise) ni taxe de séjour.
 - Sauf sans frais, la facture d'annulation est établie immédiatement, paiements déjà encaissés déduits ; l'envoi par email est au choix.
 - Elle se corrige comme une autre (correction, puis nouvelle facture d'annulation). Si la facture est déjà payée, seul le trésorier annule : avoir ou complément selon l'écart.
