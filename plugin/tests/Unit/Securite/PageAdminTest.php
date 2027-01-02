@@ -22,7 +22,7 @@ class PageAdminTest extends LocagestUnitTestCase {
     public function test_un_compte_avec_un_role_locagest_obtient_l_application(): void {
         $this->connecter( [ 'locagest_gardien' ] );
 
-        $this->expectOutputString( '<div id="root"></div>' );
+        $this->expectOutputString( '<div id="locagest-root"></div>' );
         $this->plugin()->render_admin_page();
     }
 
@@ -34,7 +34,7 @@ class PageAdminTest extends LocagestUnitTestCase {
         $html = (string) ob_get_clean();
 
         $this->assertStringContainsString( "n'a pas les droits nécessaires", $html );
-        $this->assertStringNotContainsString( 'id="root"', $html );
+        $this->assertStringNotContainsString( 'id="locagest-root"', $html );
     }
 
     public function test_l_application_n_est_pas_chargee_sans_role_locagest(): void {
@@ -89,5 +89,69 @@ class PageAdminTest extends LocagestUnitTestCase {
         $this->plugin()->ajouter_lien_barre_admin( $barre );
 
         $this->assertCount( 1, $barre->noeuds );
+    }
+
+    private function preparer_shortcode( bool $connecte, array $roles ): void {
+        $this->connecter( $roles );
+        Functions\when( 'is_user_logged_in' )->justReturn( $connecte );
+        Functions\when( 'get_permalink' )->justReturn( 'https://exemple.test/gardiens' );
+        Functions\when( 'wp_login_url' )->justReturn( 'https://exemple.test/wp-login.php' );
+        Functions\when( 'esc_url' )->returnArg();
+        Functions\when( 'is_singular' )->justReturn( true );
+    }
+
+    public function test_le_shortcode_propose_la_connexion_a_un_visiteur(): void {
+        $this->preparer_shortcode( false, [] );
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $html = $this->plugin()->render_shortcode_gardien();
+
+        $this->assertStringContainsString( 'wp-login.php', $html );
+        $this->assertStringNotContainsString( 'id="locagest-root"', $html );
+    }
+
+    public function test_le_shortcode_est_refuse_sans_le_role_gardien(): void {
+        $this->preparer_shortcode( true, [ 'locagest_tresorier' ] );
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $this->assertStringContainsString( 'réservée aux gardiens', $this->plugin()->render_shortcode_gardien() );
+    }
+
+    public function test_le_shortcode_charge_la_seule_vue_gardien(): void {
+        $this->preparer_shortcode( true, [ 'locagest_tresorier', 'locagest_gardien' ] );
+        $config = null;
+        Functions\when( 'plugin_dir_path' )->justReturn( '/inexistant/' );
+        Functions\when( 'plugin_dir_url' )->justReturn( 'https://exemple.test/plugin/' );
+        Functions\when( 'rest_url' )->returnArg();
+        Functions\when( 'home_url' )->justReturn( 'https://exemple.test' );
+        Functions\when( 'wp_localize_script' )->alias( static function ( string $h, string $n, array $c ) use ( &$config ): void {
+            $config = $c;
+        } );
+
+        $this->assertSame( '<div id="locagest-root"></div>', $this->plugin()->render_shortcode_gardien() );
+        $this->assertSame( [ 'locagest_gardien' ], $config['roles'] );
+        $this->assertTrue( $config['embarque'] );
+    }
+
+    public function test_la_balise_est_en_module_avec_un_theme_sans_html5(): void {
+        $tag = '<script id="x-js-extra" type="text/javascript">var a;</script>'
+            . '<script type="text/javascript" src="app.js" id="x-js"></script>';
+
+        $this->assertSame(
+            '<script id="x-js-extra" type="text/javascript">var a;</script>'
+            . '<script type="module" src="app.js" id="x-js"></script>',
+            Plugin::en_module( $tag ),
+        );
+    }
+
+    public function test_la_page_du_shortcode_n_est_pas_mise_en_cache(): void {
+        Functions\when( 'get_post' )->justReturn( (object) [ 'post_content' => '[locagest_gardien]' ] );
+        Functions\when( 'is_singular' )->justReturn( true );
+        Functions\when( 'has_shortcode' )->alias( static fn( string $contenu, string $code ): bool => str_contains( $contenu, "[$code]" ) );
+        Functions\expect( 'nocache_headers' )->once();
+
+        $this->plugin()->interdire_cache_page_gardien();
+
+        $this->addToAssertionCount( 1 );
     }
 }

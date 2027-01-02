@@ -132,6 +132,12 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Peut-on cumuler plusieurs rôles ? | Oui : le trésorier et le responsable location peuvent aussi être gardiens. Les rôles WordPress standards se cumulent aussi. |
 
+## Vue gardien dans une page du site
+
+| Question | Réponse |
+|---|---|
+| La vue gardien doit-elle être utilisable hors de l'administration WordPress ? | Oui, dans une page du site. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
