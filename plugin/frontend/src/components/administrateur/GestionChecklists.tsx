@@ -11,6 +11,8 @@ const TYPES: Record<TypeChecklistItem, string> = {
   NOMBRE: 'Nombre',
   TEXTE:  'Texte libre',
   LITRES: 'Litres (0 à 40 000)',
+  TEMPERATURE: 'Température (0 à 99 °C)',
+  POUBELLES: 'Poubelles (0 à 10)',
 }
 
 export function GestionChecklists() {
@@ -79,11 +81,12 @@ export function GestionChecklists() {
 
           {liste.items.map((item, i) => (
             <LigneItem
-              key={`${item.id}-${item.libelle}`}
+              // Clé stable : un rechargement ne doit pas effacer la saisie de l'autre champ de la ligne.
+              key={item.id}
               item={item}
               premier={i === 0}
               dernier={i === liste.items.length - 1}
-              onModifier={(libelle, type) => executer(() => checklistApi.modifierItem(item.id, libelle, type))}
+              onModifier={(libelle, type, aide) => executer(() => checklistApi.modifierItem(item.id, libelle, type, aide))}
               onDeplacer={(delta) => executer(() => checklistApi.ordonnerItems(deplacer(liste.items, i, delta)))}
               onSupprimer={() => supprimer(item.libelle, (force) => checklistApi.supprimerItem(item.id, force))}
             />
@@ -129,15 +132,17 @@ interface LigneItemProps {
   item: ChecklistItem
   premier: boolean
   dernier: boolean
-  onModifier: (libelle: string, type: TypeChecklistItem) => void
+  onModifier: (libelle: string, type: TypeChecklistItem, aide: string) => void
   onDeplacer: (delta: number) => void
   onSupprimer: () => void
 }
 
 function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer }: LigneItemProps) {
   const [saisie, setSaisie] = useState(item.libelle)
+  const [aide, setAide]     = useState(item.aide)
   return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+    <div style={{ marginBottom: 12 }}>
+    <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
       <label className="sr-only" htmlFor={`libelle-${item.id}`}>Libellé de l'item</label>
       <input
         className={styles.dformInput}
@@ -147,13 +152,27 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
         onChange={(e) => setSaisie(e.target.value)}
         onBlur={(e) => {
           const libelle = e.target.value.trim()
-          if (libelle && libelle !== item.libelle) onModifier(libelle, item.type)
+          if (libelle && libelle !== item.libelle) onModifier(libelle, item.type, aide.trim())
         }}
       />
-      <SelectType libelle={`Type de ${item.libelle}`} value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type)} />
+      <SelectType libelle={`Type de ${item.libelle}`} value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type, aide.trim())} />
       <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {item.libelle}</span><span aria-hidden="true">↑</span></button>
       <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {item.libelle}</span><span aria-hidden="true">↓</span></button>
       <button type="button" onClick={onSupprimer}><span className="sr-only">Supprimer {item.libelle}</span><span aria-hidden="true">🗑</span></button>
+    </div>
+    <label className="sr-only" htmlFor={`aide-${item.id}`}>Aide de {item.libelle}</label>
+    <input
+      className={styles.dformInput}
+      id={`aide-${item.id}`}
+      maxLength={500}
+      placeholder="Aide affichée au gardien avec un (?) (facultatif)"
+      value={aide}
+      onChange={(e) => setAide(e.target.value)}
+      onBlur={(e) => {
+        const texte = e.target.value.trim()
+        if (texte !== item.aide) onModifier(saisie.trim() || item.libelle, item.type, texte)
+      }}
+    />
     </div>
   )
 }

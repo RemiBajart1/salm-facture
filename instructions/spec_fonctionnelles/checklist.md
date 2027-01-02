@@ -36,7 +36,8 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 - Ouverture du portail avant
 - Si bus ou demande particulière : ouverture portail arrière
 - Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur
-- Relevés de température des chauffe-eau
+- Température du chauffe-eau 1 (°C)
+- Température du chauffe-eau 2 (°C)
 - Nombre de poubelles vidées par la collecte des déchets
 - Relevé de la cuve à fioul (litres)
 - Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine
@@ -69,7 +70,12 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 
 ## Décisions d'implémentation
 
-- Quatre types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`), litres (`LITRES`).
+- Six types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`), litres (`LITRES`), température (`TEMPERATURE`), poubelles (`POUBELLES`).
+- `TEMPERATURE` : entier de 0 à 99 °C (saisie directe). Il y a deux chauffe-eau, un item chacun.
+- `POUBELLES` : entier de 0 à 10, boutons − / + ou saisie directe (à l'ouverture et à la fermeture).
+- Ces bornes sont vérifiées aussi par le serveur. La conversion des items existants conserve les saisies antérieures, même hors bornes.
+- Aide : l'administrateur peut saisir un texte par item (500 caractères) ; le gardien voit alors un « (?) » qui le déplie.
+- Les listes sont repliables sur l'écran du gardien, dépliées à l'ouverture ; une liste contenant une erreur reste dépliée.
 - `LITRES` : entier de 0 à 40 000 L, bornes non contournables (vérifiées aussi par le serveur). Le pas de 100 L des boutons − / + n'est qu'une aide à la saisie : la saisie directe accepte tout entier.
 - Saisie réservée aux gardiens du séjour, dans la même période que le compte-rendu (séjour confirmé, non annulé).
 - Une liste créée après la date de fin d'un séjour ne lui est pas associée. Les items ajoutés à une liste existante sont visibles partout.

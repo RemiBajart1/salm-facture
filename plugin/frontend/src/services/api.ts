@@ -642,6 +642,7 @@ function mapChecklist(c: any): Checklist {
       id:        String(i.id),
       libelle:   i.libelle,
       type:      i.type,
+      aide:      i.aide ?? '',
       valeur:    i.valeur ?? '',
       nbSaisies: Number(i.nb_saisies ?? 0),
     })),
@@ -667,8 +668,8 @@ export const checklistApi = {
 
   creerItem: (checklistId: string, libelle: string, type: TypeChecklistItem) =>
     request<void>('POST', `/admin/checklists/${checklistId}/items`, { libelle, type }),
-  modifierItem: (id: string, libelle: string, type: TypeChecklistItem) =>
-    request<void>('PUT', `/admin/checklists/items/${id}`, { libelle, type }),
+  modifierItem: (id: string, libelle: string, type: TypeChecklistItem, aide: string) =>
+    request<void>('PUT', `/admin/checklists/items/${id}`, { libelle, type, aide }),
   supprimerItem: (id: string, force: boolean) =>
     request<void>('DELETE', `/admin/checklists/items/${id}${force ? '?force=1' : ''}`),
   ordonnerItems: (ids: string[]) => request<void>('PUT', '/admin/checklists/items/ordre', { ids: ids.map(Number) }),

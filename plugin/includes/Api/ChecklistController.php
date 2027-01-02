@@ -85,8 +85,9 @@ class ChecklistController {
     }
 
     public function modifier_item( \WP_REST_Request $request ): \WP_REST_Response {
+        $aide = isset( ( (array) $request->get_json_params() )['aide'] ) ? $this->texte( $request, 'aide' ) : null;
         return $this->modification( $request, 'checklist_item.modifier',
-            fn() => $this->service->modifier_item( (int) $request['id'], $this->texte( $request, 'libelle' ), $this->texte( $request, 'type' ) ) );
+            fn() => $this->service->modifier_item( (int) $request['id'], $this->texte( $request, 'libelle' ), $this->texte( $request, 'type' ), $aide ) );
     }
 
     public function supprimer_item( \WP_REST_Request $request ): \WP_REST_Response {

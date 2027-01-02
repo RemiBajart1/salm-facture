@@ -8,6 +8,10 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Que faire du bloc dupliqué dans la spec, module non codé ? | Coder tout le module. |
 | Quels types d'items ? | Case à cocher, nombre, texte libre. |
+| Relevé de température ? | 0 à 99 °C, deux chauffe-eau : un item chacun ; les anciennes saisies sont conservées (la conversion change le type malgré les saisies). |
+| Nombre de poubelles ? | 0 à 10, à l'ouverture comme à la fermeture. |
+| Aide à la compréhension ? | « (?) » sur les items seulement, texte saisi par l'administrateur. |
+| Quelles « catégories » replier ? | Les listes (ouverture de la maison, etc.). |
 
 ## Réservation ([sejours.md](sejours.md#bon-de-réservation))
 

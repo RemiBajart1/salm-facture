@@ -874,3 +874,19 @@
   outline-offset: -3px;
   box-shadow: none;
 }
+
+/* Titre d'une liste de checklist, cliquable pour la replier */
+.listeTitre {
+  cursor: pointer;
+}
+
+.listeTitre h2 {
+  display: inline;
+}
+
+.ligneAide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

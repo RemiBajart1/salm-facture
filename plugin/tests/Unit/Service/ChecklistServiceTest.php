@@ -219,4 +219,42 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->expectException( InvalidInputException::class );
         $this->service->saisir( 1, 5, '-3', 7 );
     }
+
+    /** @dataProvider releves_hors_bornes */
+    public function test_saisir_refuse_un_releve_hors_bornes( string $type, string $valeur ): void {
+        $this->sejour();
+        $this->item( $type );
+        $this->repo->shouldNotReceive( 'save_saisie' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->saisir( 1, 5, $valeur, 7 );
+    }
+
+    public static function releves_hors_bornes(): array {
+        return [ [ 'TEMPERATURE', '100' ], [ 'TEMPERATURE', '55,5' ], [ 'POUBELLES', '11' ], [ 'POUBELLES', '-1' ] ];
+    }
+
+    public function test_saisir_accepte_les_bornes_de_temperature_et_de_poubelles(): void {
+        $this->sejour();
+        $this->item( 'TEMPERATURE' );
+        $this->repo->shouldReceive( 'save_saisie' )->once()->with( 1, 5, '99', 7 );
+
+        $this->service->saisir( 1, 5, '99', 7 );
+    }
+
+    public function test_modifier_item_enregistre_l_aide(): void {
+        $this->item( 'CASE' );
+        $this->repo->shouldReceive( 'update_item' )->once()
+            ->with( 5, [ 'libelle' => 'Portail', 'type' => 'CASE', 'aide' => 'Clé au bureau' ] );
+
+        $this->service->modifier_item( 5, 'Portail', 'CASE', ' Clé au bureau ' );
+    }
+
+    public function test_modifier_item_refuse_une_aide_trop_longue(): void {
+        $this->item( 'CASE' );
+        $this->repo->shouldNotReceive( 'update_item' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->modifier_item( 5, 'Portail', 'CASE', str_repeat( 'a', 501 ) );
+    }
 }
