@@ -277,6 +277,12 @@ export const handlers = [
     return HttpResponse.json({ ok: true })
   }),
   http.post(`${BASE}/sejours/:id/gardes/:user`, () => HttpResponse.json({ ok: true })),
+  http.get(`${BASE}/reservations-garde`, () => HttpResponse.json([
+    { id: 1, nom: 'Paul M.', arrivee: '2030-03-08 18:00', depart: '2030-03-10 18:00', a_moi: true, modifiable: true },
+  ])),
+  http.post(`${BASE}/reservations-garde`, () => HttpResponse.json({ ok: true })),
+  http.put(`${BASE}/reservations-garde/:id`, () => HttpResponse.json({ ok: true })),
+  http.delete(`${BASE}/reservations-garde/:id`, () => HttpResponse.json({ ok: true })),
   http.delete(`${BASE}/sejours/:id/gardes/:user`, () => HttpResponse.json({ ok: true })),
 
   /* Séjour courant */

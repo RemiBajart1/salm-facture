@@ -101,6 +101,8 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Chaque compte gardien a un prénom et un nom renseignés dans WordPress.
 - [ ] Gardien : prendre un séjour, se désister ; vérifier les e-mails reçus (resp. location, autres gardiens à moins de 14 jours).
 - [ ] Resp. location : ajouter et retirer un gardien.
+- [ ] Gardien : réserver un week-end (sur mobile), le modifier, l'annuler ; préciser des horaires partiels.
+- [ ] Resp. location : confirmer une demande sur un week-end réservé ; vérifier le message, l'affectation, les e-mails et les alertes d'arrivée et de départ.
 - [ ] Gardien non affecté : compte-rendu et checklist en lecture seule.
 - [ ] Facture : « Vous avez été accueilli par … » avec les prénoms.
 - [ ] Rappels 8 jours et 1 jour avant : vérifier leur arrivée en pré-production (planificateur WordPress).

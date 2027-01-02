@@ -70,6 +70,30 @@ export interface Gardien {
   id: string
   /** « Prénom I. » */
   nom: string
+  /** Horaires partiels ; absents, le gardien est là pour tout le séjour */
+  arrivee?: string
+  depart?: string
+}
+
+export interface Creneau {
+  /** « AAAA-MM-JJ HH:MM » */
+  arrivee: string
+  depart: string
+}
+
+/** Créneau de garde réservé à l'avance */
+export interface ReservationGarde extends Creneau {
+  id: string
+  nom: string
+  aMoi: boolean
+  modifiable: boolean
+}
+
+/** Gardien proposé sur les dates d'un séjour, sans y être affecté */
+export interface Proposition {
+  nom: string
+  couvreArrivee: boolean
+  couvreDepart: boolean
 }
 
 export interface Sejour {
@@ -79,6 +103,9 @@ export interface Sejour {
   deGarde?: boolean
   /** Le compte connecté peut prendre le séjour */
   prenable?: boolean
+  /** Moments où personne n'est présent */
+  manques?: { arrivee: boolean; depart: boolean }
+  propositions?: Proposition[]
   id: string        // UUID
   statut: StatutSejour
   nomLocataire: string

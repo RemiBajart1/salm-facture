@@ -230,6 +230,11 @@ class SejourController {
         } );
     }
 
+    /** La fiche porte les gardiens, les moments sans personne et les gardiens proposés, comme la liste. */
+    private function avec_gardes( \WP_REST_Request $request, array $sejour ): array {
+        return $this->garde_service->enrichir( [ $sejour ], (int) $request->get_param( '_jwt_user_id' ) )[0];
+    }
+
     public function create( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
             $sejour = $this->sejour_service->creer( (array) $request->get_json_params() );
@@ -241,7 +246,7 @@ class SejourController {
         if ( $refus = $this->refus_annule( $request ) ) return $refus;
 
         return ExceptionHandler::handle( fn() =>
-            $this->visible( $request, $this->sejour_service->get_detail( (int) $request->get_param( 'id' ) ) )
+            $this->visible( $request, $this->avec_gardes( $request, $this->sejour_service->get_detail( (int) $request->get_param( 'id' ) ) ) )
         );
     }
 
@@ -250,9 +255,11 @@ class SejourController {
 
         return ExceptionHandler::handle( function () use ( $request ) {
             $id     = (int) $request->get_param( 'id' );
+            $avant  = $this->sejour_repo->find_by_id( $id );
             $sejour = $this->sejour_service->update_sejour( $id, (array) $request->get_json_params() );
+            if ( $avant ) do_action( 'locagest_sejour_modifie', $avant );
             AuditLog::log( $request, 'sejour.modifier', [ 'sejour_id' => $id ] );
-            return $sejour;
+            return $this->avec_gardes( $request, $sejour );
         } );
     }
 
@@ -322,6 +329,7 @@ class SejourController {
                 ! empty( $data['avec_energie'] ),
                 ! empty( $data['envoyer_email'] )
             );
+            do_action( 'locagest_sejour_annule', $id );
             AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;
         } );

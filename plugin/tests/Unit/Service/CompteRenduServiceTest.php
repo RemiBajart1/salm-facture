@@ -47,7 +47,7 @@ class CompteRenduServiceTest extends LocagestUnitTestCase {
         $checklists->shouldReceive( 'pour_sejour' )->andReturn( [ 'checklists' => [] ] );
         $this->garde_repo     = Mockery::mock( GardeRepository::class );
         $this->garde_repo->shouldReceive( 'find' )->andReturn( [ 'user_id' => 7 ] )->byDefault();
-        $garde                = new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ) );
+        $garde                = new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ), Mockery::mock( \Locagest\Repository\ReservationGardeRepository::class ) );
         $this->service = new CompteRenduService(
             $this->repo, $garde, $this->sejour_service, $checklists,
             new PhotoService( $this->photo_repo, $this->file_service ),

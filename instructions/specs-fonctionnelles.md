@@ -55,7 +55,7 @@ Tout utilisateur ayant un rôle LocaGest peut signaler un bug depuis l'applicati
 | **Checklist** | ✏️ Saisie (gardiens du séjour) · 👁️ Lecture | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
 | **Compte-rendu de séjour** | 👁️ Lecture · ✏️ Saisie par les gardiens du séjour jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
 | **Travaux** | 👁️ Voir les signalements · ✏️ Signaler + modifier (avant changement statut/réponse) · ✏️ Répondre/changer statut | ❌                                       | ❌ | ❌ |
-| **Planning des gardes** | 👁️ Liste séjours · ✏️ Prise de garde et désistement | ✏️ Gestion complète | ❌ | ❌ |
+| **Planning des gardes** | 👁️ Liste séjours · ✏️ Prise de garde, réservation de dates, désistement | ✏️ Gestion complète | ❌ | ❌ |
 
 > Arbitrages et précisions : [decisions.md](spec_fonctionnelles/decisions.md).
 >

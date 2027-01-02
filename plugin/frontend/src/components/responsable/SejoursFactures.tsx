@@ -1,3 +1,4 @@
+import { libelleProposition, libellesManques } from '../../utils/garde'
 import { messageRefus } from '../../services/api'
 import { ChampNombre } from '../common/ChampNombre'
 import { formatDuree } from '../../utils/calcul'
@@ -122,7 +123,9 @@ export function SejoursFactures() {
   }
 
   const confirmer = async (sejour: Sejour) => {
+    const proposes = (sejour.propositions ?? []).map(libelleProposition)
     const message = `Confirmer la réservation de ${sejour.nomLocataire} du ${formatDate(sejour.dateArrivee)} au ${formatDate(sejour.dateDepart)} ? Les gardiens verront alors ses informations.`
+      + (proposes.length ? ` ${proposes.join('. ')}.` : '')
     if (!window.confirm(message)) return
     setListeError(null)
     try {
@@ -391,7 +394,11 @@ export function SejoursFactures() {
                     </div>
                   </td>
                   <td>{totalEffectifPrevu(sejour)} prévus</td>
-                  <td>{sejour.gardiens?.map((g) => g.nom).join(', ') || '—'}</td>
+                  <td>
+                    {sejour.gardiens?.map((g) => g.nom).join(', ') || '—'}
+                    {libellesManques(sejour).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
+                    {sejour.statut === 'NON_CONFIRME' && !!sejour.propositions?.length && <div>Un gardien s'est déjà proposé</div>}
+                  </td>
                   <td>
                     <span
                       className={styles.actifBadge}
@@ -717,6 +724,13 @@ export function SejoursFactures() {
                       const confirme = { ...detail, statut: 'PLANIFIE' as const }
                       setDetail(confirme)
                       setSejours((prev) => prev.map((s) => (s.id === confirme.id ? { ...s, ...confirme } : s)))
+                      // La confirmation a pu affecter les gardiens proposés.
+                      sejourApi.getById(confirme.id)
+                        .then((relu) => {
+                          setDetail(relu)
+                          setSejours((prev) => prev.map((s) => (s.id === relu.id ? { ...s, ...relu } : s)))
+                        })
+                        .catch((err) => console.error('Erreur rechargement séjour:', err))
                     }}
                   />
                 )}

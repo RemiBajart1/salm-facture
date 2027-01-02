@@ -1,3 +1,4 @@
+import { libelleProposition } from '../../utils/garde'
 import { useEffect, useState } from 'react'
 import { ChampNombre } from '../common/ChampNombre'
 import { lireMontant } from '../../utils/saisie'
@@ -68,6 +69,7 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
       {sejour.statut === 'NON_CONFIRME' && (
         <div className={styles.infoBox} style={{ marginBottom: 8 }}>
           Réservation non confirmée : les gardiens ne voient que les dates.{' '}
+          {sejour.propositions?.map((g) => <strong key={g.nom} style={{ display: 'block' }}>{libelleProposition(g)}.</strong>)}
           <button type="button" className={styles.btnValider} disabled={enCours}
             onClick={() => executer(async () => { await reservationApi.confirmer(sejour.id); onConfirme() },
               "La réservation n'a pas pu être confirmée.")}>

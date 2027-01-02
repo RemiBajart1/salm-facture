@@ -61,4 +61,28 @@ class PriseDeGardeTest extends LocagestUnitTestCase {
             }
         }
     }
+
+    public function test_seul_un_gardien_reserve_un_creneau_le_resp_peut_les_lire(): void {
+        $routes = [];
+        Functions\when( 'register_rest_route' )->alias( function ( $ns, $route, $args ) use ( &$routes ) {
+            $routes[] = [ $args['methods'], $args['permission_callback'] ];
+        } );
+        Functions\when( 'is_wp_error' )->alias( fn( $v ) => $v instanceof \WP_Error );
+        Functions\when( 'home_url' )->justReturn( 'https://test.local' );
+        $comptes = [];
+        Functions\when( 'get_userdata' )->alias( function ( $id ) use ( &$comptes ) { return $comptes[ $id ]; } );
+
+        ( new \Locagest\Api\ReservationGardeController( Mockery::mock( \Locagest\Service\ReservationGardeService::class ) ) )->register_routes();
+        $this->assertCount( 4, $routes );
+
+        foreach ( [ 'locagest_gardien', 'locagest_resp_location', 'locagest_tresorier' ] as $i => $role ) {
+            $comptes[ $i + 1 ] = new \WP_User( $i + 1, [ $role ] );
+            $jeton = Auth::generate_token( $comptes[ $i + 1 ] )['token'];
+
+            foreach ( $routes as [ $methode, $permission ] ) {
+                $attendu = $role === 'locagest_gardien' || ( $methode === 'GET' && $role === 'locagest_resp_location' );
+                $this->assertSame( $attendu, $permission( new \WP_REST_Request( headers: [ 'Authorization' => "Bearer $jeton" ] ) ) === true, "$role $methode" );
+            }
+        }
+    }
 }

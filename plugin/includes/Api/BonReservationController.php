@@ -76,6 +76,7 @@ class BonReservationController {
     public function confirmer( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
             $sejour = $this->sejour_service->confirmer( (int) $request['id'] );
+            do_action( 'locagest_sejour_confirme', (int) $request['id'] );
             AuditLog::log( $request, 'sejour.confirmer', [ 'sejour_id' => (int) $request['id'] ] );
             return $sejour;
         } );

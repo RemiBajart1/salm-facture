@@ -7,6 +7,7 @@ namespace Locagest\Tests\Unit\Service;
 use Brain\Monkey\Functions;
 use Locagest\Repository\ConfigSiteRepository;
 use Locagest\Repository\GardeRepository;
+use Locagest\Repository\ReservationGardeRepository;
 use Locagest\Repository\SejourRepository;
 use Locagest\Service\EmailService;
 use Locagest\Service\GardeService;
@@ -23,6 +24,9 @@ class GardeServiceTest extends LocagestUnitTestCase {
     private SejourRepository $sejour_repo;
     private ConfigSiteRepository $config;
     private EmailService $email;
+    private ReservationGardeRepository $reservations;
+    /** @var list<array> */
+    private array $creneaux = [];
     /** @var string[] « destinataire|sujet » */
     private array $envois = [];
 
@@ -48,7 +52,9 @@ class GardeServiceTest extends LocagestUnitTestCase {
             $this->envois[] = "$to|$sujet";
             return true;
         } );
-        $this->service = new GardeService( $this->repo, $this->sejour_repo, $this->config, $this->email );
+        $this->reservations = Mockery::mock( ReservationGardeRepository::class );
+        $this->reservations->shouldReceive( 'find_depuis' )->andReturnUsing( fn() => $this->creneaux );
+        $this->service = new GardeService( $this->repo, $this->sejour_repo, $this->config, $this->email, $this->reservations );
     }
 
     private function sejour( string $debut, string $fin, string $statut = 'PLANIFIE', bool $precede = false ): array {
@@ -119,7 +125,7 @@ class GardeServiceTest extends LocagestUnitTestCase {
     public function test_la_garde_est_acquise_sans_validation_et_le_resp_prevenu(): void {
         $this->sejour( '2025-09-01', '2025-09-03' );
         $this->repo->shouldReceive( 'find' )->andReturn( null );
-        $this->repo->shouldReceive( 'ajouter' )->once()->with( 1, 7 );
+        $this->repo->shouldReceive( 'ajouter' )->once()->with( 1, 7, null );
         $this->repo->shouldNotReceive( 'supprimer' );
 
         $this->service->prendre( 1, 7 );
@@ -200,7 +206,7 @@ class GardeServiceTest extends LocagestUnitTestCase {
 
         [ $vu ] = $this->service->enrichir( [ $sejour ], 8 );
 
-        $this->assertSame( [ [ 'id' => 7, 'nom' => 'Marie D.' ] ], $vu['gardiens'] );
+        $this->assertSame( [ [ 'id' => 7, 'nom' => 'Marie D.', 'arrivee' => null, 'depart' => null ] ], $vu['gardiens'] );
         $this->assertFalse( $vu['de_garde'] );
         $this->assertTrue( $vu['prenable'] );
     }
@@ -229,6 +235,52 @@ class GardeServiceTest extends LocagestUnitTestCase {
             'dates du séjour changées'         => [ '2025-07-17', '2025-07-18', [ 'rappel_1_pour' ] ],
             'la veille'                        => [ '2025-07-11', '2025-07-11', [ 'rappel_2_pour' ] ],
             'pris la veille : un seul message' => [ '2025-07-11', null, [ 'rappel_1_pour', 'rappel_2_pour' ] ],
+        ];
+    }
+
+    public function test_desistement_supprime_le_creneau_reserve_sur_ces_dates(): void {
+        $this->sejour( '2025-09-05', '2025-09-07' );
+        $this->creneaux = [
+            [ 'id' => 3, 'user_id' => 7, 'arrivee' => '2025-09-05 10:00:00', 'depart' => '2025-09-07 18:00:00' ],
+            [ 'id' => 4, 'user_id' => 7, 'arrivee' => '2025-10-03 10:00:00', 'depart' => '2025-10-05 18:00:00' ],
+        ];
+        $this->repo->shouldReceive( 'find' )->andReturn( [ 'user_id' => 7 ] );
+        $this->repo->shouldReceive( 'supprimer' )->once();
+        $this->reservations->shouldReceive( 'supprimer' )->once()->with( 3 );
+
+        $this->service->se_desister( 1, 7 );
+    }
+
+    public function test_des_horaires_hors_des_jours_d_arrivee_et_de_depart_sont_refuses(): void {
+        $this->sejour( '2025-09-01', '2025-09-07' );
+        $this->repo->shouldReceive( 'find' )->andReturn( null );
+        $this->repo->shouldNotReceive( 'ajouter' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->prendre( 1, 7, [ 'arrivee' => '2025-09-03 10:00:00', 'depart' => '2025-09-04 10:00:00' ] );
+    }
+
+    /** @dataProvider alertes */
+    public function test_alerte_de_garde_incomplete( array $gardes, ?string $deja, int $attendus ): void {
+        $this->repo->shouldReceive( 'find_arrivant' )->with( '2025-07-10', '2025-07-24' )->andReturn( [ [
+            'id' => 1, 'date_debut' => '2025-07-18', 'date_fin' => '2025-07-20',
+            'heure_arrivee_prevue' => '18:00:00', 'heure_depart_prevu' => '16:00:00', 'alerte_garde_pour' => $deja,
+        ] ] );
+        $this->repo->shouldReceive( 'find_par_sejours' )->andReturn( $gardes );
+        $this->repo->shouldReceive( 'marquer_alerte' )->times( $attendus )->with( 1, '2025-07-18' );
+
+        $this->service->envoyer_alertes();
+
+        $this->assertCount( $attendus, $this->envois );
+    }
+
+    public static function alertes(): array {
+        $depart_seul = [ 'sejour_id' => 1, 'user_id' => 7, 'arrivee' => '2025-07-20 10:00:00', 'depart' => '2025-07-20 18:00:00' ];
+        return [
+            'aucun gardien'          => [ [], null, 1 ],
+            'personne à l\'arrivée'  => [ [ $depart_seul ], null, 1 ],
+            'gardien tout le séjour' => [ [ [ 'sejour_id' => 1, 'user_id' => 8 ] ], null, 0 ],
+            'déjà signalé'           => [ [], '2025-07-18', 0 ],
         ];
     }
 }

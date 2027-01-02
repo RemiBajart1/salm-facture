@@ -54,6 +54,15 @@ class SejourRepository {
         ) ?: null;
     }
 
+    /** Séjours non annulés qui ont au moins un jour entre ces deux dates (incluses). */
+    public function find_entre( string $depuis, string $jusqua ): array {
+        global $wpdb;
+        return $wpdb->get_results( $wpdb->prepare(
+            "SELECT * FROM {$this->table} WHERE statut <> 'ANNULE' AND date_debut <= %s AND date_fin >= %s ORDER BY date_debut, id",
+            $jusqua, $depuis
+        ), ARRAY_A ) ?: [];
+    }
+
     /** Un autre séjour confirmé est-il arrivé entre ces deux dates (incluses) ? */
     public function existe_arrivee_entre( int $sejour_id, string $depuis, string $jusqua ): bool {
         global $wpdb;

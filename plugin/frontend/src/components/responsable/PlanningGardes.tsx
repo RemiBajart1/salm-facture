@@ -5,6 +5,8 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { Pagination } from '../common/Pagination'
 import { gardeApi, messageRefus, sejourApi } from '../../services/api'
 import { formatDateCourt } from '../../utils/dates'
+import { PlanningReservations } from '../common/PlanningReservations'
+import { formatCreneau, libelleProposition, libellesManques } from '../../utils/garde'
 import type { Gardien, Sejour } from '../../types'
 
 const periode = (s: { dateArrivee: string; dateDepart: string }) =>
@@ -22,6 +24,7 @@ export function PlanningGardes() {
   const [taille, setTaille] = useState(25)
   const [nbPages, setNbPages] = useState(0)
   const [choix, setChoix] = useState<Record<string, string>>({})
+  const [version, setVersion] = useState(0)
   const confirmation = useRef<HTMLOutputElement>(null)
   // Le bouton actionné disparaît souvent : le focus va sur la confirmation.
   useEffect(() => { if (message) confirmation.current?.focus() }, [message])
@@ -58,6 +61,7 @@ export function PlanningGardes() {
     try {
       await action()
       await charger()
+      setVersion((v) => v + 1)
       setMessage(fait)
     } catch (err) {
       console.error('Erreur planning:', err)
@@ -102,7 +106,7 @@ export function PlanningGardes() {
                       {affectes.length === 0 && 'Aucun'}
                       {affectes.map((g) => (
                         <div key={g.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
-                          <span>{g.nom}</span>
+                          <span>{g.nom}{g.arrivee && g.depart && ` (${formatCreneau({ arrivee: g.arrivee, depart: g.depart })})`}</span>
                           <button type="button" className={styles.tblEdit}
                             onClick={() => {
                               if (window.confirm(`Retirer ${g.nom} du séjour ${periode(s)} ?`)) {
@@ -113,6 +117,8 @@ export function PlanningGardes() {
                           </button>
                         </div>
                       ))}
+                      {libellesManques(s).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
+                      {s.propositions?.map((p) => <div key={p.nom}>{libelleProposition(p)}</div>)}
                     </td>
                     <td style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {s.statut === 'NON_CONFIRME' ? 'Après confirmation' : <>
@@ -137,6 +143,11 @@ export function PlanningGardes() {
         </figure>
         <Pagination libelle="Séjours par page" taille={taille} onTaille={(t) => { setTaille(t); setPage(0) }}
           page={page} nbPages={nbPages} onPage={setPage} classeListe={styles.dformInput!} classeBouton={styles.tblEdit!} />
+      </div>
+
+      <div className={styles.dcard}>
+        <div className={styles.dcardTitle}><h2>Dates réservées par les gardiens</h2></div>
+        <PlanningReservations gardien={false} version={version} />
       </div>
     </>
   )

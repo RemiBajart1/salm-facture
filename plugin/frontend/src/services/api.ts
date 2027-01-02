@@ -1,6 +1,8 @@
 import type { Acompte, DocumentHistorique,
   Sejour,
   Gardien,
+  Creneau,
+  ReservationGarde,
   SejourCategorie,
   LigneSejour,
   Facture,
@@ -135,7 +137,10 @@ function mapSejourCategorie(c: any): SejourCategorie {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mapGardien = (g: any): Gardien => ({ id: String(g.id), nom: g.nom })
+const mapGardien = (g: any): Gardien => ({ id: String(g.id), nom: g.nom, ...(g.arrivee && { arrivee: g.arrivee, depart: g.depart }) })
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const mapProposition = (p: any) => ({ nom: p.nom, couvreArrivee: Boolean(p.couvre_arrivee), couvreDepart: Boolean(p.couvre_depart) })
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function mapSejour(s: any): Sejour {
@@ -174,6 +179,8 @@ function mapSejour(s: any): Sejour {
       gardiens:     s.gardiens.map(mapGardien),
       deGarde:      Boolean(s.de_garde),
       prenable:     Boolean(s.prenable),
+      manques:      s.manques ?? { arrivee: false, depart: false },
+      propositions: (s.propositions ?? []).map(mapProposition),
     }),
   }
 }
@@ -876,10 +883,21 @@ export const acompteApi = {
 }
 
 export const gardeApi = {
-  prendre: (sejourId: string) => request<void>('POST', `/sejours/${sejourId}/gardes/moi`),
+  prendre: (sejourId: string, horaires?: Creneau) => request<void>('POST', `/sejours/${sejourId}/gardes/moi`, horaires),
   seDesister: (sejourId: string) => request<void>('DELETE', `/sejours/${sejourId}/gardes/moi`),
 
   gardiens: async (): Promise<Gardien[]> => (await request<unknown[]>('GET', '/gardiens')).map(mapGardien),
   affecter: (sejourId: string, userId: string) => request<void>('POST', `/sejours/${sejourId}/gardes/${userId}`),
   retirer: (sejourId: string, userId: string) => request<void>('DELETE', `/sejours/${sejourId}/gardes/${userId}`),
+}
+
+export const reservationGardeApi = {
+  list: async (): Promise<ReservationGarde[]> =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (await request<any[]>('GET', '/reservations-garde')).map((r) => ({
+      id: String(r.id), nom: r.nom, arrivee: r.arrivee, depart: r.depart, aMoi: Boolean(r.a_moi), modifiable: Boolean(r.modifiable),
+    })),
+  creer: (c: Creneau) => request<void>('POST', '/reservations-garde', { arrivee: c.arrivee, depart: c.depart }),
+  modifier: (id: string, c: Creneau) => request<void>('PUT', `/reservations-garde/${id}`, { arrivee: c.arrivee, depart: c.depart }),
+  annuler: (id: string) => request<void>('DELETE', `/reservations-garde/${id}`),
 }

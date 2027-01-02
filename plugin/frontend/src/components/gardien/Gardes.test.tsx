@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,5 +92,60 @@ describe('gardes, côté gardien', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Me désister/ }))
     expect(await screen.findByText(/Vous n'êtes plus de garde/)).toHaveFocus()
+  })
+
+  const accueil = () => render(<AccueilGardien onSelectSejour={() => {}} onSelectChecklist={() => {}} onSelectCompteRendu={() => {}}
+    onOuvrirTravaux={() => {}} onSelectReservation={() => {}} />)
+
+  it('réserve des dates de garde avec les heures d’arrivée et de départ', async () => {
+    let envoye: unknown
+    server.use(http.post(`${BASE}/reservations-garde`, async ({ request }) => {
+      envoye = await request.json()
+      return HttpResponse.json({ ok: true })
+    }))
+    accueil()
+    await userEvent.click(await screen.findByRole('button', { name: /voir le planning/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Réserver une date de garde$/ }))
+    expect(screen.getByLabelText("Date d'arrivée")).toHaveFocus()
+    fireEvent.change(screen.getByLabelText("Date d'arrivée"), { target: { value: '2030-03-08' } })
+    fireEvent.change(screen.getByLabelText("Heure d'arrivée"), { target: { value: '18:00' } })
+    fireEvent.change(screen.getByLabelText('Date de départ'), { target: { value: '2030-03-10' } })
+    fireEvent.change(screen.getByLabelText('Heure de départ'), { target: { value: '16:00' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer mes dates' }))
+
+    expect(await screen.findByText(/Dates enregistrées/)).toHaveFocus()
+    expect(envoye).toEqual({ arrivee: '2030-03-08 18:00', depart: '2030-03-10 16:00' })
+  })
+
+  it('prévient qu’il faudra un autre gardien quand les horaires sont partiels', async () => {
+    let envoye: unknown
+    server.use(
+      http.post(`${BASE}/sejours/:id/gardes/moi`, async ({ request }) => { envoye = await request.json(); return HttpResponse.json({ ok: true }) }),
+      http.get(`${BASE}/sejours`, () => HttpResponse.json({ total: 1, page: 0, size: 100, items: [{
+        id: 5, statut: 'PLANIFIE', nb_nuits: 2, categories: [], date_debut: dans(9), date_fin: dans(11),
+        heure_arrivee_prevue: '18:00:00', heure_depart_prevu: '16:00:00', gardiens: [], de_garde: false, prenable: true,
+      }] })),
+    )
+    accueil()
+    await userEvent.click(await screen.findByRole('button', { name: /Préciser mes horaires/ }))
+    fireEvent.change(screen.getByLabelText("Heure d'arrivée"), { target: { value: '17:00' } })
+    fireEvent.change(screen.getByLabelText('Heure de départ'), { target: { value: '12:00' } })
+
+    expect(screen.getByText('Attention, il faudra un autre gardien pour le départ.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Prendre ce séjour avec ces horaires' }))
+
+    expect(await screen.findByText(/Vous êtes de garde.*autre gardien pour le départ/)).toHaveFocus()
+    expect(envoye).toEqual({ arrivee: `${dans(9)} 17:00`, depart: `${dans(11)} 12:00` })
+  })
+
+  it('montre les moments sans gardien', async () => {
+    server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json({ total: 1, page: 0, size: 100, items: [{
+      id: 5, statut: 'PLANIFIE', nb_nuits: 2, categories: [], date_debut: dans(9), date_fin: dans(11),
+      gardiens: [{ id: 10, nom: 'Marie D.' }], manques: { arrivee: false, depart: true }, de_garde: false, prenable: true,
+    }] })))
+    accueil()
+
+    expect(await screen.findByText('Pas de gardien au départ')).toBeInTheDocument()
+    expect(screen.queryByText("Pas de gardien à l'arrivée")).not.toBeInTheDocument()
   })
 })

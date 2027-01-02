@@ -46,7 +46,11 @@
 | `POST` | `/api/v1/sejours/{id}/gardes/{user}` | resp | Affecter un gardien |
 | `DELETE` | `/api/v1/sejours/{id}/gardes/{user}` | resp | Retirer |
 
-La liste des séjours ajoute `gardiens`, `de_garde` et `prenable`. Compte-rendu et checklist renvoient `modifiable` et `peut_prendre` ; leur écriture par un gardien non affecté donne `403`.
+| `GET` | `/api/v1/reservations-garde` | gardien, resp | Créneaux réservés à venir `{id, nom, arrivee, depart, a_moi, modifiable}` |
+| `POST` | `/api/v1/reservations-garde` | gardien | `{arrivee, depart}` au format `AAAA-MM-JJ HH:MM` |
+| `PUT` `DELETE` | `/api/v1/reservations-garde/{id}` | gardien (le sien) | `409` s'il l'a déjà affecté à une location |
+
+`POST …/gardes/moi` accepte `{arrivee, depart}` (présence partielle). La liste des séjours ajoute `gardiens` (avec `arrivee`, `depart`), `de_garde`, `prenable`, `manques` et `propositions`. Compte-rendu et checklist renvoient `modifiable` et `peut_prendre` ; leur écriture par un gardien non affecté donne `403`.
 
 ### Signalement de bug
 
