@@ -96,10 +96,6 @@ describe('accessibilité des écrans', () => {
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
-    await cliquer(/À confirmer/)
-    await screen.findByRole('heading', { name: /Saisies libres/ })
-    expect(await violations()).toEqual([])
-
     await cliquer(/Séjours & factures/)
     await userEvent.click(await screen.findByRole('checkbox', { name: /Masquer/ }))
     await screen.findAllByRole('button', { name: /Voir/ })

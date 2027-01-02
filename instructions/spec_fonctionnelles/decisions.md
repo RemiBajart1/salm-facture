@@ -8,6 +8,10 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 |---|---|
 | Que faire du bloc dupliqué dans la spec, module non codé ? | Coder tout le module. |
 | Quels types d'items ? | Case à cocher, nombre, texte libre. |
+| Relevé de température ? | 0 à 99 °C, deux chauffe-eau : un item chacun ; les anciennes saisies sont conservées (la conversion change le type malgré les saisies). |
+| Nombre de poubelles ? | 0 à 10, à l'ouverture comme à la fermeture. |
+| Aide à la compréhension ? | « (?) » sur les items seulement, texte saisi par l'administrateur. |
+| Quelles « catégories » replier ? | Les listes (ouverture de la maison, etc.). |
 
 ## Réservation ([sejours.md](sejours.md#bon-de-réservation))
 
@@ -243,10 +247,13 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Comment ajouter la photo ? | Deux boutons : « Prendre une photo » et « Choisir dans la galerie ». Les photos s'ajoutent et se retirent une par une. |
 | Module de photos ? | Commun aux chèques (solde et acompte), aux travaux et aux comptes-rendus : mêmes boutons, mêmes vignettes, réduction à 1600 px dès le choix. |
 
-## Validation d'une saisie libre ([supplements_catalogue.md](supplements_catalogue.md#promotion-dune-saisie-libre--catalogue), 2027-01-02)
+## Fin de la validation des saisies libres ([supplements_catalogue.md](supplements_catalogue.md#saisie-libre--alerte-sans-validation), 2027-01-02)
 | Question | Décision |
 |---|---|
-| Le « Montant validé » peut-il différer de celui du gardien ? | Oui tant qu'aucune facture n'est émise ou payée ; ensuite le montant est figé. Pendant la correction d'une facture payée, trésorier seul. |
+| Le resp. location valide-t-il les items ajoutés ? | Non. Page « À confirmer », statut et montant validé supprimés. |
+| Qui est informé ? | Administrateur et trésorier, par e-mail « un item facturable a été ajouté ». |
+| Quels ajouts déclenchent l'e-mail ? | Les saisies libres seules, pas les items du catalogue. |
+| Que devient l'ajout d'une saisie libre au catalogue ? | Supprimé : l'item se crée à la main dans le catalogue. |
 
 ## Paiement CB HelloAsso ([paiement_cb_helloasso.md](paiement_cb_helloasso.md), 2027-01-02)
 | Question | Décision |

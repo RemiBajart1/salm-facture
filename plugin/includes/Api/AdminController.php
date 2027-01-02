@@ -89,19 +89,6 @@ class AdminController {
             ],
         ] );
 
-        // Lignes libres
-        register_rest_route( self::NS, '/admin/lignes-libres', [
-            'methods'             => 'GET',
-            'callback'            => [ $this, 'list_lignes_libres' ],
-            'permission_callback' => $resp_tresor,
-        ] );
-
-        register_rest_route( self::NS, '/admin/lignes-libres/(?P<id>\d+)/promouvoir', [
-            'methods'             => 'POST',
-            'callback'            => [ $this, 'promouvoir' ],
-            'permission_callback' => $resp_tresor,
-        ] );
-
         // Config site
         register_rest_route( self::NS, '/admin/config', [
             [
@@ -179,24 +166,6 @@ class AdminController {
             $this->item_service->delete( (int) $request->get_param( 'id' ) );
             return new \WP_REST_Response( null, 204 );
         } );
-    }
-
-    public function list_lignes_libres( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->item_service->lignes_en_attente( $this->est_tresorier( $request ) ) );
-    }
-
-    public function promouvoir( \WP_REST_Request $request ): \WP_REST_Response {
-        return ExceptionHandler::handle( function () use ( $request ) {
-            $id   = (int) $request->get_param( 'id' );
-            $data = (array) $request->get_json_params();
-            $item = $this->item_service->promouvoir( $id, $data, $this->est_tresorier( $request ) );
-            AuditLog::log( $request, 'ligne_libre.promouvoir', [ 'ligne_id' => $id, 'montant' => $data['montant'] ?? null ] );
-            return new \WP_REST_Response( $item, 200 );
-        } );
-    }
-
-    private function est_tresorier( \WP_REST_Request $request ): bool {
-        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
     }
 
     private function valider_reglage( string $cle, string $valeur ): void {

@@ -131,7 +131,7 @@ wp-content/plugins/locagest/
 │   ├── repository/
 │   │   ├── class-locagest-sejour-repository.php
 │   │   ├── class-locagest-sejour-categorie-repository.php
-│   │   ├── class-locagest-ligne-sejour-repository.php   Inclut promouvoir() et delete_by_type()
+│   │   ├── class-locagest-ligne-sejour-repository.php   Inclut delete_by_type()
 │   │   ├── class-locagest-facture-repository.php        Inclut next_numero() atomique
 │   │   ├── class-locagest-locataire-repository.php      Inclut upsert_by_email()
 │   │   └── class-locagest-config-repositories.php       ConfigSiteRepo + TarifPersonneRepo + ConfigItemRepo
@@ -139,7 +139,7 @@ wp-content/plugins/locagest/
 │   │   ├── class-locagest-facture-calcul-service.php    ⭐ Toute la logique de calcul
 │   │   ├── class-locagest-facture-service.php           Orchestration génération + PDF + uploads + email
 │   │   ├── class-locagest-sejour-service.php            Création séjour + snapshot catégories
-│   │   ├── class-locagest-config-item-service.php       CRUD catalogue + promotion LIBRE→catalogue
+│   │   ├── class-locagest-config-item-service.php       CRUD catalogue
 │   │   ├── class-locagest-paiement-service.php          Encaissement + photo upload + marquage PAYEE
 │   │   ├── class-locagest-pdf-service.php               Génération PDF avec DOMPDF (charte UCJG)
 │   │   ├── class-locagest-file-service.php              Upload PDF/photos, URLs temporaires signées
@@ -338,6 +338,8 @@ Calculées au démarrage de chaque déploiement à partir des PR fusionnées dan
 | Aucun commit | inchangée |
 
 Après le test : pré-version GitHub `vX.Y.Z-rc.N`. Après la production : release `vX.Y.Z`. La version est inscrite dans `locagest.php` du paquet déployé (visible dans les extensions WordPress) ; la valeur présente dans le dépôt n'est pas modifiée, le pipeline ne committe rien.
+
+**Avant la première mise en production** : les notes d'une pré-version décrivent les changements depuis la pré-version précédente (sortie `notes_test`). Celles de la production 1.0.0, et le texte affiché dans l'application, restent « Première version. ».
 
 **Dans l'application** : tous les rôles voient un lien « Nouveautés (version X.Y.Z) » (gardien : sur l'accueil seulement, pour ne pas perdre une saisie) qui liste toutes les versions. Le texte affiché vient de la section `## Note de version` de la description de chaque PR (modèle `.github/pull_request_template.md`) ; sans aucune ligne : « Améliorations techniques, sans changement visible. ». Il est repris en tête de la release GitHub (`## En bref`), d'où l'historique est relu à chaque déploiement : corriger cette section sur GitHub corrige l'application au déploiement suivant. Le pipeline écrit `plugin/frontend/src/data/versions.json` (vide dans le dépôt) avant le build. Le test et la production affichent le même numéro, sans suffixe `-rc.N`.
 

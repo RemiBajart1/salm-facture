@@ -41,6 +41,8 @@ use Locagest\Db\Migration216;
 use Locagest\Db\Migration217;
 use Locagest\Db\Migration219;
 use Locagest\Db\Migration220;
+use Locagest\Db\Migration221;
+use Locagest\Db\Migration222;
 use Locagest\Api\ReservationGardeController;
 use Locagest\Repository\ReservationGardeRepository;
 use Locagest\Service\ReservationGardeService;
@@ -80,7 +82,6 @@ use Locagest\Repository\PaiementCbRepository;
 use Locagest\Service\HelloAssoClient;
 use Locagest\Service\PaiementCbService;
 use Locagest\Db\Migration218;
-use Locagest\Db\Migration221;
 use Locagest\Repository\PeriodeIndisponibleRepository;
 use Locagest\Service\DisponibiliteService;
 use Locagest\Service\PaiementService;
@@ -98,7 +99,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.21.0';
+    private const DB_VERSION        = '1.22.0';
     private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
@@ -108,7 +109,6 @@ class Plugin {
     private const PAGES_PAR_ROLE = [
         'locagest_resp_location' => [ 'Location', [
             '/responsable?onglet=nouveau'   => 'Nouveau séjour',
-            '/responsable?onglet=confirmer' => 'À confirmer',
             '/responsable?onglet=sejours'   => 'Séjours & factures',
             '/responsable?onglet=planning'  => 'Planning des gardes',
             '/responsable?onglet=indisponibilites' => 'Dates indisponibles',
@@ -222,6 +222,7 @@ class Plugin {
         Migration219::run();
         Migration220::run();
         Migration221::run();
+        Migration222::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -263,6 +264,7 @@ class Plugin {
             Migration219::run();
             Migration220::run();
             Migration221::run();
+            Migration222::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -352,7 +354,7 @@ class Plugin {
         $this->reservation_garde_svc = new ReservationGardeService( $reservations, new GardeRepository(), $sejour_repo, $config_repo, $email_service, $this->garde_svc );
         $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction(), $this->garde_svc, new LienPaiement( new PaiementCbRepository(), new HelloAssoClient() ) );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
-        $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );
+        $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo, $email_service );
     }
 
     /** Enregistre la page d'administration LocaGest dans le menu WP. */
@@ -637,7 +639,7 @@ class Plugin {
         $config_repo = new ConfigSiteRepository();
         $ligne_repo  = new LigneSejourRepository();
         $item_repo   = new ConfigItemRepository();
-        $item_service = new ConfigItemService( $item_repo, $ligne_repo, new FactureRepository(), new Transaction() );
+        $item_service = new ConfigItemService( $item_repo );
         return new AdminController( $tarif_repo, $config_repo, $ligne_repo, $item_service );
     }
 }

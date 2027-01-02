@@ -77,6 +77,29 @@ class EmailService {
         if ( ! $envoye ) error_log( '[LocaGest][WARN] Alerte au trésorier non envoyée : ' . $motif . ' (' . $libelle . ')' );
     }
 
+    /** Un gardien a saisi un item hors catalogue : l'administrateur et le trésorier en sont informés. */
+    public function alerter_item_ajoute( array $sejour, string $libelle, float $montant ): void {
+        $adresses = get_users( [ 'role__in' => [ 'locagest_administrateur', 'locagest_tresorier' ], 'fields' => 'user_email' ] );
+        if ( ! $adresses ) {
+            error_log( '[LocaGest][WARN] Item facturable ajouté, mais aucun administrateur ni trésorier à prévenir.' );
+            return;
+        }
+
+        $libelle = htmlspecialchars( $libelle, ENT_QUOTES, 'UTF-8' );
+        $somme   = number_format( $montant, 2, ',', ' ' );
+        $debut   = date( 'd/m/Y', strtotime( $sejour['date_debut'] ) );
+        $fin     = date( 'd/m/Y', strtotime( $sejour['date_fin'] ) );
+        $envoye  = wp_mail(
+            $adresses,
+            '[UCJG Salm] Un item facturable a été ajouté',
+            '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Item facturable ajouté</title></head><body>'
+            . "<p>Bonjour,</p><p>Un item facturable a été ajouté au séjour du $debut au $fin :</p>"
+            . "<p><strong>$libelle</strong> : $somme €</p><p>UCJG Salm – LocaGest</p></body></html>",
+            [ 'Content-Type: text/html; charset=UTF-8' ]
+        );
+        if ( ! $envoye ) error_log( '[LocaGest][WARN] Alerte « item facturable ajouté » non envoyée.' );
+    }
+
     private function build_message( array $facture, string $numero ): string {
         $numero = htmlspecialchars( $numero );
         $assoc = htmlspecialchars( $facture['nom_association_snapshot'] );

@@ -160,14 +160,8 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             <h2 className={styles.cardTitle}>Suppléments</h2>
             {lignesSuppl.map((ligne) => (
               <div key={ligne.id} className={styles.recapLine}>
-                <span
-                  className={styles.recapLbl}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
+                <span className={styles.recapLbl}>
                   {ligne.quantite > 1 ? `${ligne.quantite} × ` : ''}{ligne.designation}
-                  {ligne.statut === 'A_CONFIRMER' && (
-                    <span className={styles.warnBadge}><span aria-hidden="true">⚠</span> À confirmer</span>
-                  )}
                 </span>
                 <span className={styles.recapVal}>{formatEuros(ligne.montant)}</span>
               </div>

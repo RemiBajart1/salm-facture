@@ -15,10 +15,6 @@ export type TypeLigne =
   | 'LIBRE'
   | 'ACOMPTE'
 
-export type StatutLigne =
-  | 'CONFIRME'
-  | 'A_CONFIRMER'
-
 export type StatutFacture =
   | 'BROUILLON'
   | 'EMISE'
@@ -145,7 +141,6 @@ export interface Sejour {
 export interface LigneSejour {
   id: string        // UUID
   typeLigne: TypeLigne
-  statut: StatutLigne
   designation: string
   quantite: number
   prixUnitaire: number
@@ -153,8 +148,6 @@ export interface LigneSejour {
   configItemId?: string | null  // UUID
   saisiPar?: string | null
   createdAt?: string
-  /** Saisie libre en attente : facture émise ou payée, le montant ne change plus */
-  montantVerrouille?: boolean
 }
 
 export interface Facture {
@@ -331,14 +324,6 @@ export interface CreatePaiementRequest {
   banqueEmettrice?: string
 }
 
-export interface PromouvoirLigneRequest {
-  categorieItem: string
-  unite: 'UNITE' | 'SEJOUR'
-  nomCatalogue?: string
-  /** Montant validé de la ligne ; absent s'il est verrouillé */
-  montant?: number
-}
-
 /* ── DTOs Réponses paginées ── */
 
 export interface PagedResponse<T> {
@@ -366,12 +351,14 @@ export interface CalculHebergementResult {
 
 /* ── Checklists ── */
 
-export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES'
+export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES' | 'TEMPERATURE' | 'POUBELLES'
 
 export interface ChecklistItem {
   id: string
   libelle: string
   type: TypeChecklistItem
+  /** Texte d'aide saisi par l'administrateur ; vide = pas de (?) */
+  aide: string
   valeur: string
   nbSaisies: number
 }
