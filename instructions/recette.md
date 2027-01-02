@@ -5,6 +5,10 @@
 - [ ] Payer un lien avec une carte de test : un checkout est créé (l'adresse `/v5` du bac à sable est à vérifier), le paiement apparaît « Paiement CB » sur la facture.
 - [ ] Ouvrir la même adresse HelloAsso après paiement : peut-on payer deux fois ?
 - [ ] Page de paiement sur téléphone : lisible à 320 px, utilisable au clavier.
+- [ ] Gardien : montant partiel, QR code scanné par un autre téléphone, envoi par e-mail, « Vérifier le paiement ».
+- [ ] Gardien : encaisser une partie en chèque ou espèces, vérifier le reste affiché, puis solder.
+- [ ] Trésorier : e-mail reçu pour un paiement CB sur un séjour annulé ; remboursement d'un avoir « Carte » avec la référence HelloAsso.
+- [ ] Resp. location : acompte par carte ; QR code et lien lisibles sur le bon de réservation et la facture PDF imprimés.
 
 Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).
 
@@ -107,3 +111,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Facture : « Vous avez été accueilli par … » avec les prénoms.
 - [ ] Rappels 8 jours et 1 jour avant : vérifier leur arrivée en pré-production (planificateur WordPress).
 - [ ] Nouvel écran et liste gardien à 320 px, zoom 200 % et au clavier.
+
+## Notes de version
+- [ ] Après un déploiement en test : le lien « Nouveautés (version X.Y.Z) » apparaît pour chaque rôle et la page liste la version.
+- [ ] Vérifier le retour à l'accueil et le lien « Notes complètes » sur mobile (320 px) et sur ordinateur, y compris dans une page du site.

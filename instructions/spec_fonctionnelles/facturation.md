@@ -26,7 +26,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 
 #### Paiement (`EMISE` → `PAYEE`)
 - Une facture peut être réglée en plusieurs paiements et par plusieurs moyens. Elle reste `EMISE` tant que leur somme ne couvre pas son montant ; le PDF « réglé » porte ces règlements.
-- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas ; seule exception, le [lien de paiement CB et son QR code](paiement_cb_helloasso.md#lien-sur-les-documents-non-réglés) *(à développer)* ne sont pas reportés sur le PDF « réglé ».
+- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas ; seule exception, le [lien de paiement CB et son QR code](paiement_cb_helloasso.md#lien-sur-les-documents-non-réglés) ne sont pas reportés sur le PDF « réglé ».
 - Le PDF d'origine est conservé en plus.
 
 #### Corriger une facture `EMISE`
@@ -54,7 +54,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
 - « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
-- Date, mode (chèque, virement, ou [CB](paiement_cb_helloasso.md#annulation-dun-paiement-cb) *(à développer)*) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
+- Date, mode (chèque, virement, ou [CB](paiement_cb_helloasso.md#annulation-dun-paiement-cb)) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
 
 #### TVA
 L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
@@ -69,7 +69,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
 #### Acompte reçu et facture d'acompte
-- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.** Un [paiement CB](paiement_cb_helloasso.md) de l'acompte *(à développer)* est confirmé par HelloAsso, sans saisie.
+- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.** Un [paiement CB](paiement_cb_helloasso.md) de l'acompte est confirmé par HelloAsso, sans saisie.
 - Une **facture d'acompte** est établie à ce moment (série `FAC`, payée dès son émission), envoyée au locataire si la case est cochée (cochée par défaut). Elle ne verrouille pas la saisie du séjour.
 - Elle n'est jamais modifiée. Correction (**trésorier seul**) : une nouvelle facture d'acompte « annule et remplace ». Suppression (**trésorier seul**) : un avoir.
 - La facture du séjour déduit l'acompte par une ligne négative « Acompte versé – facture FAC-AAAA-NNN ». L'acompte ne change plus ensuite.
@@ -79,14 +79,14 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 - Sans frais : un avoir solde la facture d'acompte (et la facture du séjour s'il y en a une).
 - Avec frais (« acompte seul » ou « base forfaitaire ») : la facture d'annulation déduit l'acompte. Si l'acompte dépasse les frais, un **avoir de la différence** est établi à la place.
 - Demande non confirmée : « Annuler la demande » ; si un acompte est facturé, un avoir est émis.
-- **Seul le trésorier rembourse** un avoir : chèque, virement ou CB annulée dans HelloAsso *(à développer)*, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
+- **Seul le trésorier rembourse** un avoir : chèque, virement ou CB annulée dans HelloAsso, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
 
 #### Historique
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.
 
 #### Règlement et traitements
-- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**), CB en ligne *(à développer)* : jamais saisie à la main, [confirmée par HelloAsso](paiement_cb_helloasso.md).
-- Le gardien peut encaisser un montant partiel (chèque ou espèces) *(à développer : aujourd'hui, le solde entier)*.
+- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**), CB en ligne : jamais saisie à la main, [confirmée par HelloAsso](paiement_cb_helloasso.md).
+- Le gardien peut encaisser un montant partiel (chèque ou espèces) : la facture reste `EMISE` tant que le solde n'est pas nul.
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 
@@ -194,7 +194,7 @@ L'estimation du bon de réservation reprend les effectifs prévus pour chaque nu
 
 ### 4.1 bis Réservation à la journée (0 nuit)
 
-Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu du calendrier : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum d'une journée ni l'acompte ci-dessous ne s'appliquent à elles.
+Un séjour peut ne compter **aucune nuit** (arrivée et départ le même jour), saisi à la main ou issu d'une demande en ligne : il ne porte alors que des présences journée. Ces règles s'appliquent **uniquement** à ce cas. Un séjour avec nuitées peut aussi compter des personnes supplémentaires en « Présence journée » seule : ni le minimum d'une journée ni l'acompte ci-dessous ne s'appliquent à elles.
 
 ```
 montant = max(nb_participants, min_personnes_journee) × prix_journee_seule (10 € par défaut, figé sur le séjour)
@@ -277,3 +277,8 @@ Voir [§1.2](#12-règles-comptables--émission-paiement-correction).
 
 Un séjour d'août 2024 facturé en septembre 2024 ne doit pas être affecté si le Trésorier augmente les tarifs en octobre 2024 pour 2025. Les snapshots garantissent que la facture est un document légal immuable reflétant les conditions au moment du séjour.
 
+## Séjour déjà facturé hors LocaGest *(TODO)*
+
+Un séjour [repris](reprise_reservations.md#déjà-facturé-hors-locagest) avec cette marque n'accepte **aucune facture**, facture d'annulation et avoir compris (`409` sur leur génération), et ne compte ni dans les totaux ni dans le CA.
+
+Son annulation n'est **pas refusée** : seul son statut passe à `ANNULE`, aucun document n'est établi, un remboursement éventuel se gère hors LocaGest. Pour facturer des frais d'annulation dans LocaGest, le resp. location décoche d'abord la marque.

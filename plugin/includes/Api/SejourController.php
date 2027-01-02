@@ -381,7 +381,7 @@ class SejourController {
             $id      = (int) $request->get_param( 'id' );
             $facture = $this->facture_service->regler(
                 $id,
-                [ 'mode' => $mode, 'reference' => (string) $request->get_param( 'reference' ) ],
+                [ 'mode' => $mode, 'reference' => (string) $request->get_param( 'reference' ), 'montant' => $request->get_param( 'montant' ) ],
                 $this->lire_photos( $request )
             );
             AuditLog::log( $request, 'facture.regler', [ 'sejour_id' => $id, 'numero' => $facture['numero'], 'mode' => $mode ] );

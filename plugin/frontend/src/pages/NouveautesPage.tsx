@@ -1,0 +1,48 @@
+import { useEffect, useRef } from 'react'
+import { Link } from 'react-router'
+import { Principal } from '../components/common/Principal'
+import { VERSIONS } from '../data/versions'
+import { usePleineLargeur } from '../hooks/usePleineLargeur'
+import styles from './NouveautesPage.module.css'
+
+const RELEASES = 'https://github.com/RemiBajart1/salm-facture/releases'
+
+const enFrancais = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
+
+/** Historique des versions, pour tous les rôles. */
+export function NouveautesPage() {
+  usePleineLargeur()
+  const titreRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => titreRef.current?.focus(), [])
+
+  return (
+    <Principal className={styles.page}>
+      <Link to="/" className={styles.lien}>
+        <span aria-hidden="true">← </span>Retour à l'accueil
+      </Link>
+      <h1 ref={titreRef} tabIndex={-1}>Nouveautés</h1>
+
+      {VERSIONS.length === 0 && <p>Aucune version publiée pour le moment.</p>}
+
+      {VERSIONS.map(({ version, date, lignes }, rang) => (
+        <section key={version} className={styles.version}>
+          <h2>Version {version}</h2>
+          <p className={styles.date}>{enFrancais(date)}</p>
+          <ul>
+            {lignes.map((ligne, i) => <li key={i}>{ligne}</li>)}
+          </ul>
+          {/* La version installée n'a sa release qu'après la mise en production : lien vers la liste. */}
+          <a
+            href={rang === 0 ? RELEASES : `${RELEASES}/tag/v${version}`}
+            target="_blank"
+            rel="noreferrer"
+            className={styles.lien}
+          >
+            Notes complètes<span className="sr-only"> de la version {version}</span> sur GitHub (nouvel onglet)
+          </a>
+        </section>
+      ))}
+    </Principal>
+  )
+}

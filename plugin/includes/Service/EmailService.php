@@ -44,6 +44,39 @@ class EmailService {
         return (bool) wp_mail( $to, "[UCJG Salm] $sujet", $html, [ 'Content-Type: text/html; charset=UTF-8' ] );
     }
 
+    /** Lien de paiement par carte proposé au locataire. */
+    public function envoyer_lien_paiement( string $to, string $libelle, float $montant, string $url ): bool {
+        $libelle = htmlspecialchars( $libelle, ENT_QUOTES, 'UTF-8' );
+        $url     = htmlspecialchars( $url, ENT_QUOTES, 'UTF-8' );
+        $somme   = number_format( $montant, 2, ',', ' ' );
+        $assoc   = htmlspecialchars( (string) ( $this->config_repo->get( 'nom_association' ) ?? 'UCJG Salm' ), ENT_QUOTES, 'UTF-8' );
+        $message = '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Paiement par carte</title></head><body>'
+            . "<p>Bonjour,</p><p>Vous pouvez payer par carte bancaire <strong>$somme €</strong> ($libelle) :</p>"
+            . "<p><a href=\"$url\">Payer par carte bancaire</a></p><p>Cordialement,<br>$assoc</p></body></html>";
+        return (bool) wp_mail( $to, '[UCJG Salm] Paiement par carte', $message, [ 'Content-Type: text/html; charset=UTF-8' ] );
+    }
+
+    /** Paiement par carte à contrôler : reçu sur un séjour annulé, en correction, ou en trop. */
+    public function alerter_tresorier( string $libelle, float $montant, string $motif ): void {
+        $adresses = get_users( [ 'role' => 'locagest_tresorier', 'fields' => 'user_email' ] );
+        if ( ! $adresses ) {
+            error_log( '[LocaGest][WARN] Paiement par carte à vérifier, mais aucun trésorier à prévenir : ' . $motif . ' (' . $libelle . ')' );
+            return;
+        }
+
+        $libelle = htmlspecialchars( $libelle, ENT_QUOTES, 'UTF-8' );
+        $somme   = number_format( $montant, 2, ',', ' ' );
+        $envoye = wp_mail(
+            $adresses,
+            '[UCJG Salm] Paiement par carte à vérifier',
+            '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Paiement à vérifier</title></head><body>'
+            . "<p>Un paiement par carte de <strong>$somme €</strong> a été reçu $motif ($libelle).</p>"
+            . '<p>Il est enregistré dans LocaGest. Vérifiez s\'il faut le rembourser.</p></body></html>',
+            [ 'Content-Type: text/html; charset=UTF-8' ]
+        );
+        if ( ! $envoye ) error_log( '[LocaGest][WARN] Alerte au trésorier non envoyée : ' . $motif . ' (' . $libelle . ')' );
+    }
+
     private function build_message( array $facture, string $numero ): string {
         $numero = htmlspecialchars( $numero );
         $assoc = htmlspecialchars( $facture['nom_association_snapshot'] );
@@ -54,6 +87,10 @@ class EmailService {
         $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'avoir', 'ACOMPTE' => "facture d'acompte", 'COMPLEMENT' => 'facture complémentaire', default => 'facture' };
         $solde   = $statut === 'PAYEE' && ( $facture['type'] ?? '' ) !== 'AVOIR' ? ' Elle est réglée, merci.' : '';
         $virement = $statut === 'PAYEE' || ( $facture['type'] ?? '' ) === 'AVOIR' ? '' : "<p>Pour le règlement par virement, l'IBAN est : <strong>$iban</strong></p>";
+        if ( ! empty( $facture['lien_paiement'] ) ) {
+            $lien      = htmlspecialchars( $facture['lien_paiement'], ENT_QUOTES, 'UTF-8' );
+            $virement .= "<p><a href=\"$lien\">Payer par carte bancaire</a></p>";
+        }
         return <<<HTML
 <!DOCTYPE html>
 <html lang="fr">

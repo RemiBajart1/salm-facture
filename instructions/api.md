@@ -20,8 +20,8 @@
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
 | `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture, ou le document qui la corrige. `{envoyer_email, motif?}` ; `motif` (`MONTANT` ou `ADMINISTRATIF`) pour une facture `PAYEE` (trésorier) |
 | `POST` `DELETE` | `/api/v1/sejours/{id}/facture/correction` | gardien, resp, trésorier (facture `PAYEE` : trésorier) | Ouvrir ou abandonner la correction |
-| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode: CHEQUE\|VIREMENT, date_paiement, reference?}` |
-| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Encaisse le solde : la facture devient `PAYEE` |
+| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode: CHEQUE\|VIREMENT\|CB, date_paiement, reference?}` (`reference` obligatoire en `CB` : annulation HelloAsso) |
+| `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque), `montant?` (partiel). Sans `montant` ou au solde, la facture devient `PAYEE` ; sinon elle reste `EMISE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
 | `GET` | `/api/v1/sejours/{id}/acompte` | resp, trésorier | `{montant_propose, modifiable, acompte}` |
@@ -30,7 +30,9 @@
 | `GET` | `/api/v1/sejours/{id}/factures` | tous (gardien : séjour confirmé, non annulé) | Historique : factures d'acompte, factures, remplacées (`remplacee_par`), avoirs |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
-| `POST` | `/api/v1/sejours/{id}/paiements-cb` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` → `{objet, montant, lien}` ; même lien tant que le même montant attend ; `409` sans configuration ou sans reste dû |
+| `GET` | `/api/v1/sejours/{id}/paiements-cb` | gardien, resp, trésorier | `{disponible, reste_acompte, reste_solde}` |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb/envoyer` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` ; envoie le lien au locataire (`409` sans adresse) |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` → `{objet, montant, lien, qr}` ; même lien tant que le même montant attend ; `409` sans configuration ou sans reste dû |
 | `POST` | `/api/v1/sejours/{id}/paiements-cb/verifier` | gardien, resp, trésorier | Interroge HelloAsso → `{nouveaux}` |
 | `POST` | `/api/v1/helloasso/notification` | publique | Webhook HelloAsso, à déclarer dans « Intégrations et API ». Le paiement est revérifié par l'API ; `502` si HelloAsso ne répond pas |
 | `GET` `POST` | `/?locagest_paiement={jeton}` | publique (jeton) | Page de paiement ; le `POST` redirige vers HelloAsso |
@@ -146,9 +148,9 @@ SES_FROM=noreply@ucjgsalm.org
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé ; *(TODO)* `409` si des coordonnées déclarées attendent le choix « Mettre à jour / Garder la fiche ») |
 
-## Demande depuis le calendrier *(TODO)*
+## Réservation en ligne *(TODO)*
 
-Routes à définir : reprise des demandes manquantes, resynchronisation d'un séjour, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
+Routes à définir : publiques (disponibilités, dépôt d'une demande) ; resp. location (dates indisponibles, prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web, les coordonnées déclarées et `facture_hors_locagest` ; la génération d'une facture répond `409` quand il est vrai. Route à définir pour le retirer (resp. location, tant qu'aucune facture n'existe).
 
 ## Saisie des effectifs
 

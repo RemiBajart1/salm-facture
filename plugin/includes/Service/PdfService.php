@@ -71,7 +71,8 @@ class PdfService {
 
         $payee         = ( $facture['statut'] ?? '' ) === 'PAYEE';
         $libelle_total = $avoir ? 'Net à créditer' : ( $payee || $paiements ? 'Total' : 'Total à régler' );
-        $reglements    = $this->render_reglements( $facture, $paiements, $iban, $date_ech );
+        $reglements    = $this->render_reglements( $facture, $paiements, $iban, $date_ech )
+            . LienPaiement::encadre( $facture['paiement_cb'] ?? null );
         // Plus d'échéance à afficher sur un avoir ni sur une facture réglée.
         if ( $avoir || $payee ) $date_ech = '';
 

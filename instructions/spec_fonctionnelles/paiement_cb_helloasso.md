@@ -1,6 +1,6 @@
 # Module — Paiement CB HelloAsso
 
-> Statut : en cours de développement. Livré : côté serveur (liens, page de paiement, confirmation). À faire : écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, annulation.
+> Statut : en cours de développement. Livré : liens, page de paiement, confirmation, écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, remboursement CB d'un avoir, chèque ou espèces partiels. À faire : annulation d'un paiement CB sans avoir (voir « Annulation »).
 
 | Rôle | Accès |
 |---|---|
@@ -65,6 +65,9 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 - Seul le trésorier annule un paiement CB (erreur, double paiement).
 - Il rembourse dans HelloAsso, puis saisit la référence de l'annulation dans LocaGest. Quand un avoir existe, la saisie se fait dans son remboursement ([facturation.md](facturation.md#annulation-et-remboursement)), qui accepte alors le mode CB.
+- Le remboursement CB d'un avoir exige la référence, et la somme rendue ne dépasse pas ce qui a été payé par carte.
+- **À trancher** : l'annulation d'un paiement CB quand aucun avoir n'existe.
+- L'alerte au trésorier est un e-mail à tous les utilisateurs de ce rôle.
 - LocaGest n'appelle pas l'API de remboursement : le droit nécessaire est réservé aux partenaires HelloAsso (déduit de leur documentation).
 
 ## Règles techniques
@@ -72,7 +75,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - API REST HelloAsso appelée **uniquement par le backend**. Le frontend ne contient aucun secret.
 - Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
 - Webhook : la signature HelloAsso est réservée aux partenaires. La revérification par l'API est la protection ; le filtrage de l'adresse IP de HelloAsso ([notifications](https://dev.helloasso.com/docs/notifications-webhook)) la complète si l'hébergement le permet.
-- Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
+- Test (`test.ucjgsalm.org`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Constantes de `wp-config.php` : `LOCAGEST_HELLOASSO_ORGANISATION`, `_CLIENT_ID`, `_CLIENT_SECRET`, et `_SANDBOX` sur le serveur de test seulement.
 - La documentation ne donne pas l'adresse de l'API v5 du bac à sable : `https://api.helloasso-sandbox.com/v5` est déduite de la production **(à vérifier)**.
 - Limite : un acompte entamé par CB ne se complète pas par une saisie de chèque ou de virement (refus `409`).
@@ -92,7 +95,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Sur l'hébergement mutualisé OVH, l'adresse IP vue par le serveur est-elle bien celle de HelloAsso ?
 - HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
 
-## Questions ouvertes
+## Acompte payé par carte
 
-1. **Acompte CB partiel puis annulation** : sans facture d'acompte, aucun avoir n'est émis et le remboursement ne peut pas être noté dans LocaGest.
-2. **Acompte demandé abaissé à la somme déjà reçue par CB** : aucune facture d'acompte n'est établie, et la saisie manuelle est refusée.
+- Annulation après un acompte reçu en partie : la facture d'acompte est établie pour la somme reçue, puis l'avoir est émis.
+- Le resp. location abaisse l'acompte à la somme déjà reçue : la facture d'acompte est établie aussitôt.

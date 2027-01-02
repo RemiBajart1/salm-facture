@@ -469,7 +469,25 @@ export interface TravailDetail extends Travail {
   reponses: ReponseTravail[]
 }
 
+export type ObjetPaiementCarte = 'ACOMPTE' | 'SOLDE'
+
+export interface EtatPaiementCarte {
+  /** Faux tant que HelloAsso n'est pas configuré */
+  disponible: boolean
+  resteAcompte: number
+  resteSolde: number
+}
+
+export interface LienPaiementCarte {
+  montant: number
+  lien: string
+  /** Image du QR code (data URI) */
+  qr: string
+}
+
 export interface Acompte {
+  /** Somme déjà reçue par carte : l'acompte ne se saisit alors plus à la main */
+  recuCarte: number
   /** Montant retenu sur le bon de réservation */
   montantPropose: number
   /** Faux dès que le séjour est facturé */
