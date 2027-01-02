@@ -19,6 +19,7 @@ Volumes relevés sur la base de **test** le 02/01/2027 (à revérifier en produc
 ## Écran « Reprise » (resp. location)
 
 1. **Prévisualisation** sans écriture : chaque réservation éligible, avec ce qui sera créé et les anomalies.
+   Avant enregistrement, le resp. location peut **modifier les tarifs et le nombre de personnes** de chaque réservation.
 2. **Reprendre** : tout le périmètre, ou une sélection.
 3. **Ajouter par identifiant** : un ou plusieurs `booking_id` (le numéro affiché dans le plugin).
 4. Compte-rendu : créés, ignorés (et pourquoi), en erreur.
@@ -59,7 +60,8 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 | Même email dans plusieurs réservations reprises | *(proposé)* une seule fiche, avec les coordonnées de la demande la plus récente |
 | Fiche déjà présente dans LocaGest | jamais écrasée ; [coordonnées différentes](reservation_calendrier.md#coordonnées-différentes-de-la-fiche-connue) |
 | Séjour LocaGest déjà saisi aux mêmes dates | rien n'est créé ; le resp. location rattache la réservation au séjour |
-| Tarifs | copiés en snapshot **au jour de la reprise** ; le resp. location les vérifie, surtout pour un séjour ancien |
+| Tarifs | proposés aux valeurs du jour, **modifiables avant enregistrement**, puis figés en snapshot |
+| Séjour passé | facturé séparément, hors LocaGest |
 
 ## Mise en service
 
@@ -72,4 +74,5 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 
 ## À trancher
 
-Les points *(proposé)* ci-dessus.
+1. Les séjours passés sont facturés séparément : sans marque particulière, ils apparaîtraient « à facturer » et dans le CA prévisionnel, avec un risque de double facturation. *(proposé)* Case « Déjà facturé hors LocaGest », cochée par défaut pour un séjour terminé : pas de facture possible, exclu des totaux. Décochée pour un séjour repris à cause d'un problème de facturation.
+2. Les autres points *(proposé)* ci-dessus.

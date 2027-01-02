@@ -48,7 +48,13 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | « Passées à partir de 2027 » : quelle date ? | La date d'arrivée. |
 | Adresse des avis et copies ? | `location@ucjgsalm.org` uniquement. |
 | Rotation autour d'une demande en attente ou d'une indisponibilité ? | Oui pour une demande en attente ; non pour une indisponibilité, que le resp. location ajuste au besoin. |
-| Règles de sélection des dates ? | Inchangées : 1 à 40 jours, 3 ans, jour même possible. |
+| Règles de sélection des dates ? | 1 à 40 jours, 3 ans ; le jour même est refusé au public (resp. location seulement). |
+| Heure d'arrivée ? | Par demi-heure (`:00` ou `:30`). |
+| Reprise : tarifs et effectifs ? | Modifiables par le resp. location avant enregistrement. |
+| Les séjours passés repris sont-ils à facturer ? | Non : facturés séparément. |
+| Saisies publiques ? | Neutralisées par défaut (injections, liens), envois limités par IP et par email. |
+| Conservation des demandes refusées ? | 1 an ; resp. location prévenu une semaine avant la suppression. |
+| Email d'annulation ? | Automatique. |
 | Charte ? | Charte YMCA et style du site. |
 | Intégration au site ? | Module dans une page WordPress ; calendrier des disponibilités utilisable seul, sans modification. |
 | Variables dans les textes ? | Listées par un bouton (?) ; règle générale à toute l'application. |

@@ -21,7 +21,7 @@ LocaGest remplace le plugin **WP Booking Calendar** : le calendrier, le formulai
 - La réponse à une demande est la même que l'email soit déjà connu ou non.
 - Le visiteur choisit son arrivée puis son départ ; le récapitulatif s'affiche en toutes lettres avec le nombre de nuits.
 - Accessibilité : chaque état se reconnaît sans la couleur (motif ou symbole, et texte lu), navigation au clavier, utilisable à 320 px.
-- Règles de sélection : de 1 à 40 jours, jusqu'à 3 ans à l'avance, demande possible pour le jour même.
+- Règles de sélection : de 1 à 40 jours, à partir du **lendemain** et jusqu'à 3 ans à l'avance. Le jour même est refusé au public (contrôle serveur) ; seul le resp. location peut saisir un tel séjour.
 - Deux demandes simultanées sur les mêmes dates : une seule est acceptée, l'autre reçoit un message et garde sa saisie.
 
 ## Intégration dans les pages du site
@@ -50,7 +50,7 @@ Même contenu qu'aujourd'hui. `*` = obligatoire.
 | Type de groupe* | Famille, Association / Club, Paroisse, Education Nationale |
 | Objet* | texte long |
 | Nombre de personnes* | nombre, 1 à 69 (nombre de lits) |
-| Heure d'arrivée prévue* | champ horaire, à partir de 14:00 (plus de saisie « 1400 ») |
+| Heure d'arrivée prévue* | liste de 14:00 à 23:30, par demi-heure (`:00` ou `:30`), contrôlée aussi par le serveur ; [journée](#sur-le-calendrier-public) : voir ci-dessous |
 | Message | texte long |
 | J'accepte les conditions de location* | case à cocher, avec lien vers le [document](#documents-et-emails) des conditions |
 
@@ -60,7 +60,26 @@ Même contenu qu'aujourd'hui. `*` = obligatoire.
 
 ## Anti-spam
 
-Pas de CAPTCHA, pas de service tiers : champ piège invisible, délai minimal avant envoi, nombre d'envois limité par adresse IP.
+Pas de CAPTCHA, pas de service tiers : champ piège invisible, délai minimal avant envoi, nombre d'envois limité **par adresse IP et par adresse email**.
+
+## Sécurité des saisies publiques
+
+Tout ce qu'un visiteur saisit est hostile par défaut.
+
+- Validation serveur de chaque champ : liste fermée, format et longueur maximale ; tout champ inconnu est ignoré.
+- HTML retiré à l'entrée, valeurs échappées à chaque sortie (écran, email, PDF).
+- Dans les emails, les **liens et adresses saisis par le visiteur sont rendus non cliquables** (`https://exemple.org` → `exemple[.]org`).
+- Aucun retour à la ligne dans les champs repris dans un objet ou un en-tête d'email.
+- Variables remplacées en une seule passe : une valeur saisie contenant `{…}` reste telle quelle.
+- Requêtes SQL préparées ; aucune désérialisation d'objet.
+- Adresses IP : seule une empreinte est gardée, le temps de la fenêtre de limitation.
+
+## Conservation des demandes refusées
+
+- Une demande jamais confirmée puis annulée ou refusée est **supprimée un an après le refus**, avec la fiche locataire si elle ne sert à rien d'autre.
+- Le resp. location est prévenu par email **une semaine avant**, avec la liste concernée.
+- Une demande liée à une facture ou un avoir n'est jamais supprimée (pièce comptable).
+- La suppression est tracée dans le journal d'audit, sans données personnelles.
 
 ## Demande reçue
 
@@ -119,6 +138,8 @@ Le bon de réservation reste généré à la main par le resp. location.
 | Confirmation | demandeur |
 | Annulation ou refus | demandeur, avec un motif facultatif |
 
+L'email d'annulation part **automatiquement**. La facture d'annulation n'y est jointe que sur choix, [comme aujourd'hui](sejours.md#annulation-dune-réservation-confirmée).
+
 - Le resp. location reçoit **une copie de chaque email** envoyé au demandeur.
 - Avis et copies vont à la seule adresse `location@ucjgsalm.org` (valeur initiale, réglable) : aucune adresse personnelle.
 - Objet et texte acceptent des [variables](../specs-fonctionnelles.md#textes-à-variables) : `{prenom}`, `{nom}`, `{organisation}`, `{date_arrivee}`, `{date_depart}`, `{heure_arrivee}`, `{nb_nuits}`, `{nb_personnes}`, `{recapitulatif}`, et `{motif}` (annulation seulement).
@@ -139,6 +160,17 @@ Quand l'email est connu mais que le nom, le téléphone ou l'adresse déclarés 
 
 ## Réservation à la journée (0 nuit)
 
+### Sur le calendrier public
+
+*(proposé, voir la [maquette](../../maquettes/reservation-en-ligne.html))*
+
+- Case « Je viens seulement pour la journée (sans nuit) » : un seul jour à choisir.
+- Une journée occupe la date entière : ni arrivée ni départ d'un autre groupe ce jour-là.
+- Elle s'affiche « Réservé » ou « En attente », avec la mention « journée ».
+- Heure d'arrivée de 8:00 à 20:00, par demi-heure.
+
+### Règles
+
 Autorisée : `date_fin = date_debut`, `nb_nuits = 0`, sans taxe de séjour. Facturation : [facturation.md §4.1 bis](facturation.md). Les personnes vont dans « Présence journée » (catégorie de référence), avec `min_personnes_total = min_personnes_journee`.
 
 ## Hors périmètre
@@ -149,7 +181,4 @@ Autorisée : `date_fin = date_debut`, `nb_nuits = 0`, sans taxe de séjour. Fact
 
 ## À trancher
 
-1. Comment un séjour à la journée apparaît-il sur le calendrier public ?
-2. L'accusé part vers une adresse saisie librement et reprend du texte libre : faut-il neutraliser les liens et limiter aussi les envois par adresse email ?
-3. Combien de temps conserver les demandes refusées, et les adresses IP de la limite d'envois ?
-4. L'email d'annulation part-il automatiquement, ou au choix comme la facture d'annulation ?
+1. La proposition pour la [journée sur le calendrier public](#sur-le-calendrier-public).
