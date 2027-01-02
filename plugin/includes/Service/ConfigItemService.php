@@ -98,6 +98,10 @@ class ConfigItemService {
     private function appliquer_promotion( array $ligne, array $data, bool $tresorier ): array {
         // Aucune facture ne doit être émise entre le contrôle et l'écriture.
         $this->facture_repo?->verrouiller_sejour( (int) $ligne['sejour_id'] );
+        // Relue sous le verrou : un autre onglet a pu la valider entre-temps.
+        if ( ( $this->ligne_repo->find_by_id( (int) $ligne['id'] )['type_ligne'] ?? '' ) !== 'LIBRE' ) {
+            throw new ConflictException( 'Cette saisie a déjà été validée.' );
+        }
         $montants = $this->montant_valide( $ligne, $data['montant'] ?? null, $tresorier );
 
         // Noms de l'API : voir supplements_catalogue.md, « Promotion d'une saisie libre ».

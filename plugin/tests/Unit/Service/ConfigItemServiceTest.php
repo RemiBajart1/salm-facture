@@ -6,6 +6,7 @@ namespace Locagest\Tests\Unit\Service;
 
 use Locagest\Repository\ConfigItemRepository;
 use Locagest\Repository\FactureRepository;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Repository\LigneSejourRepository;
@@ -167,7 +168,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
     }
 
     public function test_promouvoir_refuse_une_ligne_au_montant_negatif(): void {
-        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '-5.00' ] );
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '-5.00' ] );
         $this->item_repo->shouldNotReceive( 'create' );
 
         $this->expectException( InvalidInputException::class );
@@ -175,7 +176,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
     }
 
     public function test_promouvoir_sans_categorie_n_ecrit_rien(): void {
-        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '5.00' ] );
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '5.00' ] );
         $this->item_repo->shouldNotReceive( 'create' );
         $this->ligne_repo->shouldNotReceive( 'promouvoir' );
 
@@ -233,5 +234,14 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
             $this->assertSame( 403, $e->getHttpStatus() );
         }
         $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 8.5 ], true );
+    }
+
+    public function test_une_saisie_validee_entre_temps_n_est_pas_promue_deux_fois(): void {
+        $ligne = [ 'id' => 10, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '5.00' ];
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( $ligne, [ 'type_ligne' => 'SUPPLEMENT' ] + $ligne );
+        $this->item_repo->shouldNotReceive( 'create' );
+
+        $this->expectException( ConflictException::class );
+        $this->service->promouvoir( 10, [ 'categorieItem' => 'CASSE' ] );
     }
 }
