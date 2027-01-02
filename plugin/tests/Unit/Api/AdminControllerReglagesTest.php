@@ -39,6 +39,12 @@ class AdminControllerReglagesTest extends LocagestUnitTestCase {
         $this->assertSame( 400, $this->modifier( 'energie_nb_nuits', '1.5', 0 ) );
     }
 
+    /** Vide, un réglage numérique serait compté pour 0 dans les factures. */
+    public function test_un_reglage_numerique_vide_est_refuse(): void {
+        $this->assertSame( 400, $this->modifier( 'taxe_adulte_nuit', '', 0 ) );
+        $this->assertSame( 400, $this->modifier( 'energie_nb_nuits', '', 0 ) );
+    }
+
     public function test_un_reglage_numerique_valide_est_enregistre(): void {
         $this->assertSame( 200, $this->modifier( 'taxe_adulte_nuit', '0.88', 1 ) );
     }

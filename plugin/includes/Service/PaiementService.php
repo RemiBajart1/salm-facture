@@ -119,7 +119,7 @@ class PaiementService {
 
     private function validate( array $data ): void {
         $modes_valides = [ 'CHEQUE', 'VIREMENT', 'ESPECES' ];
-        if ( empty( $data['montant'] ) || (float) $data['montant'] <= 0 ) {
+        if ( ! is_numeric( $data['montant'] ?? null ) || (float) $data['montant'] <= 0 ) {
             throw new InvalidInputException( 'Le montant doit être supérieur à 0.' );
         }
         if ( ! in_array( $data['mode'] ?? '', $modes_valides, true ) ) {

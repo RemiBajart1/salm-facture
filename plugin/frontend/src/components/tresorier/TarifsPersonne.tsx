@@ -8,6 +8,8 @@ import { adminApi, ApiError } from '../../services/api'
 import type { TarifPersonne } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 
+const PRIX_INVALIDE = 'Indiquez un prix valide (exemple : 16,00).'
+
 /** TR1 — Gestion des tarifs par personne / nuit */
 export function TarifsPersonne() {
   const [tarifs, setTarifs] = useState<TarifPersonne[]>([])
@@ -20,6 +22,8 @@ export function TarifsPersonne() {
   const [newPrix, setNewPrix] = useState('')
   const [newDesc, setNewDesc] = useState('')
   const [saving, setSaving] = useState(false)
+  /** Formulaire dont le prix a été refusé à l'enregistrement */
+  const [refusPrix, setRefusPrix] = useState<'nouveau' | 'edition' | null>(null)
 
   // Édition en ligne
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -42,7 +46,7 @@ export function TarifsPersonne() {
     if (!newNom || !newPrix) return
     const prix = lireMontant(newPrix)
     if (prix === null) {
-      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      setRefusPrix('nouveau')
       return
     }
     setSaving(true)
@@ -72,6 +76,7 @@ export function TarifsPersonne() {
   const fermerEdition = () => {
     setRetourFocus(editingId)
     setEditingId(null)
+    setRefusPrix(null)
   }
 
   const handleStartEdit = (t: TarifPersonne) => {
@@ -115,7 +120,7 @@ export function TarifsPersonne() {
     if (!editingId) return
     const prix = lireMontant(editPrix)
     if (prix === null) {
-      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      setRefusPrix('edition')
       return
     }
     setActionError(null)
@@ -214,7 +219,8 @@ export function TarifsPersonne() {
                     <ChampNombre format="montant"
                       className={styles.dformInput}
                       id={`prix-${tarif.id}`} value={editPrix}
-                      onChange={setEditPrix}
+                      onChange={(v) => { setEditPrix(v); setRefusPrix(null) }}
+                      erreur={refusPrix === 'edition' ? PRIX_INVALIDE : undefined}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
                     </>
@@ -293,7 +299,8 @@ export function TarifsPersonne() {
           <ChampNombre format="montant"
             className={styles.tnfInput}
             id="nouveau-tarif-prix" required value={newPrix}
-            onChange={setNewPrix}
+            onChange={(v) => { setNewPrix(v); setRefusPrix(null) }}
+            erreur={refusPrix === 'nouveau' ? PRIX_INVALIDE : undefined}
             placeholder="16,00"
           />
         </div>

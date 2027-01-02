@@ -71,6 +71,10 @@ class ConfigItemService {
         if ( ! $ligne ) throw new NotFoundException( "Ligne #$ligne_id introuvable." );
         if ( $ligne['type_ligne'] !== 'LIBRE' ) throw new InvalidInputException( "Seules les lignes LIBRE peuvent être promues." );
 
+        if ( $ligne['prix_unitaire'] < 0 ) {
+            throw new InvalidInputException( 'Montant négatif : cette ligne ne peut pas être ajoutée au catalogue.' );
+        }
+
         // Crée l'item catalogue
         $item_id = $this->item_repo->create( [
             'libelle'       => $data['nom_catalogue'] ?? $ligne['libelle'],

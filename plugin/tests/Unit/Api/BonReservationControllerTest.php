@@ -46,4 +46,15 @@ class BonReservationControllerTest extends LocagestUnitTestCase {
 
         $this->assertCount( 2, $response->get_data()['bons'] );
     }
+
+    public function test_un_acompte_illisible_est_refuse(): void {
+        $service = Mockery::mock( BonReservationService::class );
+        $service->shouldNotReceive( 'generer' );
+        $request = Mockery::mock( \WP_REST_Request::class );
+        $request->shouldReceive( 'get_json_params' )->andReturn( [ 'montant_acompte' => '12abc' ] );
+
+        $response = ( new BonReservationController( $service, Mockery::mock( SejourService::class ) ) )->generer( $request );
+
+        $this->assertSame( 400, $response->get_status() );
+    }
 }

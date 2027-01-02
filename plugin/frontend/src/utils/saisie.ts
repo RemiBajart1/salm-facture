@@ -27,7 +27,9 @@ export function filtrerSaisie(brut: string, format: FormatSaisie): { valeur: str
     return { valeur, erreur: valeur === brut ? '' : EXEMPLE.telephone }
   }
   // Espaces de milliers et « € » recopiés avec un montant : retirés sans message.
-  const texte = brut.replace(/[\s€]/g, '')
+  let texte = brut.replace(/[\s€]/g, '')
+  // « 1.234,50 » collé : les points séparent les milliers.
+  if (format === 'montant' && /^\d{1,3}(\.\d{3})+,\d{0,2}$/.test(texte)) texte = texte.replace(/\./g, '')
   let valeur = texte.replace(format === 'entier' ? /\D/g : /[^\d.,]/g, '')
   let erreur = ''
   if (texte.includes('-')) erreur = 'Pas de nombre négatif : le signe « - » a été ignoré.'

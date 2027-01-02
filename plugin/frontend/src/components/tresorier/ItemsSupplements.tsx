@@ -8,6 +8,8 @@ import { adminApi, ApiError } from '../../services/api'
 import type { ConfigItem } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 
+const PRIX_INVALIDE = 'Indiquez un prix valide (exemple : 16,00).'
+
 /** TR2 — Gestion du catalogue d'items suppléments */
 export function ItemsSupplements() {
   const [items, setItems] = useState<ConfigItem[]>([])
@@ -20,6 +22,8 @@ export function ItemsSupplements() {
   const [newUnite, setNewUnite] = useState<'UNITE' | 'SEJOUR'>('UNITE')
   const [newCategorie, setNewCategorie] = useState('CASSE')
   const [saving, setSaving] = useState(false)
+  /** Formulaire dont le prix a été refusé à l'enregistrement */
+  const [refusPrix, setRefusPrix] = useState<'nouveau' | 'edition' | null>(null)
 
   // Édition en ligne
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -43,7 +47,7 @@ export function ItemsSupplements() {
     if (!newNom || !newPrix) return
     const prix = lireMontant(newPrix)
     if (prix === null) {
-      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      setRefusPrix('nouveau')
       return
     }
     setSaving(true)
@@ -72,6 +76,7 @@ export function ItemsSupplements() {
   const fermerEdition = () => {
     setRetourFocus(editingId)
     setEditingId(null)
+    setRefusPrix(null)
   }
 
   const handleStartEdit = (item: ConfigItem) => {
@@ -86,7 +91,7 @@ export function ItemsSupplements() {
     if (!editingId) return
     const prix = lireMontant(editPrix)
     if (prix === null) {
-      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      setRefusPrix('edition')
       return
     }
     setActionError(null)
@@ -233,7 +238,8 @@ export function ItemsSupplements() {
                     <ChampNombre format="montant"
                       className={styles.dformInput}
                       id={`prix-${item.id}`} value={editPrix}
-                      onChange={setEditPrix}
+                      onChange={(v) => { setEditPrix(v); setRefusPrix(null) }}
+                      erreur={refusPrix === 'edition' ? PRIX_INVALIDE : undefined}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
                     </>
@@ -318,7 +324,8 @@ export function ItemsSupplements() {
           <ChampNombre format="montant"
             className={styles.tnfInput}
             id="nouvel-item-prix" required value={newPrix}
-            onChange={setNewPrix}
+            onChange={(v) => { setNewPrix(v); setRefusPrix(null) }}
+            erreur={refusPrix === 'nouveau' ? PRIX_INVALIDE : undefined}
             placeholder="3,00"
           />
         </div>

@@ -479,6 +479,9 @@ class SejourService {
         foreach ( (array) ( $data['categories'] ?? [] ) as $categorie ) {
             $this->nombre( $categorie['nb_previsionnel'] ?? 0 );
         }
+        foreach ( (array) ( $data['supplements'] ?? [] ) as $supplement ) {
+            $this->nombre( $supplement['quantite'] ?? 0 );
+        }
     }
 
     private function nombre( mixed $valeur ): int {

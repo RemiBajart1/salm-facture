@@ -6,11 +6,13 @@ type ChampNombreProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' |
   format: FormatSaisie
   value: string
   onChange: (valeur: string) => void
+  /** Refus à l'enregistrement : rattaché au champ comme un refus de frappe */
+  erreur?: string
 }
 
 /** Champ texte qui n'admet que les caractères d'un nombre. */
-export function ChampNombre({ format, onChange, onFocus, ...props }: ChampNombreProps) {
-  const saisie = useSaisieNombre(format)
+export function ChampNombre({ format, onChange, onFocus, erreur, ...props }: ChampNombreProps) {
+  const saisie = useSaisieNombre(format, props.value, erreur)
   return (
     <>
       <input

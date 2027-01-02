@@ -20,6 +20,8 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
   const [error, setError]   = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
 
+  const [refus, setRefus] = useState('')
+
   const afficher = (recu: Reservation) => {
     setData(recu)
     setMontant(String(recu.acompte))
@@ -47,7 +49,7 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
   const generer = () => {
     const saisi = lireMontant(montant)
     if (saisi === null) {
-      setError("Indiquez un montant d'acompte valide.")
+      setRefus("Indiquez un montant d'acompte valide.")
       return
     }
     // Montant non modifié : on ne l'impose pas, il suivra les changements du séjour.
@@ -81,7 +83,8 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
             <div style={{ flex: 1 }}>
               <ChampNombre format="montant" id="acompte" className={styles.dformInput}
-                value={montant} onChange={setMontant} />
+                value={montant} erreur={refus}
+                onChange={(v) => { setMontant(v); setRefus('') }} />
             </div>
             <button type="button" className={styles.tblEdit} disabled={enCours} onClick={generer}>
               Générer un bon

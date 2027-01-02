@@ -20,7 +20,7 @@ interface SelecteurLitresProps {
 /** Relevé en litres, de 0 à LITRES_MAX : boutons − / + par 100 L, ou saisie directe. */
 export function SelecteurLitres({ id, libelle, valeur, disabled, onChange, onValider, ...aria }: SelecteurLitresProps) {
   const litres = Number(valeur) || 0
-  const saisie = useSaisieNombre('entier')
+  const saisie = useSaisieNombre('entier', valeur)
 
   const ajuster = (pas: number) => {
     saisie.effacer()

@@ -162,4 +162,12 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->expectException( InvalidInputException::class );
         $this->service->create( [ 'libelle' => 'Test', 'categorie' => 'CASSE', 'prix_unitaire' => 'abc' ] );
     }
+
+    public function test_promouvoir_refuse_une_ligne_au_montant_negatif(): void {
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'prix_unitaire' => '-5.00' ] );
+        $this->item_repo->shouldNotReceive( 'create' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->promouvoir( 1, [ 'categorie_item' => 'CASSE' ] );
+    }
 }

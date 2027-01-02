@@ -16,6 +16,7 @@ export function ConfigSite() {
   const [editingValeur, setEditingValeur] = useState('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [refus, setRefus] = useState('')
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
 
   useEffect(() => {
@@ -39,6 +40,7 @@ export function ConfigSite() {
   const handleEdit = (entry: ConfigSiteEntry) => {
     setEditingCle(entry.cle)
     setEditingValeur(entry.valeur)
+    setRefus('')
     setSaveError(null)
     setSaveSuccess(null)
   }
@@ -46,7 +48,7 @@ export function ConfigSite() {
   const handleSave = async () => {
     if (!editingCle) return
     if (REGLAGES_NOMBRE[editingCle] && lireMontant(editingValeur) === null) {
-      setSaveError('Indiquez un nombre (exemple : 12).')
+      setRefus('Indiquez un nombre (exemple : 12).')
       return
     }
     // La virgule est admise à la saisie ; le réglage est enregistré avec un point.
@@ -122,7 +124,8 @@ export function ConfigSite() {
                     format={REGLAGES_NOMBRE[entry.cle]}
                     className={styles.dformInput}
                     value={editingValeur}
-                    onChange={setEditingValeur}
+                    onChange={(v) => { setEditingValeur(v); setRefus('') }}
+                    erreur={refus}
                     style={{ padding: '6px 10px' }}
                     autoFocus
                     onKeyDown={(e) => {
