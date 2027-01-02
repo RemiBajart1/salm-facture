@@ -67,6 +67,13 @@ L'association est en franchise de TVA. La mention portée sur les factures est m
 Extraits de recherche seulement, les textes complets n'ont pas été lus : à faire confirmer par le trésorier ou un comptable.
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
+#### Acompte reçu
+- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif.
+- **Virement : trésorier seul**, y compris pour modifier ou supprimer. Le resp. location confirme les chèques.
+- Photo du chèque facultative (elle reste obligatoire pour l'encaissement du solde).
+- Un seul acompte par séjour, modifiable ou supprimable tant qu'aucune facture n'est établie ; ensuite figé.
+- Il apparaît sur le récapitulatif du gardien et sur la facture (« Acompte » dans les paiements reçus), et il est déduit du reste à payer.
+
 #### Règlement et traitements
 - Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.

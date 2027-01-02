@@ -6,6 +6,7 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { PhotosCheque } from '../common/PhotosCheque'
 import { sejourApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
+import { formatDateCourt } from '../../utils/dates'
 import { factureVerrouille } from '../../utils/facture'
 import { useAuth } from '../../contexts/AuthContext'
 import { DocumentsFacture } from '../common/DocumentsFacture'
@@ -25,6 +26,8 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const [lignes, setLignes] = useState<LigneSejour[]>([])
   const [paiements, setPaiements] = useState<Paiement[]>([])
   const encaisse = paiements.reduce((s, p) => s + p.montant, 0)
+  const acompte = paiements.find((p) => p.type === 'ACOMPTE')
+  const autresReglements = encaisse - (acompte?.montant ?? 0)
   const [facture, setFacture] = useState<Facture | null>(null)
   // null tant que rien n'a été établi ; sinon : l'envoi par e-mail était-il demandé ?
   const [etablissement, setEtablissement] = useState<{ envoi: boolean } | null>(null)
@@ -178,10 +181,20 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
           </div>
           {encaisse > 0 && (
             <>
-              <div className={styles.recapLine}>
-                <span>Déjà réglé</span>
-                <span>{formatEuros(encaisse)}</span>
-              </div>
+              {acompte && (
+                <div className={styles.recapLine}>
+                  <span>
+                    Acompte reçu le {formatDateCourt(acompte.dateEncaissement)} ({acompte.mode === 'VIREMENT' ? 'virement' : 'chèque'}{acompte.numeroCheque ? ` n° ${acompte.numeroCheque}` : ''})
+                  </span>
+                  <span>− {formatEuros(acompte.montant)}</span>
+                </div>
+              )}
+              {Math.abs(autresReglements) > 0.005 && (
+                <div className={styles.recapLine}>
+                  <span>Déjà réglé</span>
+                  <span>{formatEuros(autresReglements)}</span>
+                </div>
+              )}
               <div className={styles.recapLine}>
                 <strong>{total - encaisse < -0.005 ? 'Trop-perçu à rembourser' : 'Reste à payer'}</strong>
                 <strong>{formatEuros(Math.abs(total - encaisse))}</strong>

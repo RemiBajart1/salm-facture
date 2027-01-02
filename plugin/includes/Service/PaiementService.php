@@ -97,6 +97,15 @@ class PaiementService {
         return (array) ( json_decode( (string) ( $paiement['photo_cheque_path'] ?? '' ), true ) ?: [] );
     }
 
+    /** La photo d'un acompte se joint avec l'acompte, jamais par le gardien. */
+    public function exiger_hors_acompte( int $sejour_id, int $paiement_id ): void {
+        foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
+            if ( (int) $paiement['id'] === $paiement_id && ( $paiement['type'] ?? '' ) === 'ACOMPTE' ) {
+                throw new ForbiddenException( "L'acompte est géré par le responsable location et le trésorier." );
+            }
+        }
+    }
+
     /** Refuse de toucher aux justificatifs d'une facture réglée. */
     public function exiger_non_reglee( int $sejour_id ): void {
         $facture = $this->facture_repo->find_by_sejour( $sejour_id );

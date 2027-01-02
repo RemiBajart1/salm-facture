@@ -102,4 +102,16 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         $this->expectException( InvalidInputException::class );
         $this->service( [ 'statut' => 'NON_CONFIRME' ] )->annuler( 1, 'ACOMPTE', false, false );
     }
+
+    public function test_l_acompte_recu_est_deduit_et_se_fige_avec_la_facture(): void {
+        $service = $this->service( [], [ [ 'id' => 3, 'type' => 'ACOMPTE', 'montant' => '200.00' ] ] );
+        $this->assertFalse( $service->est_facture( 1 ) );
+
+        $facture = $service->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'EMISE', $facture['statut'] );
+        $this->assertSame( 3, $facture['paiement_anterieur_id'] );
+        $this->expectException( \Locagest\Utils\Exceptions\ConflictException::class );
+        $service->avant_facturation( 1, fn() => $this->fail( 'Écriture après facture.' ) );
+    }
 }

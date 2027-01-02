@@ -89,6 +89,25 @@ class FactureService {
         return $this->envoyer( $facture, $pdf_content, $envoyer_email );
     }
 
+    /** Une facture, un complément ou un avoir existe-t-il pour ce séjour ? */
+    public function est_facture( int $sejour_id ): bool {
+        return $this->facture_repo->find_active_by_sejour( $sejour_id ) || $this->facture_repo->find_documents( $sejour_id );
+    }
+
+    /**
+     * Écritures réservées à un séjour sans facture, sous le même verrou que la facturation.
+     *
+     * @param callable $ecritures reçoit la liste des fichiers écrits, supprimés en cas d'échec
+     */
+    public function avant_facturation( int $sejour_id, callable $ecritures ): mixed {
+        return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $ecritures ) {
+            if ( $this->est_facture( $sejour_id ) ) {
+                throw new ConflictException( "Une facture est établie : l'acompte ne se modifie plus." );
+            }
+            return $ecritures( $ecrits );
+        } );
+    }
+
     /** Déverrouille la saisie. La facture en cours reste valable tant qu'aucun document ne la corrige. */
     public function ouvrir_correction( int $sejour_id, bool $tresorier ): array {
         return $this->tout_ou_rien( $sejour_id, function () use ( $sejour_id, $tresorier ) {
@@ -773,7 +792,14 @@ class FactureService {
         $pdf_content = $facture['pdf_path'] ? $this->file_service->lire( $facture['pdf_path'] ) : '';
         // Fichier disparu : reconstitué à l'identique depuis les données figées.
         if ( ! $pdf_content ) {
-            $pdf_content = $this->pdf( $facture, $facture['statut'] === 'PAYEE' ? $this->paiement_repo->find_by_sejour( $sejour_id ) : [] );
+            $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
+            // Facture à régler : seuls les paiements déjà reçus à son émission (acompte) y figurent.
+            if ( $facture['statut'] !== 'PAYEE' ) {
+                $paiements = $facture['type'] === 'FACTURE'
+                    ? array_values( array_filter( $paiements, fn( $p ) => (int) $p['id'] <= (int) $facture['paiement_anterieur_id'] ) )
+                    : [];
+            }
+            $pdf_content = $this->pdf( $facture, $paiements );
         }
 
         $this->email_service->envoyer_facture( $facture, $pdf_content, $facture['numero'] );

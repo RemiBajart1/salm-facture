@@ -453,6 +453,9 @@ class SejourController {
                 throw new NotFoundException( "Paiement #$pid introuvable pour ce séjour." );
             }
             $this->paiement_service->exiger_non_reglee( (int) $request->get_param( 'id' ) );
+            if ( $this->est_restreint( $request ) ) {
+                $this->paiement_service->exiger_hors_acompte( (int) $request->get_param( 'id' ), $pid );
+            }
             $files_data = $this->lire_photos( $request );
             if ( ! $files_data ) {
                 throw new InvalidInputException( 'Aucun fichier reçu.' );

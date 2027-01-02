@@ -58,4 +58,13 @@ describe('Facture et correction', () => {
     expect(await screen.findByRole('button', { name: 'Abandonner la correction' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Encaisser/ })).not.toBeInTheDocument()
   })
+
+  it('rappelle l’acompte reçu et le déduit', async () => {
+    preparer(null)
+    server.use(http.get(`${BASE}/paiements`, () => HttpResponse.json([
+      { id: 2, type: 'ACOMPTE', montant: '300.00', mode: 'CHEQUE', date_paiement: '2026-12-01', reference: '123' },
+    ])))
+    expect(await screen.findByText(/Acompte reçu le 01\/12\/2026 \(chèque n° 123\)/)).toBeInTheDocument()
+    expect(screen.queryByText('Déjà réglé')).not.toBeInTheDocument()
+  })
 })

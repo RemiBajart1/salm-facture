@@ -12,6 +12,8 @@ import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
 import { AlerteChevauchement } from './AlerteChevauchement'
 import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
+import { formatDateCourt } from '../../utils/dates'
+import { AcompteSection } from './AcompteSection'
 import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
 import { CorrigerSaisie } from './CorrigerSaisie'
@@ -262,9 +264,6 @@ export function SejoursFactures() {
 
   const formatDate = (d: string) =>
     new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
-
-  const formatDateCourt = (d: string) =>
-    new Date(d).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
   const statutColor: Record<CleStatut, string> = {
     NON_CONFIRME: 'var(--red)',
@@ -737,6 +736,14 @@ export function SejoursFactures() {
                   />
                 )}
 
+                {(isRespLocation || isTresorier) && !editing && !detailLoading && (
+                  <AcompteSection
+                    sejour={detail}
+                    estTresorier={isTresorier}
+                    onChange={() => { sejourApi.getPaiements(detail.id).then(setDetailPaiements).catch(() => {}) }}
+                  />
+                )}
+
                 {/* Facture */}
                 {!editing && (
                   <div className={modal.section}>
@@ -846,7 +853,7 @@ export function SejoursFactures() {
                       <div key={p.id} className={modal.paiementRow}>
                         <div>
                           <strong>{formatEuros(p.montant)}</strong>
-                          <span className={modal.paiementMode}>{p.mode}</span>
+                          <span className={modal.paiementMode}>{p.type === 'ACOMPTE' ? `Acompte · ${p.mode}` : p.mode}</span>
                         </div>
                         <div className={modal.paiementDate}>{formatDateCourt(p.dateEncaissement)}</div>
                         {!!p.nbPhotos && <PhotosCheque sejourId={detail.id} paiementId={p.id} precision={`paiement de ${formatEuros(p.montant)}`} />}

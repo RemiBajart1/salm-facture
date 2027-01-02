@@ -7,6 +7,7 @@ namespace Locagest;
 use Locagest\Api\AdminController;
 use Locagest\Api\Auth;
 use Locagest\Api\AuthController;
+use Locagest\Api\AcompteController;
 use Locagest\Api\BonReservationController;
 use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
@@ -32,6 +33,7 @@ use Locagest\Db\Migration213;
 use Locagest\Db\Migration214;
 use Locagest\Db\Migration215;
 use Locagest\Db\Migration216;
+use Locagest\Db\Migration217;
 use Locagest\Repository\PieceRepository;
 use Locagest\Repository\TravailRepository;
 use Locagest\Service\PieceService;
@@ -42,6 +44,7 @@ use Locagest\Service\CompteRenduService;
 use Locagest\Service\PhotoService;
 use Locagest\Repository\BonReservationRepository;
 use Locagest\Service\BonPdfService;
+use Locagest\Service\AcompteService;
 use Locagest\Service\BonReservationService;
 use Locagest\Service\SejourStatistiquesService;
 use Locagest\Repository\ChecklistRepository;
@@ -74,7 +77,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.16.0';
+    private const DB_VERSION        = '1.17.0';
 
     /**
      * Pages proposées dans le menu de la barre du haut, par rôle : route de l'application => libellé.
@@ -179,6 +182,7 @@ class Plugin {
         Migration214::run();
         Migration215::run();
         Migration216::run();
+        Migration217::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -207,6 +211,7 @@ class Plugin {
             Migration214::run();
             Migration215::run();
             Migration216::run();
+            Migration217::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -226,6 +231,7 @@ class Plugin {
             new FileService(),
         );
         ( new BonReservationController( $bon_service, $this->sejour_svc ) )->register_routes();
+        ( new AcompteController( new AcompteService( new PaiementRepository(), $this->facture_svc, $bon_service, new FileService() ) ) )->register_routes();
         $sejour_repo = new SejourRepository();
         ( new SejourStatistiquesController(
             new SejourStatistiquesService( $sejour_repo, $this->sejour_svc, $bon_service ),

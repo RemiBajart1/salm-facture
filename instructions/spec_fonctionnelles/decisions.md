@@ -14,6 +14,10 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Question | Réponse |
 |---|---|
 | Comment une réservation est-elle validée ? | Bouton du responsable location. |
+| Qui confirme la réception de l'acompte ? | Resp. location et trésorier ; un virement reste confirmé par le trésorier seul. |
+| Quel montant d'acompte reçu ? | Pré-rempli avec celui du bon, modifiable. |
+| Photo du chèque d'acompte ? | Facultative. |
+| Corriger un acompte saisi par erreur ? | Resp. location et trésorier, tant qu'aucune facture n'est établie (virement : trésorier). |
 | Comment est calculé l'acompte ? | 50 % de l'hébergement au forfait (40 personnes par défaut) au tarif de référence ; modifiable par le resp. location. |
 | Forme du modèle « modifiable par un non tech » ? | Mise en page fixe, textes éditables. |
 | Rôle « Externe » (formulaire du calendrier WordPress) ? | Spécifié : [reservation_calendrier.md](reservation_calendrier.md). |

@@ -1,4 +1,4 @@
-import type {
+import type { Acompte,
   Sejour,
   SejourCategorie,
   LigneSejour,
@@ -206,6 +206,7 @@ function mapFacture(f: any): Facture {
 function mapPaiement(p: any): Paiement {
   return {
     id:              String(p.id),
+    type:            p.type,
     montant:         Number(p.montant),
     mode:            p.mode,
     dateEncaissement: p.date_paiement ?? p.dateEncaissement ?? '',
@@ -777,4 +778,40 @@ export const pieceApi = {
   renommerPiece: (id: string, nom: string) => request<void>('PUT', `/admin/pieces/${id}`, { nom }),
   retirerPiece: (id: string) => request<void>('DELETE', `/admin/pieces/${id}`),
   ordonnerPieces: (ids: string[]) => request<void>('PUT', '/admin/pieces/ordre', { ids: ids.map(Number) }),
+}
+
+// ── API Acompte ───────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapAcompte(a: any): Acompte {
+  return {
+    montantPropose: Number(a.montant_propose),
+    modifiable:     Boolean(a.modifiable),
+    acompte:        a.acompte ? mapPaiement(a.acompte) : null,
+  }
+}
+
+export const acompteApi = {
+  get: async (sejourId: string) =>
+    mapAcompte(await request<unknown>('GET', `/sejours/${sejourId}/acompte`)),
+
+  /** Confirme la réception, ou corrige la saisie précédente. */
+  enregistrer: async (sejourId: string, data: {
+    montant: number
+    mode: 'CHEQUE' | 'VIREMENT'
+    date: string
+    reference: string
+    photos: Blob[]
+  }) => {
+    const form = new FormData()
+    form.append('montant', String(data.montant))
+    form.append('mode', data.mode)
+    form.append('date_paiement', data.date)
+    form.append('reference', data.reference)
+    data.photos.forEach((photo, i) => form.append('photo[]', photo, `photo-${i + 1}.jpg`))
+    return mapAcompte(await envoyer<unknown>(`/sejours/${sejourId}/acompte`, form))
+  },
+
+  supprimer: async (sejourId: string) =>
+    mapAcompte(await request<unknown>('DELETE', `/sejours/${sejourId}/acompte`)),
 }

@@ -142,6 +142,7 @@ export interface Facture {
 
 export interface Paiement {
   id: string        // UUID
+  type?: 'REGLEMENT' | 'ACOMPTE'
   montant: number
   mode: ModePaiement
   dateEncaissement: string
@@ -414,4 +415,12 @@ export interface TravailDetail extends Travail {
   modifiable: boolean
   photos: Photo[]
   reponses: ReponseTravail[]
+}
+
+export interface Acompte {
+  /** Montant retenu sur le bon de réservation */
+  montantPropose: number
+  /** Faux dès qu'une facture est établie */
+  modifiable: boolean
+  acompte: Paiement | null
 }

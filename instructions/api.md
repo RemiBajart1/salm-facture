@@ -24,6 +24,9 @@
 | `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Encaisse le solde : la facture devient `PAYEE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
+| `GET` | `/api/v1/sejours/{id}/acompte` | resp, trésorier | `{montant_propose, modifiable, acompte}` |
+| `POST` | `/api/v1/sejours/{id}/acompte` | resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `montant`, `mode` = `CHEQUE` ou `VIREMENT`, `date_paiement`, `reference` et `photo[]` facultatifs. Confirme ou corrige ; `409` dès qu'une facture existe |
+| `DELETE` | `/api/v1/sejours/{id}/acompte` | resp, trésorier (virement : trésorier) | Supprime la saisie ; `409` dès qu'une facture existe |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
