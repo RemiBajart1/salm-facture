@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/server'
 import { AccueilGardien } from '../AccueilGardien'
 
@@ -13,6 +13,8 @@ const sejour = (id: number, champs: object) => ({
 })
 
 describe('AccueilGardien', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('propose le compte-rendu du dernier séjour terminé', async () => {
     server.use(http.get('/wp-json/locagest/v1/sejours', ({ request }) => {
       const passes = new URL(request.url).searchParams.get('actif') ? [] : [
@@ -68,6 +70,5 @@ describe('AccueilGardien', () => {
     await userEvent.click(screen.getByRole('button', { name: /Checklist/ }))
 
     expect(checklist).toHaveBeenCalledWith('1')
-    vi.unstubAllGlobals()
   })
 })
