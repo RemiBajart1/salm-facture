@@ -42,6 +42,24 @@ class CoordonneesTest extends LocagestIntegrationTestCase {
         $sejours->update_coordonnees( $id, [ 'adresse' => '3 rue Autre' ] );
     }
 
+    public function test_une_adresse_corrigee_sur_la_facture_remplace_aussi_la_localite(): void {
+        $plugin  = $this->make_plugin();
+        $id      = $this->sejour( [ 'nom' => 'Exemple', 'email' => 'correction@example.test', 'adresse' => '1 rue Ancienne', 'code_postal' => '67000', 'ville' => 'Strasbourg' ] );
+        $sejours = $plugin->sejour_service();
+        $nuits   = \Locagest\Service\FactureCalculService::nuits( $sejours->get_detail( $id ) );
+        $cat     = $sejours->get_detail( $id )['categories'][0]['id'];
+        $sejours->update_personnes( $id, [ 'nuits' => array_map( fn( $n ) => [
+            'date' => $n['date'], 'nb_adultes' => 40, 'nb_enfants' => 0, 'categories' => [ [ 'id' => $cat, 'nb' => 40 ] ],
+        ], $nuits ) ] );
+        $plugin->facture_service()->generer( $id, envoyer_email: false );
+        $plugin->facture_service()->ouvrir_correction( $id, true );
+
+        $facture = $plugin->facture_service()->generer( $id, false, true, null, [ 'adresse' => "3 rue Autre\n67130 Grandfontaine" ] );
+
+        $this->assertSame( "3 rue Autre\n67130 Grandfontaine", $facture['locataire_adresse_snapshot'] );
+        $this->assertSame( '', $sejours->get_detail( $id )['locataire_ville_snapshot'] );
+    }
+
     public function test_code_postal_ville_et_telephone_sont_enregistres_et_imprimes(): void {
         $id      = $this->sejour( [ 'nom' => 'Exemple', 'email' => 'localite@example.test', 'code_postal' => '67000', 'ville' => 'Strasbourg' ] );
         $sejours = $this->make_plugin()->sejour_service();

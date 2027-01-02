@@ -26,7 +26,7 @@ const preparer = (facture: Record<string, unknown> | null = null) => {
 describe('Coordonnées', () => {
   it('enregistre l’adresse corrigée avant de passer aux participants', async () => {
     const { onNavigate, envoi } = preparer()
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
 
     await userEvent.clear(champ)
@@ -39,7 +39,7 @@ describe('Coordonnées', () => {
 
   it('enregistre le code postal, la ville et le téléphone', async () => {
     const { onNavigate, envoi } = preparer()
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
 
     await userEvent.type(screen.getByLabelText('Code postal'), '67130')
@@ -53,7 +53,7 @@ describe('Coordonnées', () => {
 
   it('ne bloque pas quand l’adresse est vidée', async () => {
     const { onNavigate, envoi } = preparer()
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
 
     await userEvent.clear(champ)
@@ -66,7 +66,7 @@ describe('Coordonnées', () => {
 
   it('ne modifie rien quand la facture est établie', async () => {
     const { onNavigate, envoi } = preparer({ statut: 'EMISE' })
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveAttribute('readonly'))
 
     await userEvent.click(screen.getByRole('button', { name: /Participants/ }))

@@ -77,13 +77,13 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
           <p><strong>{sejour.nomLocataire}</strong></p>
           {sejour.emailLocataire && <p>{sejour.emailLocataire}</p>}
           <div className={styles.formGroup}>
-            <label className={styles.formLabel} htmlFor="adresse-facturation">Adresse de facturation</label>
+            <label className={styles.formLabel} htmlFor="adresse-facturation">Adresse de facturation (sans code postal ni ville)</label>
             <textarea
               id="adresse-facturation"
               className={styles.formInput}
               rows={2}
               maxLength={500}
-              autoComplete="street-address"
+              autoComplete="off"
               value={saisie.adresse}
               readOnly={locked}
               onChange={(e) => modifier('adresse')(e.target.value)}
@@ -96,7 +96,7 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
               className={styles.formInput}
               type="text"
               maxLength={10}
-              autoComplete="postal-code"
+              autoComplete="off"
               value={saisie.codePostal}
               readOnly={locked}
               onChange={(e) => modifier('codePostal')(e.target.value)}
@@ -109,7 +109,7 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
               className={styles.formInput}
               type="text"
               maxLength={100}
-              autoComplete="address-level2"
+              autoComplete="off"
               value={saisie.ville}
               readOnly={locked}
               onChange={(e) => modifier('ville')(e.target.value)}
@@ -122,7 +122,7 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
               id="telephone"
               className={styles.formInput}
               maxLength={50}
-              autoComplete="tel"
+              autoComplete="off"
               value={saisie.telephone}
               readOnly={locked}
               onChange={modifier('telephone')}
