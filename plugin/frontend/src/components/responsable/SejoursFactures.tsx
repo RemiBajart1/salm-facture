@@ -24,9 +24,9 @@ const TAILLES_PAGE = [10, 25, 100]
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {
   const { user } = useAuth()
-  const isTresorier = user?.role === 'tresorier'
+  const isTresorier = user?.roles.includes('tresorier') ?? false
   // Confirmation et bons de réservation : l'API les réserve au responsable location
-  const isRespLocation = user?.role === 'resp_location'
+  const isRespLocation = user?.roles.includes('resp_location') ?? false
 
   const [sejours, setSejours]           = useState<Sejour[]>([])
   const [compteRendu, setCompteRendu]   = useState<Sejour | null>(null)
@@ -694,7 +694,7 @@ export function SejoursFactures() {
                   ))}
                 </div>
 
-                {!isTresorier && !editing && (
+                {isRespLocation && !editing && (
                   <BonReservationSection
                     sejour={detail}
                     onConfirme={() => {
