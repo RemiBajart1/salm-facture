@@ -109,6 +109,7 @@ class SignalementServiceTest extends LocagestUnitTestCase {
 
     public function test_signale_le_refus_de_github(): void {
         $this->statut = 401;
+        Functions\expect( 'set_transient' )->never();
         $this->expectException( LocagestException::class );
         $this->creer();
     }

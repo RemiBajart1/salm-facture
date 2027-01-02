@@ -71,8 +71,6 @@ class SignalementService {
         if ( $envois >= self::MAX_PAR_HEURE ) {
             throw new LocagestException( 'Trop de signalements en peu de temps. Réessayez dans une heure.', 429 );
         }
-        set_transient( $compteur, $envois + 1, HOUR_IN_SECONDS );
-
         $profils = implode( ', ', array_values( array_intersect_key( self::PROFILS, array_flip( $roles ) ) ) );
         $corps   = implode( "\n\n", [
             "_Signalement envoyé depuis l'application._",
@@ -88,7 +86,11 @@ class SignalementService {
         ] );
         $resume = $this->neutraliser( (string) preg_replace( '/\s+/u', ' ', $constate ) );
 
-        return [ 'numero' => $this->publier( '[Bug] ' . mb_strimwidth( $resume, 0, 70, '…' ), $corps ) ];
+        $numero = $this->publier( '[Bug] ' . mb_strimwidth( $resume, 0, 70, '…' ), $corps );
+        // Seuls les signalements créés comptent : une panne de GitHub ne doit pas bloquer l'utilisateur.
+        set_transient( $compteur, $envois + 1, HOUR_IN_SECONDS );
+
+        return [ 'numero' => $numero ];
     }
 
     private function texte( mixed $valeur, string $champ ): string {
