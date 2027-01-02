@@ -25,7 +25,8 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 **Numérotation** : unique, chronologique et continue, sans trou.
 
 #### Paiement (`EMISE` → `PAYEE`)
-- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas.
+- Une facture peut être réglée en plusieurs paiements et par plusieurs moyens. Elle reste `EMISE` tant que leur somme ne couvre pas son montant ; le PDF « réglé » porte ces règlements.
+- Le PDF est régénéré avec la date, le mode et, le cas échéant, la référence du règlement. Le numéro et le contenu de la facture ne changent pas ; seule exception, le [lien de paiement CB et son QR code](paiement_cb_helloasso.md#lien-sur-les-documents-non-réglés) *(à développer)* ne sont pas reportés sur le PDF « réglé ».
 - Le PDF d'origine est conservé en plus.
 
 #### Corriger une facture `EMISE`
@@ -33,7 +34,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Passé 4 h depuis la première émission, un avertissement est affiché, sans blocage.
 - L'ancienne facture est conservée.
 - Le resp. location et le trésorier le peuvent aussi.
-- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
+- L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps, sauf un [paiement CB](paiement_cb_helloasso.md#confirmation-du-paiement) déjà effectué en ligne : il est toujours enregistré, rattaché au séjour. Il est repris sur la nouvelle facture, ou compte pour l'ancienne si la correction est abandonnée. Si le montant a changé, le solde ou le trop-perçu suit la [règle des paiements repris](sejours.md). Si ce paiement couvre l'ancienne, elle passe `PAYEE` comme pour tout paiement : le trésorier seul poursuit alors la correction (cas exceptionnel, sans traitement particulier).
 
 #### Corriger une facture `PAYEE`
 **Le trésorier seul** (hors annulation de réservation, voir « Annulation et remboursement »), y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
@@ -53,7 +54,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
 - « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
-- Date, mode (chèque ou virement) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
+- Date, mode (chèque, virement, ou [CB](paiement_cb_helloasso.md#annulation-dun-paiement-cb) *(à développer)*) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
 
 #### TVA
 L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
@@ -68,7 +69,7 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
 #### Acompte reçu et facture d'acompte
-- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.**
+- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.** Un [paiement CB](paiement_cb_helloasso.md) de l'acompte *(à développer)* est confirmé par HelloAsso, sans saisie.
 - Une **facture d'acompte** est établie à ce moment (série `FAC`, payée dès son émission), envoyée au locataire si la case est cochée (cochée par défaut). Elle ne verrouille pas la saisie du séjour.
 - Elle n'est jamais modifiée. Correction (**trésorier seul**) : une nouvelle facture d'acompte « annule et remplace ». Suppression (**trésorier seul**) : un avoir.
 - La facture du séjour déduit l'acompte par une ligne négative « Acompte versé – facture FAC-AAAA-NNN ». L'acompte ne change plus ensuite.
@@ -78,13 +79,14 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 - Sans frais : un avoir solde la facture d'acompte (et la facture du séjour s'il y en a une).
 - Avec frais (« acompte seul » ou « base forfaitaire ») : la facture d'annulation déduit l'acompte. Si l'acompte dépasse les frais, un **avoir de la différence** est établi à la place.
 - Demande non confirmée : « Annuler la demande » ; si un acompte est facturé, un avoir est émis.
-- **Seul le trésorier rembourse** un avoir : chèque ou virement, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
+- **Seul le trésorier rembourse** un avoir : chèque, virement ou CB annulée dans HelloAsso *(à développer)*, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
 
 #### Historique
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.
 
 #### Règlement et traitements
-- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**).
+- Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**), CB en ligne *(à développer)* : jamais saisie à la main, [confirmée par HelloAsso](paiement_cb_helloasso.md).
+- Le gardien peut encaisser un montant partiel (chèque ou espèces) *(à développer : aujourd'hui, le solde entier)*.
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 

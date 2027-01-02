@@ -23,6 +23,7 @@
   - comparer avec années précédentes
 
 ## Grosses Features futures
+- Paiement CB HelloAsso : voir [spec](spec_fonctionnelles/paiement_cb_helloasso.md)
 - [Demande de séjour depuis le calendrier public](spec_fonctionnelles/reservation_calendrier.md) *(TODO)* — spécifié ; obtenir les sources du plugin calendrier (hooks à valider)
 - Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
