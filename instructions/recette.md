@@ -6,6 +6,8 @@
 - [ ] Ouvrir la même adresse HelloAsso après paiement : peut-on payer deux fois ?
 - [ ] Page de paiement sur téléphone : lisible à 320 px, utilisable au clavier.
 - [ ] Gardien : montant partiel, QR code scanné par un autre téléphone, envoi par e-mail, « Vérifier le paiement ».
+- [ ] Gardien : encaisser une partie en chèque ou espèces, vérifier le reste affiché, puis solder.
+- [ ] Trésorier : e-mail reçu pour un paiement CB sur un séjour annulé ; remboursement d'un avoir « Carte » avec la référence HelloAsso.
 - [ ] Resp. location : acompte par carte ; QR code et lien lisibles sur le bon de réservation et la facture PDF imprimés.
 
 Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).

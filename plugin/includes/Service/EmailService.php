@@ -46,6 +46,27 @@ class EmailService {
         return (bool) wp_mail( $to, '[UCJG Salm] Paiement par carte', $message, [ 'Content-Type: text/html; charset=UTF-8' ] );
     }
 
+    /** Paiement par carte à contrôler : reçu sur un séjour annulé, en correction, ou en trop. */
+    public function alerter_tresorier( string $libelle, float $montant, string $motif ): void {
+        $adresses = get_users( [ 'role' => 'locagest_tresorier', 'fields' => 'user_email' ] );
+        if ( ! $adresses ) {
+            error_log( '[LocaGest][WARN] Paiement par carte à vérifier, mais aucun trésorier à prévenir : ' . $motif . ' (' . $libelle . ')' );
+            return;
+        }
+
+        $libelle = htmlspecialchars( $libelle, ENT_QUOTES, 'UTF-8' );
+        $somme   = number_format( $montant, 2, ',', ' ' );
+        $envoye = wp_mail(
+            $adresses,
+            '[UCJG Salm] Paiement par carte à vérifier',
+            '<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Paiement à vérifier</title></head><body>'
+            . "<p>Un paiement par carte de <strong>$somme €</strong> a été reçu $motif ($libelle).</p>"
+            . '<p>Il est enregistré dans LocaGest. Vérifiez s\'il faut le rembourser.</p></body></html>',
+            [ 'Content-Type: text/html; charset=UTF-8' ]
+        );
+        if ( ! $envoye ) error_log( '[LocaGest][WARN] Alerte au trésorier non envoyée : ' . $motif . ' (' . $libelle . ')' );
+    }
+
     private function build_message( array $facture, string $numero ): string {
         $numero = htmlspecialchars( $numero );
         $assoc = htmlspecialchars( $facture['nom_association_snapshot'] );

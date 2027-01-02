@@ -508,10 +508,11 @@ export const sejourApi = {
   generateFacture: async (id: string, envoyerEmail = false, motif?: MotifCorrection, locataire?: { nom?: string; adresse?: string }) =>
     mapFacture(await request<unknown>('POST', `/sejours/${id}/facture`, { envoyer_email: envoyerEmail, motif, locataire })),
 
-  /** Encaisse le solde : la facture devient payée. La photo est exigée pour un chèque. */
-  reglerFacture: async (id: string, data: { mode: ModePaiement; reference?: string; photos?: Blob[] }) => {
+  /** Sans montant : tout le solde, la facture devient payée. La photo est exigée pour un chèque. */
+  reglerFacture: async (id: string, data: { mode: ModePaiement; montant?: number; reference?: string; photos?: Blob[] }) => {
     const form = new FormData()
     form.append('mode', data.mode)
+    if (data.montant !== undefined) form.append('montant', data.montant.toFixed(2))
     if (data.reference) form.append('reference', data.reference)
     data.photos?.forEach((file) => form.append('photo[]', file))
     return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))

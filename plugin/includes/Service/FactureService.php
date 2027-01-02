@@ -252,7 +252,7 @@ class FactureService {
     /**
      * Encaisse le solde d'une facture émise, qui devient payée. La photo est exigée pour un chèque.
      *
-     * @param array $data   { mode: CHEQUE|ESPECES|VIREMENT, reference?: string }
+     * @param array $data   { mode: CHEQUE|ESPECES|VIREMENT, reference?: string, montant?: paiement partiel }
      * @param array $photos [ ['content' => string, 'mime' => string] ]
      */
     public function regler( int $sejour_id, array $data, array $photos = [], bool $envoyer_email = true ): array {
@@ -269,11 +269,32 @@ class FactureService {
                 $solde = $this->solde( $sejour_id );
                 if ( $solde <= 0 ) throw new ConflictException( 'Il ne reste rien à encaisser pour ce séjour.' );
 
-                $this->encaisser( $sejour_id, $solde, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
+                $montant = $this->montant_encaisse( $data['montant'] ?? null, $solde );
+                $this->encaisser( $sejour_id, $montant, $mode, (string) ( $data['reference'] ?? '' ), $photos, $ecrits );
+                // Paiement partiel : la facture reste à régler.
+                if ( round( $solde - $montant, 2 ) > 0 ) return [ $facture, '' ];
                 return $this->marquer_reglees( $sejour_id, $ecrits );
             }
         );
-        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+        // Rien de nouveau à envoyer après un paiement partiel.
+        return $this->envoyer( $facture, $pdf_content, $envoyer_email && $pdf_content !== '' );
+    }
+
+    /** Ce qui a été payé par carte, remboursements déduits. */
+    private function solde_carte( int $sejour_id ): float {
+        $cartes = array_filter( $this->paiement_repo->find_by_sejour( $sejour_id ), fn( $p ) => ( $p['mode'] ?? '' ) === 'CB' );
+        return round( (float) array_sum( array_column( $cartes, 'montant' ) ), 2 );
+    }
+
+    /** Sans montant saisi : tout le solde. */
+    private function montant_encaisse( mixed $saisi, float $solde ): float {
+        if ( $saisi === null || $saisi === '' ) return $solde;
+
+        $montant = is_numeric( $saisi ) ? round( (float) $saisi, 2 ) : 0.0;
+        if ( $montant <= 0 || $montant > $solde ) {
+            throw new InvalidInputException( 'Indiquez un montant entre 0 et ' . number_format( $solde, 2, ',', ' ' ) . ' €.' );
+        }
+        return $montant;
     }
 
     /**
@@ -308,8 +329,12 @@ class FactureService {
     public function rembourser( int $sejour_id, int $avoir_id, array $data ): array {
         Crypto::exiger_cle();
         $mode = $data['mode'] ?? '';
-        if ( ! in_array( $mode, [ 'CHEQUE', 'VIREMENT' ], true ) ) {
-            throw new InvalidInputException( 'Mode de remboursement attendu : CHEQUE ou VIREMENT.' );
+        if ( ! in_array( $mode, [ 'CHEQUE', 'VIREMENT', 'CB' ], true ) ) {
+            throw new InvalidInputException( 'Mode de remboursement attendu : CHEQUE, VIREMENT ou CB.' );
+        }
+        // Le remboursement par carte se fait dans HelloAsso : on en note la référence.
+        if ( $mode === 'CB' && trim( (string) ( $data['reference'] ?? '' ) ) === '' ) {
+            throw new InvalidInputException( "Indiquez la référence de l'annulation dans HelloAsso." );
         }
         $date = DateSaisie::passee( $data['date_paiement'] ?? '', 'du remboursement' );
 
@@ -323,6 +348,9 @@ class FactureService {
             // Jamais plus que ce qui a réellement été trop versé.
             $montant = max( (float) $avoir['montant_total'], $this->solde( $sejour_id ) );
             if ( $montant >= 0 ) throw new ConflictException( 'Il n\'y a plus rien à rembourser sur ce séjour.' );
+            if ( $mode === 'CB' && $this->solde_carte( $sejour_id ) + $montant < -0.005 ) {
+                throw new ConflictException( 'La somme à rendre dépasse ce qui a été payé par carte : remboursez par virement ou chèque.' );
+            }
             $paiement = [
                 'sejour_id'     => $sejour_id,
                 // Négatif : c'est l'association qui rend l'argent.

@@ -230,10 +230,15 @@ class PaiementCbService {
         $sejour  = $this->sejours->find_or_fail( $sejour_id );
         $demande = $checkout['objet'] === 'ACOMPTE' ? $this->acompte_demande( $sejour_id ) : 0;
 
+        $alerte = null;
+
         [ $nouveau, $facture ] = $this->factures->enregistrer_paiement(
             $sejour_id,
-            function ( array &$ecrits ) use ( $sejour, $sejour_id, $checkout, $centimes, $reference, $demande ) {
+            function ( array &$ecrits ) use ( $sejour, $sejour_id, $checkout, $centimes, $reference, $demande, &$alerte ) {
                 if ( ! $this->repo->marquer_paye( (int) $checkout['id'], $centimes, $reference ) ) return [ false, null ];
+
+                // Lu sous verrou, avant d'écrire le paiement.
+                $alerte = $this->motif_alerte( $this->sejours->find_or_fail( $sejour_id ), $checkout['objet'], $centimes );
 
                 $acompte = $checkout['objet'] === 'ACOMPTE'
                     && ! $this->factures->est_facture( $sejour_id )
@@ -260,7 +265,15 @@ class PaiementCbService {
         if ( $nouveau ) {
             error_log( sprintf( '[LocaGest][AUDIT] action=paiement_cb.confirme sejour=%d paiement=%s centimes=%d', $sejour_id, wp_json_encode( $reference ), $centimes ) );
         }
+        if ( $nouveau && $alerte ) $this->emails->alerter_tresorier( $this->libelle( $checkout['objet'], $sejour ), $centimes / 100, $alerte );
         return $nouveau;
+    }
+
+    /** Paiement à signaler au trésorier : il est enregistré, mais demande un contrôle. */
+    private function motif_alerte( array $sejour, string $objet, int $centimes ): ?string {
+        if ( $sejour['statut'] === 'ANNULE' ) return 'sur un séjour annulé';
+        if ( $this->factures->correction_ouverte( (int) $sejour['id'] ) ) return 'pendant la correction de sa facture';
+        return $centimes > $this->reste_du( $sejour, $objet ) ? 'supérieur au reste à payer' : null;
     }
 
     /** Ce que ce lien doit encore faire payer : son montant, dans la limite du reste dû. */
