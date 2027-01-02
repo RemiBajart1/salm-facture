@@ -2,7 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import { RoleSwitcher } from './components/common/RoleSwitcher'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
 import { AdministrateurPage } from './pages/AdministrateurPage'
@@ -15,7 +17,8 @@ const ARIA_ADMIS = ['aria-hidden', 'aria-current', 'aria-sort', 'aria-invalid', 
 
 const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 
-vi.mock('./contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles: ['resp_location'] } }) }))
+const auth = vi.hoisted(() => ({ user: { roles: ['resp_location'] } }))
+vi.mock('./contexts/AuthContext', () => ({ useAuth: () => auth }))
 
 /** Règles axe vérifiables sous jsdom : contrastes et mise en page se contrôlent dans un navigateur. */
 async function violations() {
@@ -44,6 +47,14 @@ describe('accessibilité des écrans', () => {
   })
 
   const avecDonnees = () => server.use(...handlers)
+
+  it('rôles cumulés : barre de changement d’écran', async () => {
+    auth.user.roles = ['tresorier', 'gardien']
+    render(<MemoryRouter initialEntries={['/admin']}><RoleSwitcher /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Trésorier' })).toHaveAttribute('aria-current', 'page')
+    expect(await violations()).toEqual([])
+    auth.user.roles = ['resp_location']
+  })
 
   it('responsable location : les trois rubriques et le détail d’un séjour', async () => {
     avecDonnees()

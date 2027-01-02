@@ -8,7 +8,6 @@ const DEV_USERS: Record<string, { password: string; roles: string[]; user_id: nu
   'gardien@test.fr':  { password: 'test', roles: ['locagest_gardien'],       user_id: 1 },
   'resp@test.fr':     { password: 'test', roles: ['locagest_resp_location'],  user_id: 2 },
   'tresorier@test.fr':{ password: 'test', roles: ['locagest_tresorier'],      user_id: 3 },
-  'multi@test.fr':    { password: 'test', roles: ['locagest_gardien', 'locagest_resp_location', 'locagest_tresorier'], user_id: 5 },
   'admin@test.fr':    { password: 'test', roles: ['locagest_administrateur'], user_id: 4 },
 }
 

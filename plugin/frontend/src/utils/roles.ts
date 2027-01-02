@@ -11,5 +11,5 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   gardien:        'Gardien',
   resp_location:  'Responsable location',
   tresorier:      'Trésorier',
-  administrateur: 'Checklists',
+  administrateur: 'Administration',
 }

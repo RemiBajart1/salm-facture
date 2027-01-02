@@ -7,7 +7,8 @@
   background: var(--forest-dk);
 }
 
-.link {
+/* Deux classes : les couleurs de liens de wp-admin (a:hover, a:focus) ne doivent pas l'emporter. */
+.switcher .link {
   padding: 8px 16px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -17,7 +18,13 @@
   text-decoration: none;
 }
 
-.active {
+.switcher .link.active {
   background: white;
   color: var(--forest);
+}
+
+.switcher .link:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+  box-shadow: none;
 }
