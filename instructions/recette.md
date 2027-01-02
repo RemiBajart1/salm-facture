@@ -9,7 +9,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 ## Compte-rendu de séjour
 - [ ] **Photo depuis un téléphone** (iPhone et Android) : appareil photo puis galerie, plusieurs photos d'un coup ; vérifier l'orientation, la netteté et le temps d'envoi en 4G
 - [ ] **Photo du chèque sur téléphone** (iPhone et Android) : « Prendre une photo » ouvre directement l'appareil photo ; en prendre deux, en ajouter une de la galerie, en retirer une, puis encaisser
-- [ ] **Photo depuis un ordinateur** : JPG et PNG acceptés, message compréhensible pour un HEIC, refus à la 11ᵉ photo
+- [ ] **Photo depuis un ordinateur** : JPG et PNG acceptés, message compréhensible pour un HEIC, boutons remplacés par un message à la 20ᵉ photo
 - [ ] **Consultation d'une photo** : clic sur la vignette, puis lien devenu expiré après 15 minutes
 - [ ] **Accès direct aux fichiers** : l'adresse d'une photo sous `uploads/locagest/photos/` est refusée par le serveur de production
 - [ ] **Réseau coupé ou session de plus de 24 h** : le texte saisi est retrouvé en revenant sur le compte-rendu
@@ -22,7 +22,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 ## Travaux
 - [ ] **Signalement sur téléphone** (iPhone et Android) : saisie complète avec photos dès la création ; « Prendre une photo » ouvre l'appareil, « Choisir dans la galerie » permet plusieurs photos
 - [ ] **Liste des pièces sur téléphone** : écrire pour filtrer (avec et sans accents), faire défiler, choisir au doigt ; le clavier ne masque pas la liste
-- [ ] **Nombreuses photos** (plus de 20) sur un signalement, en 4G : toutes sont envoyées
+- [ ] **20 photos** sur un signalement et sur un compte-rendu, en 4G : toutes sont envoyées ; au-delà, message compréhensible
 - [ ] **Liste** : un signalement commenté remonte en tête ; nombre de réponses ; pagination 10 / 25 / 100
 - [ ] **Suivi** : réponse, changement de statut, modification d'une réponse ; le signalement n'est plus modifiable après la première réponse
 - [ ] **Filtres** : statut, lieu, urgents ; les résolus sont masqués par défaut

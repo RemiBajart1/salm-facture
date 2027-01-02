@@ -102,7 +102,7 @@ describe('Travaux', () => {
     expect(screen.queryByText('Aucune pièce trouvée')).not.toBeInTheDocument()
   })
 
-  it('envoie les photos choisies dès la création, sans limite de nombre', async () => {
+  it('envoie les photos choisies dès la création, 20 au plus', async () => {
     const creer = vi.spyOn(travailApi, 'creer').mockResolvedValue({ id: '3', nonEnvoyees: 1 })
     URL.createObjectURL = vi.fn(() => `blob:${Math.random()}`)
     URL.revokeObjectURL = vi.fn()
@@ -112,13 +112,15 @@ describe('Travaux', () => {
     await userEvent.type(screen.getByLabelText('Titre'), 'Vitre')
     await userEvent.type(screen.getByLabelText('Pièce'), 'chauf{Enter}')
     await userEvent.type(screen.getByLabelText('Description du problème'), 'Fendue')
-    const photos = Array.from({ length: 12 }, (_, i) => new File(['x'], `${i}.jpg`, { type: 'image/jpeg' }))
+    const photos = Array.from({ length: 22 }, (_, i) => new File(['x'], `${i}.jpg`, { type: 'image/jpeg' }))
 
     await userEvent.upload(screen.getByLabelText(/Choisir dans la galerie/), photos)
-    await userEvent.click(await screen.findByRole('button', { name: 'Retirer la photo 1' }))
+    expect(await screen.findByText('Maximum de 20 photos atteint.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('2 photo(s) non ajoutée(s)')
+    await userEvent.click(screen.getByRole('button', { name: 'Retirer la photo 1' }))
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
-    await waitFor(() => expect(creer).toHaveBeenCalledWith(expect.objectContaining({ titre: 'Vitre' }), photos.slice(1), expect.any(Function)))
+    await waitFor(() => expect(creer).toHaveBeenCalledWith(expect.objectContaining({ titre: 'Vitre' }), photos.slice(1, 20), expect.any(Function)))
     expect(await screen.findByText(/1 photo\(s\) non envoyée/)).toBeInTheDocument()
     creer.mockRestore()
   })

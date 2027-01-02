@@ -83,6 +83,20 @@ describe('CompteRendu', () => {
     expect(screen.getByLabelText('Commentaire sur le séjour')).toHaveValue('Mon brouillon')
   })
 
+  it('envoie les photos une par une', async () => {
+    let requetes = 0
+    // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on remplace fetch.
+    const fetch = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+      requetes++
+      return new Response('{"ok":true}', { headers: { 'Content-Type': 'application/json' } })
+    })
+
+    await compteRenduApi.ajouterPhotos('1', [new Blob(['x']), new Blob(['y']), new Blob(['z'])])
+
+    expect(requetes).toBe(3)
+    fetch.mockRestore()
+  })
+
   it('envoie la photo choisie', async () => {
     // Vitest ne sait pas sérialiser un fichier jsdom dans une requête : on observe l'appel à l'API.
     const envoi = vi.spyOn(compteRenduApi, 'ajouterPhotos').mockResolvedValue()

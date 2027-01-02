@@ -55,7 +55,7 @@ class TravailService {
     /** @param array<int, array{content: string, mime: string}> $images */
     public function ajouter_photos( int $id, array $images, int $user_id ): void {
         $this->exiger_sans_reponse( $id );
-        $this->photo_service->ajouter( self::OBJET, $id, $images, $user_id, null );
+        $this->photo_service->ajouter( self::OBJET, $id, $images, $user_id );
     }
 
     public function supprimer_photo( int $id, int $photo_id ): void {

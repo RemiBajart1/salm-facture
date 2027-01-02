@@ -5,6 +5,7 @@ import { AvertissementDacp } from '../common/AvertissementDacp'
 import { SelectionPhotos } from '../common/SelectionPhotos'
 import { SelectPiece } from './SelectPiece'
 import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
+import { MAX_PHOTOS } from '../../utils/limites'
 import { messageRefus, pieceApi, sejourApi } from '../../services/api'
 import type { PieceCategorie, SaisieTravail, Sejour } from '../../types'
 
@@ -52,7 +53,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const [erreur, setErreur] = useState<string | null>(null)
   const [envoi, setEnvoi] = useState(false)
   // Les photos ne font pas partie du brouillon : trop lourdes pour le stockage de l'appareil.
-  const selection = usePhotosEnAttente()
+  const selection = usePhotosEnAttente(MAX_PHOTOS)
   const [traitees, setTraitees] = useState<number | null>(null)
 
   useEffect(() => {

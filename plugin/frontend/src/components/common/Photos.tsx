@@ -6,6 +6,7 @@ import { Vignettes } from './Vignettes'
 import { useFocusApresRetrait } from '../../hooks/useFocusApresRetrait'
 import { EnvoiPartielError, messageRefus } from '../../services/api'
 import { FormatPhotoError, reduirePhotos } from '../../utils/photo'
+import { MAX_PHOTOS, messageLimite } from '../../utils/limites'
 import type { Photo } from '../../types'
 
 interface PhotosProps {
@@ -56,12 +57,18 @@ export function Photos({ photos, modifiable, onAjouter, onSupprimer }: PhotosPro
       {modifiable && (
         <>
           {envoi && <p aria-hidden="true">Envoi…</p>}
-          <ChoixPhotos envoi={envoi} onChoisir={(fichiers) =>
-            void executer(async () => {
-              const { images, erreur } = await reduirePhotos(fichiers)
-              if (images.length) await onAjouter(images)
-              if (erreur) throw erreur
-            }, 'Envoi des photos…', 'Photos ajoutées')} />
+          {photos.length >= MAX_PHOTOS ? (
+            <p>Maximum de {MAX_PHOTOS} photos atteint.</p>
+          ) : (
+            <ChoixPhotos envoi={envoi} onChoisir={(fichiers) =>
+              void executer(async () => {
+                const retenus = fichiers.slice(0, MAX_PHOTOS - photos.length)
+                const { images, erreur } = await reduirePhotos(retenus)
+                if (images.length) await onAjouter(images)
+                if (retenus.length < fichiers.length) throw new EnvoiPartielError(messageLimite(fichiers.length - retenus.length))
+                if (erreur) throw erreur
+              }, 'Envoi des photos…', 'Photos ajoutées')} />
+          )}
         </>
       )}
     </div>

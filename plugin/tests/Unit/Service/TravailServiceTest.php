@@ -67,13 +67,6 @@ class TravailServiceTest extends LocagestUnitTestCase {
         $this->assertSame( '2025-07-08 09:00:00', $travail['derniere_activite'] );
     }
 
-    public function test_les_photos_d_un_signalement_ne_sont_pas_limitees(): void {
-        $this->existant();
-        $this->photo_service->shouldReceive( 'ajouter' )->once()->with( 'TRAVAIL', 1, [], 7, null );
-
-        $this->service->ajouter_photos( 1, [], 7 );
-    }
-
     public function test_refuse_une_piece_retiree(): void {
         $this->piece_repo->shouldReceive( 'find_piece' )->andReturn( [ 'actif' => '0' ] );
 

@@ -97,7 +97,7 @@ SES_FROM=noreply@ucjgsalm.org
 |---|---|---|---|
 | GET | `/sejours/{id}/compte-rendu` | gardien, resp. location | `{modifiable, commentaire, auteur, modifie_le, version, nb_nuitees, photos: [{id, url}], checklists}` |
 | PUT | `/sejours/{id}/compte-rendu` | gardien | `{commentaire, version}` → `{version}`. `409` hors période de saisie ou si un autre gardien a écrit entre-temps |
-| POST | `/sejours/{id}/compte-rendu/photos` | gardien | `multipart/form-data`, champ `photo[]` |
+| POST | `/sejours/{id}/compte-rendu/photos` | gardien | `multipart/form-data`, champ `photo[]` ; 20 au maximum |
 | DELETE | `/sejours/{id}/compte-rendu/photos/{photo}` | gardien | Supprimer une photo |
 
 ## Travaux
@@ -106,7 +106,7 @@ SES_FROM=noreply@ucjgsalm.org
 |---|---|---|---|
 | GET / POST | `/travaux` | gardien | Lister (dernière activité d'abord, avec `nb_reponses` et `derniere_activite`) / signaler `{titre, piece_id, precision_lieu, description, urgent, sejour_id}` |
 | GET / PUT | `/travaux/{id}` | gardien | Fiche avec photos et réponses / modifier (`409` après une réponse) |
-| POST / DELETE | `/travaux/{id}/photos[/{photo}]` | gardien | Photos (`photo[]`), sans limite de nombre ; `409` après une réponse |
+| POST / DELETE | `/travaux/{id}/photos[/{photo}]` | gardien | Photos (`photo[]`), 20 au maximum ; `409` après une réponse |
 | POST / PUT | `/travaux/{id}/reponses[/{reponse}]` | gardien | `{statut, commentaire}` avec `statut` = `EN_COURS`, `RESOLU` ou `A_SUIVRE` |
 | GET | `/pieces` | gardien, administrateur | Catégories et pièces actives |
 | POST / PUT / DELETE | `/admin/pieces/categories[/{id}]`, `/admin/pieces/categories/{id}/pieces`, `/admin/pieces/{id}` | administrateur | Configurer `{nom}` ; le retrait conserve les anciens signalements |

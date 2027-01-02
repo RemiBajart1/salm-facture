@@ -115,7 +115,7 @@ Voir [Compte-rendu de séjour](compte_rendu_sejour.md).
 - Une pièce ou une catégorie retirée n'est plus proposée mais reste affichée sur les anciens signalements.
 - La liste masque par défaut les travaux résolus ; filtres par statut, lieu et urgence.
 - Depuis un compte-rendu : la description reprend le commentaire et le séjour est lié.
-- Photos : prises avec l'appareil ou choisies dans la galerie, dès la création du signalement ; **pas de limite de nombre**. Réduction, formats et accès comme les comptes-rendus. Avertissement « pas de données personnelles » à la saisie.
+- Photos : prises avec l'appareil ou choisies dans la galerie, dès la création du signalement ; **20 au maximum par signalement**. Réduction, formats et accès comme les comptes-rendus. Avertissement « pas de données personnelles » à la saisie.
 - Les photos sont envoyées une par une. Si l'envoi de certaines échoue, le signalement reste créé et le gardien est invité à les ajouter depuis la fiche.
 - La liste est triée par dernière activité (signalement ou dernière réponse), les plus récentes d'abord ; les urgents ne sont plus placés en tête. Modifier une réponse ne change pas sa date.
 - La liste est paginée (10, 25 ou 100 ; 10 par défaut) et indique le nombre de réponses de chaque signalement.

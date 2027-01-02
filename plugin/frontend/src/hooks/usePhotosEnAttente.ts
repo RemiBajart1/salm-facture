@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FormatPhotoError, reduirePhoto } from '../utils/photo'
+import { messageLimite } from '../utils/limites'
 
 export interface PhotoEnAttente {
   id: number
@@ -8,7 +9,7 @@ export interface PhotoEnAttente {
 }
 
 /** Photos choisies mais pas encore envoyées : réduites dès le choix, avec un aperçu. */
-export function usePhotosEnAttente() {
+export function usePhotosEnAttente(maximum = Infinity) {
   const [photos, setPhotos] = useState<PhotoEnAttente[]>([])
   const [preparation, setPreparation] = useState(false)
   const [erreur, setErreur] = useState<string | null>(null)
@@ -32,7 +33,9 @@ export function usePhotosEnAttente() {
     setErreur(null)
     setPreparation(true)
     // Une à la fois (mémoire du téléphone) ; un fichier illisible n'écarte pas les autres.
-    for (const fichier of fichiers) {
+    const retenus = fichiers.slice(0, Math.max(0, maximum - apercus.current.size))
+    if (retenus.length < fichiers.length) setErreur(messageLimite(fichiers.length - retenus.length))
+    for (const fichier of retenus) {
       try {
         const image = await reduirePhoto(fichier)
         if (!monte.current) return
@@ -54,5 +57,5 @@ export function usePhotosEnAttente() {
     annoncer(apercus.current.size)
   }
 
-  return { photos, images: photos.map((p) => p.image), preparation, erreur, annonce, ajouter, retirer }
+  return { photos, plein: photos.length >= maximum, maximum, images: photos.map((p) => p.image), preparation, erreur, annonce, ajouter, retirer }
 }

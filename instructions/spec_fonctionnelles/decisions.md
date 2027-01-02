@@ -92,8 +92,8 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Créer les exemples de la spec en base ? | Non, mock de développement seulement. |
 | Avertissement sur les données personnelles ? | Oui, comme pour les comptes-rendus. |
 | Saisie du lieu : deux champs (filtre et liste) ? | Un seul : liste déroulante filtrable par saisie. Lieu affiché avec sa catégorie. |
-| Combien de photos par signalement ? | Pas de limite (appareil photo ou galerie). |
-| Ordre et taille de la liste des travaux ? | Par date, réponses comprises, plus récent d'abord ; pagination 10 / 25 / 100 ; nombre de réponses affiché. |
+| Combien de photos par signalement ? | 20 au maximum (appareil photo ou galerie), comme pour un compte-rendu ; envoi une par une. La limite ne s'applique pas au chèque. |
+| Ordre et taille de la liste des travaux ? | Par date, réponses comprises, plus récent d'abord, sans mettre les urgents en tête (la case « Urgents seulement » suffit) ; pagination 10 / 25 / 100 ; nombre de réponses affiché. |
 
 ## Réouverture et annulation ([sejours.md](sejours.md#annulation-dune-réservation-confirmée))
 

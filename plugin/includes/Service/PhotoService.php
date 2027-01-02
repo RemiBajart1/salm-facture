@@ -11,7 +11,7 @@ use Locagest\Utils\Exceptions\NotFoundException;
 /** Photos jointes à un objet métier (compte-rendu…). Les droits sont vérifiés par l'appelant. */
 class PhotoService {
 
-    public const MAX_PAR_OBJET = 10;
+    public const MAX_PAR_OBJET = 20;
 
     public function __construct(
         private readonly PhotoRepository $repo,
@@ -26,13 +26,10 @@ class PhotoService {
         );
     }
 
-    /**
-     * @param array<int, array{content: string, mime: string}> $images
-     * @param ?int $maximum nombre de photos par objet ; null : pas de limite
-     */
-    public function ajouter( string $objet, int $objet_id, array $images, int $user_id, ?int $maximum = self::MAX_PAR_OBJET ): void {
-        if ( $maximum !== null && count( $this->repo->find_by_objet( $objet, $objet_id ) ) + count( $images ) > $maximum ) {
-            throw new InvalidInputException( "$maximum photos maximum." );
+    /** @param array<int, array{content: string, mime: string}> $images */
+    public function ajouter( string $objet, int $objet_id, array $images, int $user_id ): void {
+        if ( count( $this->repo->find_by_objet( $objet, $objet_id ) ) + count( $images ) > self::MAX_PAR_OBJET ) {
+            throw new InvalidInputException( self::MAX_PAR_OBJET . ' photos maximum.' );
         }
         foreach ( $images as $image ) {
             $path = $this->file_service->save_photo( $image['content'], $image['mime'] );

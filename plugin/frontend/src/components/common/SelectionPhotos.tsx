@@ -9,7 +9,7 @@ export function SelectionPhotos({ selection, desactive = false }: {
   selection: ReturnType<typeof usePhotosEnAttente>
   desactive?: boolean
 }) {
-  const { photos, preparation, erreur, annonce, ajouter, retirer } = selection
+  const { photos, plein, maximum, preparation, erreur, annonce, ajouter, retirer } = selection
   const { zone, retenir } = useFocusApresRetrait(photos.length)
 
   return (
@@ -18,7 +18,9 @@ export function SelectionPhotos({ selection, desactive = false }: {
       <Vignettes photos={photos} desactive={preparation || desactive}
         onRetirer={(id, rang) => { retenir(rang); retirer(Number(id)) }} />
       <output>{preparation ? 'Préparation des photos…' : annonce}</output>
-      <ChoixPhotos envoi={preparation || desactive} onChoisir={(fichiers) => void ajouter(fichiers)} />
+      {plein
+        ? <p>Maximum de {maximum} photos atteint.</p>
+        : <ChoixPhotos envoi={preparation || desactive} onChoisir={(fichiers) => void ajouter(fichiers)} />}
     </div>
   )
 }
