@@ -20,7 +20,7 @@ export function FilAriane({ step, onNavigate }: { step: GardienStep; onNavigate:
           <li key={etape.step} className={`${styles.etape} ${i === courante ? styles.courante : ''}`} aria-current={i === courante ? 'step' : undefined}>
             <span className={styles.numero} aria-hidden="true">{i < courante ? '✓' : i + 1}</span>
             {i < courante ? (
-              <button type="button" className={styles.lien} onClick={() => onNavigate(etape.step)}>{etape.libelle}</button>
+              <button type="button" className={styles.lien} onClick={() => onNavigate(etape.step)}>{etape.libelle}<span className="sr-only"> (terminée)</span></button>
             ) : (
               <span>{etape.libelle}</span>
             )}

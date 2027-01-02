@@ -25,6 +25,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [photoFiles, setPhotoFiles] = useState<File[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
+  const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -33,7 +34,10 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       .then((facture) => {
         if (!facture.correctionOuverte && facture.solde > 0.005) setSolde(facture.solde)
       })
-      .catch((err) => console.error('Erreur chargement facture:', err))
+      .catch((err) => {
+        console.error('Erreur chargement facture:', err)
+        setChargementKo(true)
+      })
       .finally(() => setLoading(false))
   }, [sejour])
 
@@ -64,6 +68,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   }
 
   if (loading) return <LoadingSpinner message="Chargement de la facture..." />
+  if (chargementKo) return <ErrorBanner message="Impossible de charger la facture. Vérifiez la connexion, puis revenez sur cet écran." />
   if (solde === null) return <ErrorBanner message="Aucune facture à encaisser pour ce séjour." />
 
   return (
@@ -101,10 +106,11 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         {/* Détails chèque */}
         {mode === 'CHEQUE' && (
           <div className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h2 className={styles.cardTitle}>Photo du chèque</h2>
+            <h2 className={styles.cardTitle}>Photo du chèque (obligatoire)</h2>
             <input
               ref={fileInputRef}
               type="file"
+              required
               accept="image/*"
               style={{ display: 'none' }}
               multiple

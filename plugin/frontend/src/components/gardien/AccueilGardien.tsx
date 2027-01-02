@@ -112,7 +112,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
                   </span>
                 </div>
                 <span className={styles.sejourListBadge} data-statut={statut.cle}>
-                  {isCurrent(sejour) && <span aria-hidden="true">● </span>}{past && statut.cle !== 'TERMINE' && 'Passé · '}{highlighted && !isCurrent(sejour) && <span className="sr-only">Prochain séjour · </span>}{statut.libelle}
+                  {isCurrent(sejour) && <span aria-hidden="true">● </span>}{isCurrent(sejour) && statut.libelle !== 'En cours' && <span className="sr-only">En cours · </span>}{past && statut.cle !== 'TERMINE' && 'Passé · '}{highlighted && !isCurrent(sejour) && <span className="sr-only">Prochain séjour · </span>}{statut.libelle}
                 </span>
               </div>
               <div className={styles.sejourListSecondary}>

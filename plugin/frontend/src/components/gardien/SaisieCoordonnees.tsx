@@ -26,7 +26,8 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
     sejourApi.getFacture(sejour.id)
       .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
-  }, [sejour])
+    // Seul un changement de séjour réinitialise la saisie en cours.
+  }, [sejour?.id])
 
   if (loading) return <LoadingSpinner message="Chargement du séjour..." />
   if (error) return <ErrorBanner message={error} />
@@ -72,6 +73,12 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
           </div>
           <p>Le nom ou l'e-mail sont faux ? Prévenez le responsable location.</p>
         </div>
+        {locked && (
+          <div className={styles.infoBox}>
+            <span aria-hidden="true">🔒</span>
+            <span>La facture est établie : l'adresse n'est plus modifiable.</span>
+          </div>
+        )}
         {!adresse.trim() && !locked && (
           <div className={styles.warnBox}>
             <span aria-hidden="true">⚠️</span>

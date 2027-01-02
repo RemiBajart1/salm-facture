@@ -68,11 +68,11 @@ describe('Fil d’Ariane', () => {
     render(<FilAriane step="supplements" onNavigate={onNavigate} />)
 
     const etapes = screen.getAllByRole('listitem')
-    expect(etapes.map((e) => e.textContent)).toEqual(['✓Coordonnées', '✓Participants', '3Suppléments', '4Récapitulatif'])
+    expect(etapes.map((e) => e.textContent)).toEqual(['✓Coordonnées (terminée)', '✓Participants (terminée)', '3Suppléments', '4Récapitulatif'])
     expect(etapes[2]).toHaveAttribute('aria-current', 'step')
     expect(screen.queryByRole('button', { name: 'Récapitulatif' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Coordonnées' }))
+    await userEvent.click(screen.getByRole('button', { name: /Coordonnées/ }))
     expect(onNavigate).toHaveBeenCalledWith('coordonnees')
   })
 })

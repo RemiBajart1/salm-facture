@@ -1,6 +1,6 @@
 import { messageRefus } from '../../services/api'
 import { formatDuree } from '../../utils/calcul'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -71,8 +71,11 @@ export function SejoursFactures() {
   const [editOptions, setEditOptions] = useState('')
   const [editSaving, setEditSaving] = useState(false)
   const [correction, setCorrection] = useState(false)
-  const [modeRemboursement, setModeRemboursement] = useState<ModePaiement>('VIREMENT')
-  const [refRemboursement, setRefRemboursement] = useState('')
+  const [listeMsg, setListeMsg] = useState('')
+  const confirmationListe = useRef<HTMLOutputElement>(null)
+  // Le bouton « Virement reçu » disparaît : le focus va sur la confirmation.
+  useEffect(() => { if (listeMsg) confirmationListe.current?.focus() }, [listeMsg])
+  const [remboursements, setRemboursements] = useState<Record<string, { mode?: ModePaiement; reference?: string }>>({})
 
   // Le spinner n'est affiché qu'au premier chargement : la saisie de la recherche garde le focus
   useEffect(() => {
@@ -130,11 +133,13 @@ export function SejoursFactures() {
 
   const virementRecu = async (sejour: Sejour) => {
     setListeError(null)
+    setListeMsg('')
     try {
       const facture = await sejourApi.getFacture(sejour.id)
       const message = `Confirmer la réception d'un virement de ${formatEuros(facture.solde)} (${facture.numero}, ${sejour.nomLocataire}) ? La facture sera marquée payée.`
       if (!window.confirm(message)) return
       await sejourApi.reglerFacture(sejour.id, { mode: 'VIREMENT' })
+      setListeMsg(`Virement enregistré pour ${sejour.nomLocataire} : facture ${facture.numero} payée.`)
       setVersion((v) => v + 1)
     } catch (err) {
       console.error('Erreur confirmation virement:', err)
@@ -234,14 +239,19 @@ export function SejoursFactures() {
     setActionMsg('Séjour mis à jour.')
   }
 
+  const saisieRemboursement = (avoir: DocumentFacture) => ({ mode: 'VIREMENT' as ModePaiement, reference: '', ...remboursements[avoir.id] })
+  const saisirRemboursement = (avoir: DocumentFacture, saisie: { mode?: ModePaiement; reference?: string }) =>
+    setRemboursements((prev) => ({ ...prev, [avoir.id]: { ...prev[avoir.id], ...saisie } }))
+
   const rembourser = async (avoir: DocumentFacture) => {
+    const { mode, reference } = saisieRemboursement(avoir)
     if (!detail) return
     const montant = formatEuros(-avoir.montantTotal)
-    if (!window.confirm(`Confirmer le remboursement de ${montant} par ${MODES[modeRemboursement]} (${avoir.numero}) ?`)) return
+    if (!window.confirm(`Confirmer le remboursement de ${montant} par ${MODES[mode]} (${avoir.numero}) ?`)) return
     setActionError(null)
     try {
-      await sejourApi.rembourserAvoir(detail.id, avoir.id, { mode: modeRemboursement, reference: refRemboursement })
-      setRefRemboursement('')
+      await sejourApi.rembourserAvoir(detail.id, avoir.id, { mode, reference })
+      setRemboursements(({ [avoir.id]: _fait, ...reste }) => reste)
       await openDetail(detail)
       setActionMsg('Remboursement enregistré.')
     } catch (err) {
@@ -331,6 +341,7 @@ export function SejoursFactures() {
         {/* Les filtres restent utilisables : un nouveau chargement efface l'erreur */}
         {error && <ErrorBanner message={error} />}
         {listeError && <ErrorBanner message={listeError} onDismiss={() => setListeError(null)} />}
+        <output ref={confirmationListe} tabIndex={-1} className={listeMsg ? styles.infoBox : undefined}>{listeMsg}</output>
 
         <figure className={styles.tableWrap} tabIndex={0}>
         <figcaption className="sr-only">Tableau défilable</figcaption>
@@ -422,7 +433,7 @@ export function SejoursFactures() {
                     )}
                     {isTresorier && sejour.factureStatut === 'EMISE' && !sejour.factureEnCorrection && (
                       <button type="button" className={styles.tblEdit} onClick={() => virementRecu(sejour)}>
-                        ✓ Virement reçu
+                        <span aria-hidden="true">✓</span> Virement reçu<span className="sr-only">, {sejour.nomLocataire}</span>
                       </button>
                     )}
                     {sejour.factureActive && (
@@ -786,7 +797,7 @@ export function SejoursFactures() {
                               <legend>Remboursement de l'avoir {avoir.numero}</legend>
                               <label>
                                 Mode{' '}
-                                <select className={styles.dformInput} value={modeRemboursement} onChange={(e) => setModeRemboursement(e.target.value as ModePaiement)}>
+                                <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
                                   <option value="VIREMENT">Virement</option>
                                   <option value="CHEQUE">Chèque</option>
                                   <option value="ESPECES">Espèces</option>
@@ -794,7 +805,7 @@ export function SejoursFactures() {
                               </label>
                               <label>
                                 Référence{' '}
-                                <input className={styles.dformInput} value={refRemboursement} onChange={(e) => setRefRemboursement(e.target.value)} />
+                                <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
                               </label>
                               <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>
                                 Noter le remboursement
@@ -838,7 +849,7 @@ export function SejoursFactures() {
                           <span className={modal.paiementMode}>{p.mode}</span>
                         </div>
                         <div className={modal.paiementDate}>{formatDateCourt(p.dateEncaissement)}</div>
-                        {!!p.nbPhotos && <PhotosCheque sejourId={detail.id} paiementId={p.id} />}
+                        {!!p.nbPhotos && <PhotosCheque sejourId={detail.id} paiementId={p.id} precision={`paiement de ${formatEuros(p.montant)}`} />}
                       </div>
                     ))}
                   </div>

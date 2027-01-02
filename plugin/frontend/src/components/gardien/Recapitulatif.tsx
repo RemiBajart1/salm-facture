@@ -1,5 +1,5 @@
 import { messageRefus } from '../../services/api'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -26,7 +26,9 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const [paiements, setPaiements] = useState<Paiement[]>([])
   const encaisse = paiements.reduce((s, p) => s + p.montant, 0)
   const [facture, setFacture] = useState<Facture | null>(null)
-  const [annoncerEnvoi, setAnnoncerEnvoi] = useState(false)
+  // null tant que rien n'a été établi ; sinon : l'envoi par e-mail était-il demandé ?
+  const [etablissement, setEtablissement] = useState<{ envoi: boolean } | null>(null)
+  const confirmation = useRef<HTMLOutputElement>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [sending, setSending] = useState(false)
@@ -56,6 +58,9 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
       })
       .finally(() => setLoading(false))
   }, [sejour, version])
+
+  // Le bouton activé disparaît : le focus va sur la confirmation.
+  useEffect(() => { if (etablissement) confirmation.current?.focus() }, [etablissement])
 
   if (loading) return <LoadingSpinner message="Calcul de la facture..." />
   if (error) return <ErrorBanner message={error} />
@@ -102,7 +107,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
     const relue = await sejourApi.getFacture(sejour.id).catch(() => etablie)
     setFacture({ ...relue, emailEnvoye: etablie.emailEnvoye })
     setLignes(await sejourApi.getLignes(sejour.id))
-    setAnnoncerEnvoi(envoyerEmail)
+    setEtablissement({ envoi: envoyerEmail })
   }, "La facture n'a pas pu être établie.")
 
   const corriger = () => {
@@ -186,7 +191,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
         </div>
 
         {sejour && paiements.filter((p) => p.nbPhotos).map((p) => (
-          <PhotosCheque key={p.id} sejourId={sejour.id} paiementId={p.id} />
+          <PhotosCheque key={p.id} sejourId={sejour.id} paiementId={p.id} precision={`paiement de ${formatEuros(p.montant)}`} />
         ))}
 
         {!facture && sejour?.emailLocataire && (
@@ -195,16 +200,24 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             <span>La facture sera envoyée à <strong>{sejour.emailLocataire}</strong>.</span>
           </div>
         )}
-        {annoncerEnvoi && facture && (
-          <output className={facture.emailEnvoye ? styles.infoBox : styles.warnBox}>
-            <span aria-hidden="true">📬</span>
-            <span>
-              {facture.emailEnvoye
-                ? `Facture envoyée à ${sejour?.emailLocataire}.`
-                : "La facture est établie, mais l'e-mail n'a pas pu être envoyé."}
-            </span>
-          </output>
-        )}
+        <output
+          ref={confirmation}
+          tabIndex={-1}
+          className={etablissement && facture ? (etablissement.envoi && !facture.emailEnvoye ? styles.warnBox : styles.infoBox) : undefined}
+        >
+          {etablissement && facture && (
+            <>
+              <span aria-hidden="true">{etablissement.envoi ? '📬' : '✅'}</span>
+              <span>
+                {!etablissement.envoi
+                  ? `Facture ${facture.numero} établie, sans envoi par e-mail.`
+                  : facture.emailEnvoye
+                    ? `Facture envoyée à ${sejour?.emailLocataire}.`
+                    : "La facture est établie, mais l'e-mail n'a pas pu être envoyé."}
+              </span>
+            </>
+          )}
+        </output>
         {facture && <DocumentsFacture documents={facture.documents} />}
 
         {corrigePayee && estTresorier && !annule && (
