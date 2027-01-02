@@ -47,6 +47,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Organisation obligatoire ? | Facultative pour une famille ; vérifiée quand même par le serveur. |
 | « Passées à partir de 2027 » : quelle date ? | La date d'arrivée. |
 | Adresse des avis et copies ? | `location@ucjgsalm.org` uniquement. |
+| Rotation autour d'une demande en attente ou d'une indisponibilité ? | Oui pour une demande en attente ; non pour une indisponibilité, que le resp. location ajuste au besoin. |
 | Règles de sélection des dates ? | Inchangées : 1 à 40 jours, 3 ans, jour même possible. |
 | Charte ? | Charte YMCA et style du site. |
 | Intégration au site ? | Module dans une page WordPress ; calendrier des disponibilités utilisable seul, sans modification. |

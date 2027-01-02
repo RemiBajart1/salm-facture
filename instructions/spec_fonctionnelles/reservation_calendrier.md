@@ -16,7 +16,8 @@ LocaGest remplace le plugin **WP Booking Calendar** : le calendrier, le formulai
 - Page du site contenant le shortcode `[locagest_reservation]`, sans connexion.
 - Il ne montre que l'état de chaque date : libre, en attente, réservée, indisponible, et les demi-journées d'arrivée et de départ. **Aucune donnée sur les locataires.**
 - Bloquent les dates : séjours `PLANIFIE` et `NON_CONFIRME`, et [dates indisponibles](#dates-indisponibles). Un séjour `ANNULE` les libère.
-- Rotation : un départ et une arrivée le même jour sont permis. On peut arriver le jour d'un départ et partir le jour d'une arrivée, jamais traverser l'un ou l'autre.
+- Rotation : un départ et une arrivée le même jour sont permis. On peut arriver le jour d'un départ et partir le jour d'une arrivée, jamais traverser l'un ou l'autre. Cela vaut aussi autour d'une demande en attente.
+- Une période indisponible bloque les journées entières, sans rotation : le resp. location l'ajuste si besoin.
 - La réponse à une demande est la même que l'email soit déjà connu ou non.
 - Le visiteur choisit son arrivée puis son départ ; le récapitulatif s'affiche en toutes lettres avec le nombre de nuits.
 - Accessibilité : chaque état se reconnaît sans la couleur (motif ou symbole, et texte lu), navigation au clavier, utilisable à 320 px.
@@ -152,4 +153,3 @@ Autorisée : `date_fin = date_debut`, `nb_nuits = 0`, sans taxe de séjour. Fact
 2. L'accusé part vers une adresse saisie librement et reprend du texte libre : faut-il neutraliser les liens et limiter aussi les envois par adresse email ?
 3. Combien de temps conserver les demandes refusées, et les adresses IP de la limite d'envois ?
 4. L'email d'annulation part-il automatiquement, ou au choix comme la facture d'annulation ?
-5. La rotation le même jour vaut-elle aussi autour d'une demande en attente et d'une période indisponible ? La maquette les montre en journées entières.
