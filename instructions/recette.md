@@ -57,3 +57,9 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
   - Voir specs : `facturation.md §4.5`, `configuration.md`
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
+
+## Vue gardien dans une page du site
+
+- [ ] Créer une page contenant `[locagest_gardien]` : en gardien, saisir un séjour complet sur téléphone et ordinateur.
+- [ ] Vérifier que l'en-tête, le menu et le pied de page du thème sont inchangés, et que l'application reste lisible.
+- [ ] Visiteur non connecté : le lien de connexion ramène sur la page.

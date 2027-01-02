@@ -6,6 +6,8 @@ declare global {
       roles?: string[]
       userEmail?: string
       username?: string
+      /** Renseigné quand l'application est affichée dans une page du site (shortcode) */
+      embarque?: string
     }
   }
 }

@@ -125,6 +125,8 @@ class Plugin {
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
         add_action( 'admin_bar_menu',        [ $instance, 'ajouter_lien_barre_admin' ], 80 );
+        add_shortcode( 'locagest_gardien',   [ $instance, 'render_shortcode_gardien' ] );
+        add_action( 'template_redirect',     [ $instance, 'interdire_cache_page_gardien' ] );
         add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
 
         // Anti force brute sur toutes les entrées WordPress.
@@ -332,6 +334,41 @@ class Plugin {
             return;
         }
 
+        $this->charger_application();
+    }
+
+    /**
+     * Shortcode [locagest_gardien] : la vue gardien dans une page du site.
+     */
+    public function render_shortcode_gardien(): string {
+        // La page porte un jeton personnel : elle ne doit pas être mise en cache.
+        if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+            define( 'DONOTCACHEPAGE', true );
+        }
+
+        if ( ! is_user_logged_in() ) {
+            return '<p><a href="' . esc_url( wp_login_url( (string) get_permalink() ) ) . '">'
+                . esc_html( 'Connectez-vous pour accéder à vos séjours.' ) . '</a></p>';
+        }
+        if ( ! in_array( 'locagest_gardien', Auth::locagest_roles( wp_get_current_user() ), true ) ) {
+            return '<p>' . esc_html( 'Cette page est réservée aux gardiens. Demandez à un administrateur du site de vous attribuer le rôle Gardien LocaGest.' ) . '</p>';
+        }
+
+        // Les autres rôles du compte restent dans l'administration : ici, seulement le gardien.
+        $this->charger_application( [ 'locagest_gardien' ] );
+        return '<div id="root"></div>';
+    }
+
+    /** Interdit au navigateur et aux proxys de conserver la page qui contient le shortcode. */
+    public function interdire_cache_page_gardien(): void {
+        $page = get_post();
+        if ( is_singular() && $page && has_shortcode( $page->post_content, 'locagest_gardien' ) ) {
+            nocache_headers();
+        }
+    }
+
+    /** Charge l'application React et sa configuration pour l'utilisateur courant. */
+    private function charger_application( ?array $roles_affiches = null ): void {
         $build_dir = plugin_dir_path( __DIR__ ) . 'frontend/build';
         $build_url = plugin_dir_url( __DIR__ ) . 'frontend/build';
 
@@ -379,7 +416,9 @@ class Plugin {
         wp_localize_script( 'locagest-app', 'locagestConfig', [
             'apiBase' => rest_url( 'locagest/v1' ),
             'token'   => $token,
-            'roles'   => $roles,
+            'roles'   => $roles_affiches ?? $roles,
+            // Dans une page du site, la navigation de l'application ne touche pas à l'URL.
+            'embarque'  => $roles_affiches !== null,
             'userEmail' => $wp_user->user_email ?? null,
             'username'  => $wp_user->user_login ?? null,
         ] );

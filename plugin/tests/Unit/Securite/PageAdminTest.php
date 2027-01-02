@@ -90,4 +90,45 @@ class PageAdminTest extends LocagestUnitTestCase {
 
         $this->assertCount( 1, $barre->noeuds );
     }
+
+    private function preparer_shortcode( bool $connecte, array $roles ): void {
+        $this->connecter( $roles );
+        Functions\when( 'is_user_logged_in' )->justReturn( $connecte );
+        Functions\when( 'get_permalink' )->justReturn( 'https://exemple.test/gardiens' );
+        Functions\when( 'wp_login_url' )->justReturn( 'https://exemple.test/wp-login.php' );
+        Functions\when( 'esc_url' )->returnArg();
+    }
+
+    public function test_le_shortcode_propose_la_connexion_a_un_visiteur(): void {
+        $this->preparer_shortcode( false, [] );
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $html = $this->plugin()->render_shortcode_gardien();
+
+        $this->assertStringContainsString( 'wp-login.php', $html );
+        $this->assertStringNotContainsString( 'id="root"', $html );
+    }
+
+    public function test_le_shortcode_est_refuse_sans_le_role_gardien(): void {
+        $this->preparer_shortcode( true, [ 'locagest_tresorier' ] );
+        Functions\expect( 'wp_localize_script' )->never();
+
+        $this->assertStringContainsString( 'réservée aux gardiens', $this->plugin()->render_shortcode_gardien() );
+    }
+
+    public function test_le_shortcode_charge_la_seule_vue_gardien(): void {
+        $this->preparer_shortcode( true, [ 'locagest_tresorier', 'locagest_gardien' ] );
+        $config = null;
+        Functions\when( 'plugin_dir_path' )->justReturn( '/inexistant/' );
+        Functions\when( 'plugin_dir_url' )->justReturn( 'https://exemple.test/plugin/' );
+        Functions\when( 'rest_url' )->returnArg();
+        Functions\when( 'home_url' )->justReturn( 'https://exemple.test' );
+        Functions\when( 'wp_localize_script' )->alias( static function ( string $h, string $n, array $c ) use ( &$config ): void {
+            $config = $c;
+        } );
+
+        $this->assertSame( '<div id="root"></div>', $this->plugin()->render_shortcode_gardien() );
+        $this->assertSame( [ 'locagest_gardien' ], $config['roles'] );
+        $this->assertTrue( $config['embarque'] );
+    }
 }

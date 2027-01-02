@@ -24,6 +24,14 @@ Pour le responsable location, le trésorier et l'administrateur, le bouton de la
 
 > **Règle pour toute évolution :** chaque nouvelle page ou nouvel onglet (ajout, renommage, suppression, changement de droits) doit être répercuté dans ce menu (`Plugin::PAGES_PAR_ROLE`).
 
+#### Vue gardien dans une page du site
+
+En plus du menu d'administration, la vue gardien s'affiche dans toute page du site contenant le shortcode `[locagest_gardien]`.
+
+- Visiteur non connecté : lien de connexion, qui ramène sur la page.
+- Compte sans rôle gardien : message indiquant le rôle à demander, application non chargée.
+- Compte avec le rôle gardien : vue gardien uniquement, même s'il possède d'autres rôles.
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

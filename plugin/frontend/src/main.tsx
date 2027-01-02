@@ -1,6 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { HashRouter } from 'react-router'
+import { HashRouter, MemoryRouter } from 'react-router'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
 import './styles/globals.css'
@@ -27,13 +27,15 @@ async function enableMocking() {
 }
 
 enableMocking().then(() => {
+  // Dans une page du site, les ancres du thème ne doivent pas changer d'écran
+  const Router = window.locagestConfig?.embarque ? MemoryRouter : HashRouter
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
-      <HashRouter>
+      <Router>
         <AuthProvider>
           <App />
         </AuthProvider>
-      </HashRouter>
+      </Router>
     </React.StrictMode>,
   )
 })

@@ -1,15 +1,18 @@
 /* ── Design tokens — LocaGest (fidèle à la maquette) ── */
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800&family=Source+Sans+3:wght@300;400;500;600&family=JetBrains+Mono:wght@400&display=swap');
 
-*,
-*::before,
-*::after {
+/* Tout est limité à #root : l'application s'affiche aussi dans une page du site,
+   dont le thème ne doit pas être modifié. `:where` n'ajoute aucune priorité. */
+:where(#root),
+:where(#root) *,
+:where(#root) *::before,
+:where(#root) *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-:root {
+#root {
   --forest: #2a5c3f;
   --forest-mid: #3a7a56;
   --forest-lt: #5a9e74;
@@ -52,12 +55,8 @@
   --radius-sm: 9px;
 }
 
-html,
-body {
+#root {
   height: 100%;
-}
-
-body {
   font-family: 'Source Sans 3', sans-serif;
   color: var(--text);
   background: #e8e4d8;
@@ -65,24 +64,18 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-#root {
-  height: 100%;
-}
-
 /* ── Utilitaires globaux ── */
-button {
+:where(#root) button {
   font-family: 'Source Sans 3', sans-serif;
   cursor: pointer;
 }
 
-input,
-select,
-textarea {
+:where(#root) :is(input, select, textarea) {
   font-family: 'Source Sans 3', sans-serif;
 }
 
 /* ── Btn primaire global (réutilisé dans plusieurs composants) ── */
-.btn-primary {
+:where(#root) .btn-primary {
   background: var(--forest);
   border: none;
   border-radius: var(--radius-sm);
@@ -96,20 +89,20 @@ textarea {
   letter-spacing: 0.03em;
 }
 
-.btn-primary:active {
+:where(#root) .btn-primary:active {
   background: var(--forest-mid);
   transform: scale(0.98);
 }
 
-.btn-primary.warm {
+:where(#root) .btn-primary.warm {
   background: var(--warm);
 }
 
-.btn-primary.warm:active {
+:where(#root) .btn-primary.warm:active {
   background: #7a4217;
 }
 
-.btn-secondary {
+:where(#root) .btn-secondary {
   background: var(--cream-dk);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-sm);
@@ -122,8 +115,6 @@ textarea {
 }
 
 /* ── Accessibilité ── */
-/* Limité à l'application : l'administration WordPress garde son apparence.
-   `:where` n'ajoute aucune priorité, les styles des composants restent maîtres. */
 :where(#root) :focus-visible {
   outline: 3px solid var(--forest-dk);
   outline-offset: 2px;
@@ -149,7 +140,7 @@ textarea {
 }
 
 /* Lu par les lecteurs d'écran, invisible à l'écran */
-.sr-only {
+:where(#root) .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -175,7 +166,7 @@ textarea {
 }
 
 /* Repère visible des champs obligatoires, sans modifier le texte du libellé */
-.requis::after {
+:where(#root) .requis::after {
   content: ' *';
   color: var(--red);
 }
