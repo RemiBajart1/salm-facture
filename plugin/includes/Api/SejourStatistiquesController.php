@@ -26,7 +26,8 @@ class SejourStatistiquesController {
         register_rest_route( self::NS, '/sejours/statistiques', [
             'methods'             => 'GET',
             'callback'            => [ $this, 'statistiques' ],
-            'permission_callback' => $permission,
+            // Chiffres d'affaires : trésorier seul.
+            'permission_callback' => Auth::require_role( 'locagest_tresorier' ),
         ] );
 
         register_rest_route( self::NS, '/sejours/chevauchements', [

@@ -44,6 +44,10 @@ use Locagest\Db\Migration220;
 use Locagest\Db\Migration221;
 use Locagest\Db\Migration222;
 use Locagest\Db\Migration223;
+use Locagest\Db\Migration224;
+use Locagest\Api\TableauBordController;
+use Locagest\Repository\TableauBordRepository;
+use Locagest\Service\TableauBordService;
 use Locagest\Api\ReservationGardeController;
 use Locagest\Repository\ReservationGardeRepository;
 use Locagest\Service\ReservationGardeService;
@@ -100,29 +104,28 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.23.0';
+    private const DB_VERSION        = '1.24.0';
     private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
-     * Pages proposées dans le menu de la barre du haut, par rôle : route de l'application => libellé.
+     * Pages du menu de la barre du haut : route de l'application => [ libellé, rôles, sous-pages ].
      * À compléter pour toute nouvelle page ou nouvel onglet (cf. specs-fonctionnelles.md).
      */
-    private const PAGES_PAR_ROLE = [
-        'locagest_resp_location' => [ 'Location', [
-            '/responsable?onglet=nouveau'   => 'Nouveau séjour',
-            '/responsable?onglet=sejours'   => 'Séjours & factures',
-            '/responsable?onglet=planning'  => 'Planning des gardes',
-            '/responsable?onglet=indisponibilites' => 'Dates indisponibles',
-        ] ],
-        'locagest_tresorier' => [ 'Trésorerie', [
-            '/admin?onglet=dashboard' => 'Tableau de bord',
-            '/admin?onglet=sejours'   => 'Séjours & factures',
-            '/admin?onglet=tarifs'    => 'Tarifs / personne',
-            '/admin?onglet=items'     => 'Items suppléments',
-            '/admin?onglet=config'    => 'Configuration site',
-        ] ],
-        'locagest_administrateur' => [ 'Administration', [
-            '/administrateur' => 'Checklists et pièces',
+    private const PAGES_MENU = [
+        '/tableau-de-bord'  => [ 'Tableau de bord', [ 'locagest_tresorier' ] ],
+        '/nouveau-sejour'   => [ 'Nouveau séjour', [ 'locagest_resp_location' ] ],
+        '/sejours'          => [ 'Séjours & factures', [ 'locagest_resp_location', 'locagest_tresorier' ] ],
+        '/planning'         => [ 'Planning des gardes', [ 'locagest_resp_location' ] ],
+        '/indisponibilites' => [ 'Dates indisponibles', [ 'locagest_resp_location' ] ],
+        '/gardien'          => [ 'Mes séjours', [ 'locagest_gardien' ] ],
+        '/configuration'    => [ 'Configuration', [ 'locagest_tresorier', 'locagest_resp_location', 'locagest_administrateur' ], [
+            'facturation' => [ 'Données facturation', [ 'locagest_tresorier' ] ],
+            'tarifs'      => [ 'Tarifs / personne', [ 'locagest_tresorier' ] ],
+            'items'       => [ 'Items', [ 'locagest_tresorier' ] ],
+            'checklist'   => [ 'Checklist', [ 'locagest_administrateur' ] ],
+            'pieces'      => [ 'Pièces', [ 'locagest_administrateur' ] ],
+            'bon'         => [ 'Bon de réservation', [ 'locagest_tresorier', 'locagest_resp_location' ] ],
+            'general'     => [ 'Général', [ 'locagest_tresorier' ] ],
         ] ],
     ];
 
@@ -225,7 +228,10 @@ class Plugin {
         Migration221::run();
         Migration222::run();
         Migration223::run();
-        update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+        // Conversion interrompue : la version n'est pas enregistrée, elle sera rejouée.
+        if ( Migration224::run() ) {
+            update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+        }
     }
 
     /** Rappels de garde : une fois par jour, par le planificateur de WordPress. */
@@ -268,7 +274,10 @@ class Plugin {
             Migration221::run();
             Migration222::run();
             Migration223::run();
-            update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+            // Conversion interrompue : la version n'est pas enregistrée, elle sera rejouée.
+            if ( Migration224::run() ) {
+                update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+            }
         }
     }
 
@@ -295,6 +304,7 @@ class Plugin {
             new SejourStatistiquesService( $sejour_repo, $this->sejour_svc, $bon_service ),
             $sejour_repo,
         ) )->register_routes();
+        ( new TableauBordController( new TableauBordService( new TableauBordRepository() ) ) )->register_routes();
         $photo_service = new PhotoService( new PhotoRepository(), new FileService() );
         $piece_repo    = new PieceRepository();
         ( new TravailController(
@@ -385,25 +395,29 @@ class Plugin {
             'href'  => admin_url( 'admin.php?page=locagest' ),
         ] );
 
-        // Le gardien seul n'a qu'un écran : pas de menu déroulant.
-        $sections = array_intersect_key( self::PAGES_PAR_ROLE, array_flip( $roles ) );
-        if ( ! $sections ) {
+        $pages = array_filter( self::PAGES_MENU, fn( array $page ) => (bool) array_intersect( $page[1], $roles ) );
+        // Un seul écran : pas de menu déroulant.
+        if ( count( $pages ) < 2 ) {
             return;
         }
-        if ( in_array( 'locagest_gardien', $roles, true ) ) {
-            $sections['locagest_gardien'] = [ 'Gardien', [ '/gardien' => 'Mes séjours' ] ];
-        }
-        foreach ( $sections as $role => [ $section, $pages ] ) {
-            foreach ( $pages as $route => $libelle ) {
-                $barre->add_node( [
-                    'parent' => 'locagest',
-                    'id'     => 'locagest-' . sanitize_key( $role . '-' . $route ),
-                    // Avec plusieurs rôles, la section distingue les libellés identiques.
-                    'title'  => esc_html( count( $sections ) > 1 ? $section . ' — ' . $libelle : $libelle ),
-                    'href'   => admin_url( 'admin.php?page=locagest#' . $route ),
-                ] );
+        foreach ( $pages as $route => $page ) {
+            $id = 'locagest-' . sanitize_key( $route );
+            self::ajouter_page( $barre, 'locagest', $id, $page[0], $route );
+            foreach ( $page[2] ?? [] as $onglet => [ $libelle, $permis ] ) {
+                if ( array_intersect( $permis, $roles ) ) {
+                    self::ajouter_page( $barre, $id, "$id-$onglet", $libelle, "$route?onglet=$onglet" );
+                }
             }
         }
+    }
+
+    private static function ajouter_page( \WP_Admin_Bar $barre, string $parent, string $id, string $libelle, string $route ): void {
+        $barre->add_node( [
+            'parent' => $parent,
+            'id'     => $id,
+            'title'  => esc_html( $libelle ),
+            'href'   => admin_url( 'admin.php?page=locagest#' . $route ),
+        ] );
     }
 
     /** Affiche le point de montage de l'application React, ou un message si l'utilisateur n'a aucun rôle LocaGest. */

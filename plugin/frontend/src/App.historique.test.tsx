@@ -65,11 +65,12 @@ describe('bouton « précédent » du navigateur', () => {
 
   it.each([false, true])("revient à l'onglet précédent (page du site : %s)", async (embarque) => {
     ouvrir(['locagest_tresorier'], embarque)
-    await userEvent.click(await screen.findByRole('button', { name: /Configuration site/ }))
+    await userEvent.click(await screen.findByRole('link', { name: 'Configuration' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Général' }))
 
     precedent()
 
-    await waitFor(() => expect(screen.getByRole('button', { name: /Tarifs/ }).getAttribute('aria-current')).toBe('page'))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Données facturation' }).getAttribute('aria-current')).toBe('page'))
   })
 
   it('ferme la fenêtre ouverte', async () => {

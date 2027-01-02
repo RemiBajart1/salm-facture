@@ -126,18 +126,6 @@ describe('SejoursFactures', () => {
     expect(screen.queryByText('Impossible de charger les séjours')).not.toBeInTheDocument()
   })
 
-  it('affiche les totaux de tous les séjours, par année', async () => {
-    server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([]))))
-    render(<SejoursFactures />)
-
-    expect(await screen.findByText('Séjours 2027')).toBeInTheDocument()
-    expect(screen.getByText('Planifiés 2028')).toBeInTheDocument()
-    expect(screen.getByText('CA 2026 facturé')).toBeInTheDocument()
-    expect(screen.getByText('CA 2027 prévisionnel')).toBeInTheDocument()
-    expect(screen.getByText('CA 2028 prévisionnel')).toBeInTheDocument()
-    expect(screen.queryByText('En cours', { selector: 'div' })).not.toBeInTheDocument()
-  })
-
   it('signale des dates déjà prises sans bloquer la modification', async () => {
     server.use(
       http.get(`${BASE}/sejours`, () => HttpResponse.json(liste([sejour({})]))),

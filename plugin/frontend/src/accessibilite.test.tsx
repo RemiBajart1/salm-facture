@@ -5,16 +5,14 @@ import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
-import { RoleSwitcher } from './components/common/RoleSwitcher'
+import { MenuPrincipal } from './components/common/MenuPrincipal'
 import { SignalementBug } from './components/common/SignalementBug'
 import { CalendrierDisponibilites } from './components/public/CalendrierDisponibilites'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
-import { AdministrateurPage } from './pages/AdministrateurPage'
+import { App } from './App'
 import { GardienPage } from './pages/GardienPage'
 import { NouveautesPage } from './pages/NouveautesPage'
-import { ResponsablePage } from './pages/ResponsablePage'
-import { TresorierPage } from './pages/TresorierPage'
 
 /** Attributs ARIA sans équivalent HTML natif (voir instructions/spec_techniques/accessibilite.md). */
 const ARIA_ADMIS = ['aria-hidden', 'aria-current', 'aria-sort', 'aria-invalid', 'aria-describedby', 'aria-labelledby', 'aria-label', 'role="alert"', 'role="main"']
@@ -35,6 +33,13 @@ async function violations() {
 }
 
 const cliquer = async (nom: RegExp) => userEvent.click((await screen.findAllByRole('button', { name: nom }))[0]!)
+
+/** L'application ouverte sur un écran, avec les droits donnés. */
+function ouvrir(chemin: string, ...roles: string[]) {
+  auth.user.roles = roles.length ? roles : ['resp_location']
+  return render(<MemoryRouter initialEntries={[chemin]}><App /></MemoryRouter>)
+}
+const aller = async (nom: string) => userEvent.click(await screen.findByRole('link', { name: nom }))
 
 describe('accessibilité des écrans', () => {
   it('n’emploie ARIA que faute d’élément HTML natif', () => {
@@ -62,8 +67,7 @@ describe('accessibilité des écrans', () => {
 
   it('dates indisponibles', async () => {
     avecDonnees()
-    render(<ResponsablePage />, { wrapper: MemoryRouter })
-    await cliquer(/dates indisponibles/i)
+    ouvrir('/indisponibilites')
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
   })
@@ -73,10 +77,10 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
   })
 
-  it('rôles cumulés : barre de changement d’écran', async () => {
+  it('rôles cumulés : menu principal', async () => {
     auth.user.roles = ['tresorier', 'gardien']
-    render(<MemoryRouter initialEntries={['/admin']}><RoleSwitcher /></MemoryRouter>)
-    expect(screen.getByRole('link', { name: 'Trésorier' })).toHaveAttribute('aria-current', 'page')
+    render(<MemoryRouter initialEntries={['/tableau-de-bord']}><MenuPrincipal /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Tableau de bord' })).toHaveAttribute('aria-current', 'page')
     expect(await violations()).toEqual([])
     auth.user.roles = ['resp_location']
   })
@@ -90,13 +94,13 @@ describe('accessibilité des écrans', () => {
     window.locagestConfig = undefined
   })
 
-  it('responsable location : les trois rubriques et le détail d’un séjour', async () => {
+  it('responsable location : les rubriques et le détail d’un séjour', async () => {
     avecDonnees()
-    render(<ResponsablePage />, { wrapper: MemoryRouter })
+    ouvrir('/nouveau-sejour')
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
-    await cliquer(/Séjours & factures/)
+    await aller('Séjours & factures')
     await userEvent.click(await screen.findByRole('checkbox', { name: /Masquer/ }))
     await screen.findAllByRole('button', { name: /Voir/ })
     expect(await violations()).toEqual([])
@@ -113,14 +117,15 @@ describe('accessibilité des écrans', () => {
     expect(document.activeElement).not.toBe(document.body)
   })
 
-  it('trésorier : chaque rubrique', async () => {
+  it('trésorier : tableau de bord et chaque sous-onglet de configuration', async () => {
     avecDonnees()
-    render(<TresorierPage />, { wrapper: MemoryRouter })
-    await screen.findByRole('table')
+    ouvrir('/tableau-de-bord', 'tresorier')
+    await screen.findByText('FAC-2026-002')
     expect(await violations()).toEqual([])
 
-    for (const rubrique of [/Items suppléments/, /Configuration site/, /Tableau de bord/]) {
-      await cliquer(rubrique)
+    await aller('Configuration')
+    for (const rubrique of ['Données facturation', 'Tarifs / personne', 'Items', 'Bon de réservation', 'Général']) {
+      await userEvent.click(screen.getByRole('button', { name: rubrique }))
       await screen.findByRole('table')
       expect(await violations()).toEqual([])
     }
@@ -128,9 +133,9 @@ describe('accessibilité des écrans', () => {
 
   it('trésorier : le focus revient sur « Modifier », jamais sur « Supprimer »', async () => {
     avecDonnees()
-    render(<TresorierPage />, { wrapper: MemoryRouter })
-    for (const rubrique of [/Tarifs/, /Items suppléments/]) {
-      await cliquer(rubrique)
+    ouvrir('/configuration?onglet=tarifs', 'tresorier')
+    for (const rubrique of ['Tarifs / personne', 'Items']) {
+      await userEvent.click(screen.getByRole('button', { name: rubrique }))
       const modifier = (await screen.findAllByRole('button', { name: /^Modifier/ }))[0]!
       const nom = modifier.textContent!.replace(/^✎\s*/, '')
       await userEvent.click(modifier)
@@ -139,22 +144,23 @@ describe('accessibilité des écrans', () => {
     }
   })
 
-  it('administrateur : checklists', async () => {
+  it('administrateur : checklists et pièces', async () => {
     avecDonnees()
-    render(<AdministrateurPage />, { wrapper: MemoryRouter })
+    ouvrir('/configuration', 'administrateur')
     await screen.findAllByRole('textbox', { name: 'Nom de la checklist' })
+    expect(await violations()).toEqual([])
+    await userEvent.click(screen.getByRole('button', { name: 'Pièces' }))
     await screen.findByRole('textbox', { name: 'Nouvelle catégorie' })
     expect(await violations()).toEqual([])
+    auth.user.roles = ['resp_location']
   })
 
   it('responsable location : planning des gardes', async () => {
     avecDonnees()
-    render(<ResponsablePage />, { wrapper: MemoryRouter })
-    await cliquer(/Planning des gardes/)
+    ouvrir('/planning')
     await screen.findAllByRole('button', { name: /^Ajouter/ })
     await screen.findByText(/Paul M. disponible/)
     expect(await violations()).toEqual([])
-    await cliquer(/Séjours & factures/)
   })
 
   it('gardien : réservation d’une date de garde et horaires partiels', async () => {
@@ -213,8 +219,7 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
     gardien.unmount()
 
-    render(<ResponsablePage />, { wrapper: MemoryRouter })
-    await cliquer(/Séjours & factures/)
+    ouvrir('/sejours')
     await cliquer(/Compte-rendu/)
     await screen.findByRole('heading', { name: 'Photos' })
     expect(await violations()).toEqual([])

@@ -6,8 +6,8 @@ import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
 
 vi.mock('./pages/GardienPage', () => ({ GardienPage: () => <p>écran gardien</p> }))
-vi.mock('./pages/TresorierPage', () => ({ TresorierPage: () => <p>écran trésorier</p> }))
-vi.mock('./pages/ResponsablePage', () => ({ ResponsablePage: () => <p>écran responsable</p> }))
+vi.mock('./components/tresorier/Dashboard', () => ({ Dashboard: () => <p>écran trésorier</p> }))
+vi.mock('./components/responsable/NouveauSejour', () => ({ NouveauSejour: () => <p>écran responsable</p> }))
 
 function ouvrir(roles: string[], chemin = '/') {
   window.locagestConfig = { apiBase: '/wp-json/locagest/v1', token: 'jeton', roles }
@@ -29,7 +29,7 @@ describe('App : rôles cumulés', () => {
     ouvrir(['locagest_gardien', 'locagest_tresorier'])
 
     expect(screen.getByText('écran trésorier')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('link', { name: 'Gardien' }))
+    await userEvent.click(screen.getByRole('link', { name: 'Mes séjours' }))
     expect(screen.getByText('écran gardien')).toBeInTheDocument()
   })
 
@@ -37,7 +37,7 @@ describe('App : rôles cumulés', () => {
     ouvrir(['administrator', 'locagest_resp_location'])
 
     expect(screen.getByText('écran responsable')).toBeInTheDocument()
-    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Tableau de bord' })).not.toBeInTheDocument()
   })
 
   it('n\'affiche aucun écran sans rôle LocaGest (WordPress affiche le message)', () => {
@@ -46,9 +46,10 @@ describe('App : rôles cumulés', () => {
     expect(screen.queryByText(/écran/)).not.toBeInTheDocument()
   })
 
-  it('renvoie vers un écran autorisé', () => {
-    ouvrir(['locagest_gardien'], '/admin')
+  it('renvoie vers un écran autorisé, sans menu quand il n’y en a qu’un', () => {
+    ouvrir(['locagest_gardien'], '/tableau-de-bord')
 
     expect(screen.getByText('écran gardien')).toBeInTheDocument()
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
   })
 })

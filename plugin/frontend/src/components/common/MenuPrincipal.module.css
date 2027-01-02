@@ -1,4 +1,4 @@
-.switcher {
+.menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
@@ -8,7 +8,7 @@
 }
 
 /* Deux classes : les couleurs de liens de wp-admin (a:hover, a:focus) ne doivent pas l'emporter. */
-.switcher .link {
+.menu .link {
   padding: 8px 16px;
   border-radius: 20px;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -18,12 +18,16 @@
   text-decoration: none;
 }
 
-.switcher .link.active {
+/* Forme, et pas seulement couleur */
+.menu .link.active {
   background: white;
   color: var(--forest);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
 }
 
-.switcher .link:focus-visible {
+.menu .link:focus-visible {
   outline: 3px solid white;
   outline-offset: 2px;
   box-shadow: none;

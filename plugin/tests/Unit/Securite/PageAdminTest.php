@@ -110,9 +110,10 @@ class PageAdminTest extends LocagestUnitTestCase {
         $this->plugin()->ajouter_lien_barre_admin( $barre );
 
         $liens = array_column( $barre->noeuds, 'href' );
-        $this->assertContains( 'admin.php?page=locagest#/admin?onglet=dashboard', $liens );
+        $this->assertContains( 'admin.php?page=locagest#/tableau-de-bord', $liens );
         $this->assertContains( 'admin.php?page=locagest#/gardien', $liens );
-        $this->assertStringNotContainsString( '/responsable', implode( ' ', $liens ) );
+        $this->assertStringNotContainsString( '/nouveau-sejour', implode( ' ', $liens ) );
+        $this->assertStringNotContainsString( 'onglet=checklist', implode( ' ', $liens ) );
     }
 
     public function test_le_gardien_seul_n_a_pas_de_menu_deroulant(): void {

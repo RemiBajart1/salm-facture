@@ -19,6 +19,8 @@
 
 ### Totaux
 
+Affichés sur le tableau de bord, pour le **trésorier** seul.
+
 Sur **tous** les séjours (indépendants des filtres), par année de la date d'arrivée ; « confirmé » = ni `NON_CONFIRME` ni `ANNULE`.
 
 | Total | Règle |

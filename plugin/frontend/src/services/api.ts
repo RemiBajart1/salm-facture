@@ -14,7 +14,7 @@ import type {
   Locataire,
   PagedResponse,
   CreateSejourRequest,
-  StatistiquesSejours,
+  StatistiquesSejours, TableauBord,
   UpdateSejourRequest,
   SupplementPrevu,
   PatchPersonnesRequest,
@@ -656,6 +656,10 @@ function mapChecklist(c: any): Checklist {
       nbSaisies: Number(i.nb_saisies ?? 0),
     })),
   }
+}
+
+export const tableauBordApi = {
+  get: () => request<TableauBord>('GET', '/tableau-de-bord'),
 }
 
 export const checklistApi = {

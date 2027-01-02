@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
-import styles from './Desktop.module.css'
+import styles from '../responsable/Desktop.module.css'
 import { sejourApi } from '../../services/api'
 import type { StatistiquesSejours } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 
 /** Totaux de tous les séjours, indépendants des filtres de la liste */
-export function StatistiquesSejoursCartes({ version }: { version: number }) {
+export function StatistiquesSejoursCartes() {
   const [stats, setStats] = useState<StatistiquesSejours | null>(null)
   const [erreur, setErreur] = useState(false)
 
-  // `version` change quand un séjour a pu être modifié
   useEffect(() => {
     sejourApi.getStatistiques()
       .then((recues) => {
@@ -20,7 +19,7 @@ export function StatistiquesSejoursCartes({ version }: { version: number }) {
         console.error('Erreur chargement totaux:', err)
         setErreur(true)
       })
-  }, [version])
+  }, [])
 
   if (erreur) return <output className={styles.infoBox}>Les totaux n'ont pas pu être calculés.</output>
   if (!stats) return null

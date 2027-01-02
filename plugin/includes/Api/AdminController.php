@@ -10,6 +10,7 @@ use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
@@ -17,6 +18,8 @@ use Locagest\Utils\Exceptions\NotFoundException;
 class AdminController {
 
     private const NS = 'locagest/v1';
+
+    private const PREFIXE_BON = 'bon_';
 
     /** Réglages qui attendent un nombre (entier ou montant). */
     private const REGLAGES_ENTIERS  = [ 'min_personnes_defaut', 'min_personnes_journee', 'energie_nb_nuits', 'delai_reglement_jours', 'garde_rappel_1_jours', 'garde_rappel_2_jours' ];
@@ -94,12 +97,12 @@ class AdminController {
             [
                 'methods'             => 'GET',
                 'callback'            => [ $this, 'get_config' ],
-                'permission_callback' => $tresorier,
+                'permission_callback' => $resp_tresor,
             ],
             [
                 'methods'             => 'PATCH',
                 'callback'            => [ $this, 'patch_config' ],
-                'permission_callback' => $tresorier,
+                'permission_callback' => $resp_tresor,
             ],
         ] );
     }
@@ -190,8 +193,19 @@ class AdminController {
         return $data;
     }
 
-    public function get_config(): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->config_repo->list_all() );
+    public function get_config( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( fn() => $this->reglages_visibles( $request ) );
+    }
+
+    /** Le resp. location ne voit et ne modifie que les textes du bon de réservation. */
+    private function reglages_visibles( \WP_REST_Request $request ): array {
+        $reglages = $this->config_repo->list_all();
+        if ( $this->est_tresorier( $request ) ) return $reglages;
+        return array_values( array_filter( $reglages, fn( $r ) => str_starts_with( $r['cle'], self::PREFIXE_BON ) ) );
+    }
+
+    private function est_tresorier( \WP_REST_Request $request ): bool {
+        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
     }
 
     public function patch_config( \WP_REST_Request $request ): \WP_REST_Response {
@@ -202,6 +216,9 @@ class AdminController {
             foreach ( $entries as $entry ) {
                 if ( isset( $entry['cle'], $entry['valeur'] ) ) {
                     $cle    = sanitize_key( $entry['cle'] );
+                    if ( ! str_starts_with( $cle, self::PREFIXE_BON ) && ! $this->est_tresorier( $request ) ) {
+                        throw new ForbiddenException( 'Seul le trésorier peut modifier ce réglage.' );
+                    }
                     // Texte conservé tel quel (« enfants < 6 ans ») : échappé à l'affichage et dans les PDF, SQL préparé.
                     $valeur = trim( (string) preg_replace( '/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', wp_check_invalid_utf8( (string) $entry['valeur'] ) ) );
                     // Utilisée en en-tête d'e-mail.
@@ -213,7 +230,7 @@ class AdminController {
                 }
             }
             $this->config_repo->patch( $map );
-            return new \WP_REST_Response( $this->config_repo->list_all(), 200 );
+            return new \WP_REST_Response( $this->reglages_visibles( $request ), 200 );
         } );
     }
 }

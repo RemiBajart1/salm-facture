@@ -282,3 +282,17 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 |---|---|
 | Comment un gardien sans compte GitHub signale-t-il un bug ? | Depuis l'application ; le serveur crée l'issue avec un compte technique. |
 | Données personnelles ? | Rappel dans les modèles et le formulaire ; le dépôt est public. |
+
+## Refonte de la navigation du backoffice (2027-01-02)
+
+Demande : plus de menus principaux « trésorier / resp. location / admin » ; chaque entrée est visible selon les droits. Menu « Configuration » avec les sous-onglets « Données facturation », « Tarifs / personne », « Items », « Checklist », « Pièces », « Bon de réservation », « Général ». Les totaux de la page Séjours passent sur le tableau de bord trésorier, qui affiche aussi les dernières factures émises ou payées (par date d'événement), les poubelles du mois dernier et un graphe du stock de fioul relevé.
+
+| Question | Décision |
+|---|---|
+| Où vont les textes du bon de réservation ? | Onglet à part, modifiable aussi par le resp. location. |
+| Et les autres réglages hors facture ? | Onglet « Général ». |
+| Quel indicateur poubelles ? | Poubelles vidées par la collecte des déchets, en séparant ordures et recyclable (nouveau). |
+| Séparer aussi les poubelles sorties (fermeture) ? | Oui. |
+| Saisies existantes non triées ? | Comptées en ordures ; l'item actuel devient « ordures », « recyclable » démarre à zéro. |
+| Que devient l'existant du tableau de bord (4 chiffres, derniers séjours) ? | Tout remplacé. |
+| Quels documents dans les dernières factures ? | Tous : factures, acomptes et avoirs, avec type et statut. |

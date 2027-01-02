@@ -43,7 +43,7 @@ describe('Saisie des prix et réglages', () => {
 
   it('réglage numérique : refuse le vide, enregistre la virgule avec un point', async () => {
     const patch = vi.spyOn(adminApi, 'patchConfig').mockResolvedValue(undefined as never)
-    render(<ConfigSite />)
+    render(<ConfigSite titre="Données facturation" filtre={() => true} />)
     await userEvent.click(await screen.findByRole('button', { name: /Modifier/ }))
     const champ = screen.getByLabelText(/Valeur de/)
     await userEvent.clear(champ)

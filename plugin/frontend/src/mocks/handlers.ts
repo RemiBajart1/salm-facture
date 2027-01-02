@@ -177,7 +177,8 @@ const mockChecklists = [
     { id: 3, libelle: "Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur", type: 'CASE', valeur: '' },
     { id: 4, libelle: "Température du chauffe-eau 1", type: 'TEMPERATURE', valeur: '', aide: "Température affichée sur le cadran du chauffe-eau." },
     { id: 26, libelle: "Température du chauffe-eau 2", type: 'TEMPERATURE', valeur: '' },
-    { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'POUBELLES', valeur: '' },
+    { id: 5, libelle: "Nombre de poubelles d'ordures ménagères vidées par la collecte des déchets", type: 'POUBELLES_ORDURES', valeur: '' },
+    { id: 27, libelle: "Nombre de poubelles de recyclable vidées par la collecte des déchets", type: 'POUBELLES_RECYCLABLE', valeur: '' },
     { id: 6, libelle: "Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine", type: 'CASE', valeur: '' },
     { id: 24, libelle: "Relevé de la cuve à fioul (litres)", type: 'LITRES', valeur: '' },
   ] },
@@ -201,7 +202,8 @@ const mockChecklists = [
     { id: 17, libelle: "Fermeture de tous les volets", type: 'CASE', valeur: '' },
     { id: 18, libelle: "Portes de toutes les chambres ouvertes", type: 'CASE', valeur: '' },
     { id: 19, libelle: "Sortir les poubelles", type: 'CASE', valeur: '' },
-    { id: 20, libelle: "Nombre de poubelles sorties", type: 'POUBELLES', valeur: '' },
+    { id: 20, libelle: "Nombre de poubelles d'ordures ménagères sorties", type: 'POUBELLES', valeur: '' },
+    { id: 28, libelle: "Nombre de poubelles de recyclable sorties", type: 'POUBELLES', valeur: '' },
     { id: 21, libelle: "Vérifier les lumières éteintes", type: 'CASE', valeur: '' },
     { id: 22, libelle: "Vérifier portail arrière fermé", type: 'CASE', valeur: '' },
     { id: 23, libelle: "Fermeture portail avant", type: 'CASE', valeur: '' },
@@ -413,6 +415,19 @@ export const handlers = [
 
   http.get(`${BASE}/sejours/minimums`, () => HttpResponse.json({ min_personnes_defaut: 40, min_personnes_journee: 40, prix_journee_seule: 10 })),
 
+  http.get(`${BASE}/tableau-de-bord`, () => HttpResponse.json({
+    factures: [
+      { id: '2', numero: 'FAC-2026-002', type: 'FACTURE', statut: 'EMISE', montant: 1480.5, dateSejour: '2026-12-19', locataire: 'Famille Martin' },
+      { id: '1', numero: 'FAC-2026-001', type: 'ACOMPTE', statut: 'PAYEE', montant: 360, dateSejour: '2026-11-07', locataire: 'Chorale de Barr' },
+    ],
+    poubelles: { mois: '2026-12', ordures: 6, recyclable: 3 },
+    fioul: [
+      { date: '2026-11-07', moment: 'ARRIVEE', locataire: 'Chorale de Barr', litres: 8200 },
+      { date: '2026-11-08', moment: 'DEPART', locataire: 'Chorale de Barr', litres: 7900 },
+      { date: '2026-12-19', moment: 'ARRIVEE', locataire: 'Famille Martin', litres: 7800 },
+      { date: '2026-12-21', moment: 'DEPART', locataire: 'Famille Martin', litres: 7100 },
+    ],
+  })),
   http.get(`${BASE}/sejours/statistiques`, () => HttpResponse.json({
     annee: 2027,
     sejours: 12,

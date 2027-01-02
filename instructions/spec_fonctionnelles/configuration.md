@@ -1,11 +1,25 @@
 # Module — Configuration
 
-| Rôle               | Accès |
-|--------------------|---|
-| **Gardien**        | ❌ Pas d'accès |
-| **Resp. location** | ❌ Pas d'accès |
-| **Trésorier**      | ✏️ Écriture complète |  
-| **Administrateur** | ❌ Pas d'accès |
+Le menu « Configuration » regroupe des sous-onglets, chacun visible selon les droits.
+
+| Sous-onglet | Contenu | Accès |
+|---|---|---|
+| **Données facturation** | Coordonnées, IBAN, SIRET, délai de règlement, énergie, taxe de séjour, forfaits minimum | Trésorier |
+| **Tarifs / personne** | Catégories et tarifs | Trésorier |
+| **Items** | Catalogue des suppléments | Trésorier |
+| **Checklist** | Listes et items ([checklist.md](checklist.md)) | Administrateur |
+| **Pièces** | Pièces de la maison ([travaux.md](travaux.md)) | Administrateur |
+| **Bon de réservation** | Textes du bon (`bon_*`) | Trésorier et resp. location |
+| **Général** | Tous les autres réglages (e-mail du resp. location, rappels de garde…) | Trésorier |
+
+L'API applique les mêmes droits : le resp. location ne lit et ne modifie, dans les réglages du site, que les textes du bon.
+
+## Tableau de bord trésorier
+
+- Totaux des séjours et chiffre d'affaires (facturé et prévisionnel), réservés au trésorier.
+- 10 dernières factures émises ou payées (acomptes et avoirs compris), par date d'arrivée du séjour, la plus récente en premier.
+- Poubelles vidées par la collecte le mois civil précédent (arrivées du mois), ordures et recyclable séparés.
+- Stock de fioul relevé dans les checklists sur 12 mois : le premier item « litres » dans l'ordre des listes est daté de l'arrivée, les autres du départ. Séjours annulés exclus.
 
 ## Catégories de personnes et tarifs hébergement
 

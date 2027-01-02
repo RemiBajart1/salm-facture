@@ -16,13 +16,21 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 
 Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le menu LocaGest voit un message d'erreur qui liste les rôles à demander à un administrateur du site. L'application n'est pas chargée.
 
-Le trésorier et le responsable location peuvent aussi être gardiens. Les rôles LocaGest se cumulent avec les rôles WordPress standards, qui sont ignorés par l'application. Quand plusieurs rôles LocaGest sont cumulés, une barre permet de passer d'un écran à l'autre ; l'écran d'accueil suit la priorité trésorier, responsable location, gardien, administrateur.
+Le trésorier et le responsable location peuvent aussi être gardiens. Les rôles LocaGest se cumulent avec les rôles WordPress standards, qui sont ignorés par l'application. L'application a un menu unique, sans menus par rôle : chaque entrée est visible selon les droits du compte. Le premier écran visible sert d'accueil ; un compte qui n'a qu'un écran (gardien seul) ne voit pas de menu.
+
+| Entrée | Rôles |
+|---|---|
+| Tableau de bord | trésorier |
+| Nouveau séjour, Planning des gardes, Dates indisponibles | resp. location |
+| Séjours & factures | resp. location, trésorier |
+| Mes séjours | gardien |
+| Configuration (sous-onglets, voir [configuration.md](spec_fonctionnelles/configuration.md)) | trésorier, resp. location, administrateur |
 
 Pour les comptes ayant un rôle LocaGest, LocaGest est accessible par la barre du haut de WordPress (dans l'administration comme sur le site, quand la barre est affichée) et, dans l'administration, par le menu de gauche.
 
-Pour le responsable location, le trésorier et l'administrateur, le bouton de la barre du haut déroule un accès direct aux pages de leurs rôles (les comptes multi-rôles voient toutes leurs pages, dont « Mes séjours » s'ils sont aussi gardiens). Le gardien seul a un simple lien.
+Le bouton de la barre du haut déroule les mêmes entrées, et les sous-onglets sous « Configuration ». Avec une seule entrée, c'est un simple lien.
 
-> **Règle pour toute évolution :** chaque nouvelle page ou nouvel onglet (ajout, renommage, suppression, changement de droits) doit être répercuté dans ce menu (`Plugin::PAGES_PAR_ROLE`).
+> **Règle pour toute évolution :** chaque nouvelle page ou nouvel onglet (ajout, renommage, suppression, changement de droits) doit être répercuté dans ce menu (`Plugin::PAGES_MENU` et dans `src/utils/menu.ts`).
 
 #### Vue gardien dans une page du site
 

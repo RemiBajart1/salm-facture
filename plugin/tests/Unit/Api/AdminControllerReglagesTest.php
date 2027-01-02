@@ -15,7 +15,7 @@ use Mockery;
 
 class AdminControllerReglagesTest extends LocagestUnitTestCase {
 
-    private function modifier( string $cle, string $valeur, int $ecritures ): int {
+    private function modifier( string $cle, string $valeur, int $ecritures, string $role = 'locagest_tresorier' ): int {
         Functions\stubs( [ 'sanitize_key', 'wp_check_invalid_utf8', 'is_email' ] );
         $config = Mockery::mock( ConfigSiteRepository::class );
         $config->shouldReceive( 'patch' )->times( $ecritures );
@@ -23,6 +23,8 @@ class AdminControllerReglagesTest extends LocagestUnitTestCase {
 
         $request = Mockery::mock( \WP_REST_Request::class );
         $request->shouldReceive( 'get_json_params' )->andReturn( [ 'entries' => [ [ 'cle' => $cle, 'valeur' => $valeur ] ] ] );
+
+        $request->shouldReceive( 'get_param' )->with( '_jwt_user_roles' )->andReturn( [ $role ] );
 
         $controller = new AdminController(
             Mockery::mock( TarifPersonneRepository::class ),
@@ -48,5 +50,10 @@ class AdminControllerReglagesTest extends LocagestUnitTestCase {
 
     public function test_un_reglage_numerique_valide_est_enregistre(): void {
         $this->assertSame( 200, $this->modifier( 'taxe_adulte_nuit', '0.88', 1 ) );
+    }
+
+    public function test_le_resp_location_ne_modifie_que_les_textes_du_bon(): void {
+        $this->assertSame( 200, $this->modifier( 'bon_pied', 'Merci', 1, 'locagest_resp_location' ) );
+        $this->assertSame( 403, $this->modifier( 'iban', 'FR76', 0, 'locagest_resp_location' ) );
     }
 }

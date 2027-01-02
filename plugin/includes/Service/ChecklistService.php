@@ -13,12 +13,15 @@ use Locagest\Utils\Ordre;
 
 class ChecklistService {
 
-    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES', 'TEMPERATURE', 'POUBELLES' ];
+    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES', 'TEMPERATURE', 'POUBELLES', 'POUBELLES_ORDURES', 'POUBELLES_RECYCLABLE' ];
+    private const BORNE_POUBELLES = [ 10, 'Un nombre de poubelles entre 0 et 10 est attendu.' ];
     /** Relevés entiers bornés (0 à max) et message de refus. */
     private const BORNES = [
         'LITRES'      => [ 40000, 'Un nombre de litres entre 0 et 40 000 est attendu.' ],
         'TEMPERATURE' => [ 99, 'Une température entière entre 0 et 99 °C est attendue.' ],
-        'POUBELLES'   => [ 10, 'Un nombre de poubelles entre 0 et 10 est attendu.' ],
+        'POUBELLES'            => self::BORNE_POUBELLES,
+        'POUBELLES_ORDURES'    => self::BORNE_POUBELLES,
+        'POUBELLES_RECYCLABLE' => self::BORNE_POUBELLES,
     ];
 
     public function __construct(
