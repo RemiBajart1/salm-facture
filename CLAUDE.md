@@ -48,7 +48,7 @@ Une fois par prompt, fais l'une de ces actions au choix, de façon aléatoire :
 - Le backend PHP (plugin WordPress) tourne en local dans un **conteneur Docker**. Ne jamais lancer `php`, `phpunit` ou des commandes PHP directement sur la machine locale — elles ne fonctionneront pas.
 - Pour lancer les tests PHP, utiliser Docker (ex : `docker compose exec wordpress phpunit ...`).
 - Le frontend tourne localement avec Node (voir section MEMORY pour les détails).
-- preprod = test = staging = serveur de test pour les gardiens et le trésorier, accessible depuis internet (https://test.ucjgsalm.fr)
+- preprod = test = staging = serveur de test pour les gardiens et le trésorier, accessible depuis internet (https://test.ucjgsalm.org)
 - test et prod sont sur un mutualisé OVH.
 
 # consignes générales
