@@ -43,7 +43,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Sur le site public** (barre WordPress affichée) : le lien LocaGest et son icône apparaissent, le menu déroulant ouvre les bonnes pages ; rien pour un compte sans rôle LocaGest
 
 ## Autres modules
-- [ ] **Acompte reçu** : saisie par le resp. location (chèque, sans et avec photo) puis le trésorier (virement), correction, suppression ; récapitulatif gardien, facture PDF (acompte déduit, reste à payer), saisie figée après facture
+- [ ] **Acompte reçu** : saisie par le resp. location (chèque, sans et avec photo) puis le trésorier (virement), correction, suppression ; récapitulatif gardien, facture PDF (acompte déduit, reste à payer), facture d'acompte (PDF, e-mail), annule et remplace, avoir, annulation sans frais, historique des trois rôles, saisie figée après facture
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
 - [ ] **Bon de réservation** : confirmation d'un séjour, génération, relecture du PDF, textes du modèle (configuration trésorier), et modification d'un séjour (elle échouait en silence avant ce lot)

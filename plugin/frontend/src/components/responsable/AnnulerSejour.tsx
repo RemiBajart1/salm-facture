@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
-import { sejourApi } from '../../services/api'
+import { sejourApi, messageRefus } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { factureVerrouille } from '../../utils/facture'
 import { useAuth } from '../../contexts/AuthContext'
@@ -62,8 +62,8 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
       await sejourApi.annuler(sejour.id, { facturation, avecEnergie: facturation === 'BASE' && avecEnergie, envoyerEmail })
       setOuvert(false)
       onChange()
-    } catch {
-      setError("L'annulation n'a pas pu être enregistrée.")
+    } catch (err) {
+      setError(messageRefus(err, [400, 403, 409]) ?? "L'annulation n'a pas pu être enregistrée.")
     } finally {
       setSaving(false)
     }

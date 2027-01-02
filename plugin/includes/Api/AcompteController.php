@@ -42,7 +42,8 @@ class AcompteController {
                 (int) $request['id'],
                 $request->get_body_params(),
                 $raw ? Upload::images( $raw ) : [],
-                $this->est_tresorier( $request )
+                $this->est_tresorier( $request ),
+                ! empty( $request->get_body_params()['envoyer_email'] )
             );
         } );
     }

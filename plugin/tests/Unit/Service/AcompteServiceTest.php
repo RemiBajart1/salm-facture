@@ -30,6 +30,10 @@ class AcompteServiceTest extends LocagestUnitTestCase {
         $this->repo->shouldReceive( 'find_by_sejour' )->andReturnUsing( fn() => $this->paiements );
         $this->factures = Mockery::mock( FactureService::class );
         $this->factures->shouldReceive( 'est_facture' )->andReturn( false )->byDefault();
+        $this->factures->shouldReceive( 'acompte_en_vigueur' )->andReturn( null )->byDefault();
+        $this->factures->shouldReceive( 'etablir_acompte' )->andReturn( [ [ 'numero' => 'FAC-2026-001' ], '%PDF' ] )->byDefault();
+        $this->factures->shouldReceive( 'annuler_acompte' )->andReturn( [ null, '' ] )->byDefault();
+        $this->factures->shouldReceive( 'envoyer_document' )->andReturn( [ 'email_envoye' => true ] );
         $this->factures->shouldReceive( 'avant_facturation' )->andReturnUsing( function ( $id, $ecritures ) {
             $ecrits = [];
             return $ecritures( $ecrits );
@@ -62,6 +66,15 @@ class AcompteServiceTest extends LocagestUnitTestCase {
         $this->repo->shouldReceive( 'update' )->once()->with( 5, [ 'photo_cheque_path' => '["a.jpg"]' ] );
         $this->files->shouldNotReceive( 'supprimer' );
 
+        $this->service->enregistrer( 1, $this->saisie(), [], true );
+    }
+
+    public function test_le_resp_location_ne_corrige_pas_une_facture_d_acompte(): void {
+        $this->paiements = [ $this->acompte() ];
+        $this->repo->shouldNotReceive( 'create' );
+        $this->factures->shouldNotReceive( 'etablir_acompte' );
+
+        $this->expectException( ForbiddenException::class );
         $this->service->enregistrer( 1, $this->saisie(), [], false );
     }
 
@@ -70,8 +83,8 @@ class AcompteServiceTest extends LocagestUnitTestCase {
         $this->service->enregistrer( 1, $this->saisie( [ 'mode' => 'VIREMENT' ] ), [], false );
     }
 
-    public function test_le_resp_location_ne_supprime_pas_un_virement(): void {
-        $this->paiements = [ $this->acompte( 'VIREMENT' ) ];
+    public function test_le_resp_location_ne_supprime_pas_un_acompte(): void {
+        $this->paiements = [ $this->acompte() ];
         $this->repo->shouldNotReceive( 'delete' );
 
         $this->expectException( ForbiddenException::class );
@@ -81,9 +94,10 @@ class AcompteServiceTest extends LocagestUnitTestCase {
     public function test_la_suppression_efface_la_photo(): void {
         $this->paiements = [ $this->acompte( 'CHEQUE', '["a.jpg"]' ) ];
         $this->repo->shouldReceive( 'delete' )->once()->with( 4 );
+        $this->factures->shouldReceive( 'annuler_acompte' )->once()->andReturn( [ null, '' ] );
         $this->files->shouldReceive( 'supprimer' )->once()->with( 'a.jpg' );
 
-        $this->service->supprimer( 1, false );
+        $this->service->supprimer( 1, true );
     }
 
     public function test_plus_de_saisie_une_fois_la_facture_etablie(): void {

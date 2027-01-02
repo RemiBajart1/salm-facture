@@ -21,7 +21,7 @@ import { AnnulerSejour } from './AnnulerSejour'
 import { NouveauSejour } from './NouveauSejour'
 import { CompteRendu } from '../common/CompteRendu'
 import { PhotosCheque } from '../common/PhotosCheque'
-import { DocumentsFacture } from '../common/DocumentsFacture'
+import { HistoriqueFactures } from '../common/HistoriqueFactures'
 import { statutAffiche, type CleStatut } from '../../utils/statut'
 
 const TAILLES_PAGE = [10, 25, 100]
@@ -744,6 +744,33 @@ export function SejoursFactures() {
                   />
                 )}
 
+                {!editing && (
+                  <HistoriqueFactures
+                    sejourId={detail.id}
+                    version={`${detailPaiements.map((p) => p.id).join()}-${detailLoading}`}
+                    actions={(avoir) => isTresorier && avoir.type === 'AVOIR' && avoir.statut === 'EMISE' && (
+                      <fieldset>
+                        <legend>Remboursement de l'avoir {avoir.numero}</legend>
+                        <label>
+                          Mode{' '}
+                          <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
+                            <option value="VIREMENT">Virement</option>
+                            <option value="CHEQUE">Chèque</option>
+                            <option value="ESPECES">Espèces</option>
+                          </select>
+                        </label>
+                        <label>
+                          Référence{' '}
+                          <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
+                        </label>
+                        <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>
+                          Noter le remboursement
+                        </button>
+                      </fieldset>
+                    )}
+                  />
+                )}
+
                 {/* Facture */}
                 {!editing && (
                   <div className={modal.section}>
@@ -796,29 +823,6 @@ export function SejoursFactures() {
                           <span>Email envoyé</span>
                           <span><span aria-hidden="true">{detailFacture.emailEnvoye ? '✅ ' : '❌ '}</span>{detailFacture.emailEnvoye ? 'Oui' : 'Non'}</span>
                         </div>
-                        <DocumentsFacture documents={detailFacture.documents} />
-                        {isTresorier && detailFacture.documents
-                          .filter((d) => d.type === 'AVOIR' && d.statut === 'EMISE')
-                          .map((avoir) => (
-                            <fieldset key={avoir.id}>
-                              <legend>Remboursement de l'avoir {avoir.numero}</legend>
-                              <label>
-                                Mode{' '}
-                                <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
-                                  <option value="VIREMENT">Virement</option>
-                                  <option value="CHEQUE">Chèque</option>
-                                  <option value="ESPECES">Espèces</option>
-                                </select>
-                              </label>
-                              <label>
-                                Référence{' '}
-                                <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
-                              </label>
-                              <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>
-                                Noter le remboursement
-                              </button>
-                            </fieldset>
-                          ))}
                       </div>
                     )}
                   </div>

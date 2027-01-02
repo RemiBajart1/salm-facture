@@ -38,7 +38,7 @@ class SejourRepository {
                          ORDER BY e.id DESC LIMIT 1) AS facture_active,
                        -- Un complément impayé suffit à garder le séjour « Facturé »
                        (SELECT a.statut FROM {$this->table_facture} a
-                         WHERE a.sejour_id = s.id AND a.type <> 'AVOIR' AND a.statut IN ('EMISE', 'PAYEE')
+                         WHERE a.sejour_id = s.id AND a.type IN ('FACTURE', 'COMPLEMENT') AND a.statut IN ('EMISE', 'PAYEE')
                          ORDER BY a.statut = 'EMISE' DESC, a.id DESC LIMIT 1) AS facture_statut,
                        (SELECT b.numero FROM {$this->table_bon} b
                          WHERE b.sejour_id = s.id ORDER BY b.id DESC LIMIT 1) AS bon_numero
@@ -164,7 +164,9 @@ class SejourRepository {
             $wpdb->prepare(
                 "SELECT s.id, s.statut, s.date_debut,
                         (SELECT SUM(f.montant_total) FROM {$this->table_facture} f
-                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')) AS montant_facture
+                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE')) AS montant_facture,
+                        NOT EXISTS (SELECT 1 FROM {$this->table_facture} g
+                          WHERE g.sejour_id = s.id AND g.type = 'FACTURE' AND g.statut IN ('EMISE', 'PAYEE')) AS sans_facture_finale
                  FROM {$this->table} s WHERE s.date_debut >= %s",
                 $depuis
             ),

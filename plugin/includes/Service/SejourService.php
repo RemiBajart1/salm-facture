@@ -389,6 +389,11 @@ class SejourService {
             }
             $update['statut'] = $data['statut'];
             // Jamais validée : elle doit rester cachée aux gardiens après annulation.
+            // Une facture d'acompte ne disparaît pas : le trésorier l'annule d'abord par un avoir.
+            if ( $data['statut'] === 'ANNULE' && $sejour['statut'] === 'NON_CONFIRME'
+                && round( array_sum( array_column( $this->facture_repo?->find_documents( $sejour_id ) ?? [], 'montant_total' ) ), 2 ) !== 0.0 ) {
+                throw new ConflictException( "Un acompte est facturé : le trésorier doit d'abord le supprimer." );
+            }
             if ( $sejour['statut'] === 'NON_CONFIRME' ) $update['annule_non_confirme'] = 1;
         }
         if ( $update ) $this->sejour_repo->update( $sejour_id, $update );

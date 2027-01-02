@@ -67,12 +67,16 @@ L'association est en franchise de TVA. La mention portée sur les factures est m
 Extraits de recherche seulement, les textes complets n'ont pas été lus : à faire confirmer par le trésorier ou un comptable.
 [BOFiP, mentions et factures rectificatives](https://bofip.impots.gouv.fr/bofip/142-PGP.html/identifiant=BOI-TVA-DECLA-30-20-20-20-20190925) · [Service-Public, facturation](https://entreprendre.service-public.gouv.fr/vosdroits/F23208?lang=en). Aucun texte trouvé sur la mention « payée » ajoutée après l'émission.
 
-#### Acompte reçu
-- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif.
-- **Virement : trésorier seul**, y compris pour modifier ou supprimer. Le resp. location confirme les chèques.
-- Photo du chèque facultative (elle reste obligatoire pour l'encaissement du solde).
-- Un seul acompte par séjour, modifiable ou supprimable tant qu'aucune facture n'est établie ; ensuite figé.
-- Il apparaît sur le récapitulatif du gardien et sur la facture (« Acompte » dans les paiements reçus), et il est déduit du reste à payer.
+#### Acompte reçu et facture d'acompte
+- Le resp. location et le trésorier confirment la réception : montant (pré-rempli avec l'acompte du bon de réservation, modifiable), date (non future), chèque ou virement, n° facultatif, photo du chèque facultative. **Virement : trésorier seul.**
+- Une **facture d'acompte** est établie à ce moment (série `FAC`, payée dès son émission), envoyée au locataire si la case est cochée (cochée par défaut). Elle ne verrouille pas la saisie du séjour.
+- Elle n'est jamais modifiée. Correction (**trésorier seul**) : une nouvelle facture d'acompte « annule et remplace ». Suppression (**trésorier seul**) : un avoir.
+- La facture du séjour déduit l'acompte par une ligne négative « Acompte versé – facture FAC-AAAA-NNN ». L'acompte ne change plus ensuite.
+- Annulation sans frais : un avoir solde la facture d'acompte, à rembourser (**trésorier seul**). Annulation « acompte seul » ou « base forfaitaire » : la facture d'annulation le déduit.
+- Une demande non confirmée ne peut pas être annulée tant qu'une facture d'acompte est active.
+
+#### Historique
+Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.
 
 #### Règlement et traitements
 - Modes : chèque (photo obligatoire), espèces, virement (réception confirmée par le **trésorier seul**).

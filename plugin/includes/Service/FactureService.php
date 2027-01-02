@@ -74,7 +74,10 @@ class FactureService {
                     $lignes = $this->lignes_en_vigueur( (int) $sejour['id'] );
                 } else {
                     $this->exiger_saisie_complete( $sejour );
-                    $lignes = $this->lignes_de_la_saisie( $sejour, self::tarifs_figes( $config, $existante ) );
+                    $lignes = array_merge(
+                        $this->lignes_de_la_saisie( $sejour, self::tarifs_figes( $config, $existante ) ),
+                        $this->deductions( (int) $sejour['id'] )
+                    );
                 }
 
                 return $payee
@@ -89,9 +92,13 @@ class FactureService {
         return $this->envoyer( $facture, $pdf_content, $envoyer_email );
     }
 
-    /** Une facture, un complément ou un avoir existe-t-il pour ce séjour ? */
+    /** Le séjour a-t-il été facturé ? La facture d'acompte (et son avoir) ne compte pas. */
     public function est_facture( int $sejour_id ): bool {
-        return $this->facture_repo->find_active_by_sejour( $sejour_id ) || $this->facture_repo->find_documents( $sejour_id );
+        if ( $this->facture_repo->find_active_by_sejour( $sejour_id ) ) return true;
+        foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
+            if ( ! self::est_document_acompte( $document ) ) return true;
+        }
+        return false;
     }
 
     /**
@@ -102,10 +109,101 @@ class FactureService {
     public function avant_facturation( int $sejour_id, callable $ecritures ): mixed {
         return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $ecritures ) {
             if ( $this->est_facture( $sejour_id ) ) {
-                throw new ConflictException( "Une facture est établie : l'acompte ne se modifie plus." );
+                throw new ConflictException( "Le séjour est facturé : l'acompte ne se modifie plus." );
             }
             return $ecritures( $ecrits );
         } );
+    }
+
+    /** La facture d'acompte qu'aucun avoir n'a annulée, ou null. */
+    public function acompte_en_vigueur( int $sejour_id ): ?array {
+        $documents = $this->facture_repo->find_documents( $sejour_id );
+        $annulees  = [];
+        foreach ( $documents as $d ) {
+            if ( $d['type'] === 'AVOIR' ) $annulees[] = (int) ( $d['facture_origine_id'] ?? 0 );
+        }
+        $actives = array_filter( $documents, fn( $d ) => $d['type'] === 'ACOMPTE' && ! in_array( (int) $d['id'], $annulees, true ) );
+        return $actives ? end( $actives ) : null;
+    }
+
+    /**
+     * Établit la facture d'acompte, qui annule et remplace la précédente. À appeler dans
+     * avant_facturation(), une fois le paiement enregistré.
+     *
+     * @return array [ la facture, son PDF ]
+     */
+    public function etablir_acompte( int $sejour_id, float $montant, array &$ecrits ): array {
+        Crypto::exiger_cle();
+        $sejour = $this->sejour_service->get_detail( $sejour_id );
+        SejourService::check_non_annule( $sejour );
+        $ancienne = $this->acompte_en_vigueur( $sejour_id );
+        if ( $ancienne ) $this->facture_repo->update( (int) $ancienne['id'], [ 'statut' => 'INVALIDE' ] );
+
+        $libelle = sprintf(
+            'Acompte sur le séjour du %s au %s',
+            date( 'd/m/Y', strtotime( $sejour['date_debut'] ) ),
+            date( 'd/m/Y', strtotime( $sejour['date_fin'] ) )
+        );
+        $ligne = [ 'type_ligne' => 'ACOMPTE', 'libelle' => $libelle, 'quantite' => 1, 'prix_unitaire' => $montant, 'prix_total' => $montant ];
+        return $this->emettre_document( 'ACOMPTE', $sejour, $this->config_repo->get_all(), [ $ligne ], $ancienne, $ecrits );
+    }
+
+    /**
+     * Annule la facture d'acompte par un avoir.
+     *
+     * @param bool $solde avoir sans remboursement à noter (saisie erronée)
+     * @return array [ l'avoir, son PDF ], ou [ null, '' ] sans facture d'acompte
+     */
+    public function annuler_acompte( int $sejour_id, array &$ecrits, bool $solde = true ): array {
+        Crypto::exiger_cle();
+        $acompte = $this->acompte_en_vigueur( $sejour_id );
+        if ( ! $acompte ) return [ null, '' ];
+        return $this->emettre_document(
+            'AVOIR', $this->sejour_service->get_detail( $sejour_id ), $this->config_repo->get_all(),
+            self::opposees( self::lignes_figees( $acompte ) ), $acompte, $ecrits, solde: $solde
+        );
+    }
+
+    /** Envoie par e-mail un document qui vient d'être établi. */
+    public function envoyer_document( array $facture, string $pdf_content, bool $envoyer_email ): array {
+        return $this->envoyer( $facture, $pdf_content, $envoyer_email );
+    }
+
+    /** Tous les documents émis pour un séjour, remplacés compris, du plus ancien au plus récent. */
+    public function historique( int $sejour_id ): array {
+        $documents = $this->facture_repo->find_historique( $sejour_id );
+        return array_map( function ( array $d ) use ( $documents ): array {
+            $remplacee_par = null;
+            $avoirs        = [];
+            foreach ( $documents as $autre ) {
+                if ( (int) ( $autre['facture_origine_id'] ?? 0 ) !== (int) $d['id'] ) continue;
+                if ( $autre['type'] === 'AVOIR' ) $avoirs[] = $autre['numero'];
+                elseif ( $d['statut'] === 'INVALIDE' && $autre['type'] === $d['type'] ) $remplacee_par = $autre['numero'];
+            }
+            return array_intersect_key( $d, array_flip( [ 'id', 'numero', 'type', 'statut', 'montant_total', 'date_emission' ] ) )
+                + [ 'remplacee_par' => $remplacee_par, 'avoirs' => $avoirs,
+                    'pdf_url' => $this->file_service->url_temporaire( $d['pdf_path'] ) ];
+        }, $documents );
+    }
+
+    /** Ligne négative qui reprend, sur la facture du séjour, l'acompte déjà facturé. */
+    private function deductions( int $sejour_id ): array {
+        $acompte = $this->acompte_en_vigueur( $sejour_id );
+        if ( ! $acompte ) return [];
+        $montant = -1 * (float) $acompte['montant_total'];
+        return [ [
+            'type_ligne'    => 'ACOMPTE',
+            'libelle'       => sprintf( 'Acompte versé – facture %s du %s', $acompte['numero'], date( 'd/m/Y', strtotime( $acompte['date_emission'] ) ) ),
+            'quantite'      => 1,
+            'prix_unitaire' => $montant,
+            'prix_total'    => $montant,
+        ] ];
+    }
+
+    /** Facture d'acompte ou son avoir : toutes leurs lignes sont de l'acompte. */
+    private static function est_document_acompte( array $document ): bool {
+        $types = array_unique( array_column( self::lignes_figees( $document ), 'type_ligne' ) );
+        return ( $document['type'] ?? '' ) === 'ACOMPTE' || $types === [ 'ACOMPTE' ];
     }
 
     /** Déverrouille la saisie. La facture en cours reste valable tant qu'aucun document ne la corrige. */
@@ -220,12 +318,22 @@ class FactureService {
         }
         $config = $this->config_repo->get_all();
 
-        [ $facture, $pdf_content ] = $this->tout_ou_rien(
+        $resultat = $this->tout_ou_rien(
             $sejour_id,
             function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie, $tresorier ) {
-                return $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $tresorier, $ecrits );
+                $acompte = $facturation === 'SANS_FRAIS' ? $this->acompte_en_vigueur( (int) $sejour['id'] ) : null;
+                if ( $acompte && ! $tresorier ) {
+                    throw new ForbiddenException( "Un acompte est facturé : seul le trésorier peut annuler sans frais." );
+                }
+                $document = $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $tresorier, $ecrits );
+                if ( ! $acompte ) return $document;
+                // Sans frais : l'acompte est à rendre.
+                $avoir = $this->annuler_acompte( (int) $sejour['id'], $ecrits, solde: false );
+                return $document[0] ? [ $document[0], $document[1], $avoir ] : $avoir;
             }
         );
+        [ $facture, $pdf_content ] = $resultat;
+        if ( isset( $resultat[2] ) ) $this->envoyer( $resultat[2][0], $resultat[2][1], $envoyer_email );
         return $facture ? $this->envoyer( $facture, $pdf_content, $envoyer_email ) : [ 'message' => 'Réservation annulée.' ];
     }
 
@@ -247,6 +355,7 @@ class FactureService {
         $lignes = $facturation === 'SANS_FRAIS' ? [] : $this->lignes_d_annulation( $sejour, self::tarifs_figes( $config, $existante ), $facturation, $avec_energie );
         $this->enregistrer_lignes( $sejour_id, array_map( fn( $l ) => [ 'type' => $l['type_ligne'], 'data' => $l ], $lignes ) );
         $this->sejour_service->marquer_annule( $sejour_id );
+        if ( $lignes ) $lignes = array_merge( $lignes, $this->deductions( $sejour_id ) );
         $sejour = [ 'statut' => 'ANNULE' ] + $sejour;
 
         if ( $existante && $existante['statut'] === 'PAYEE' ) {
@@ -407,7 +516,7 @@ class FactureService {
         if ( $reglee ) $document['statut'] = 'PAYEE';
 
         // Les paiements déjà reçus ne concernent que la facture entière, pas un avoir ni un complément.
-        $pdf_content          = $this->pdf( $document, $type === 'FACTURE' ? $paiements : [] );
+        $pdf_content          = $this->pdf( $document, in_array( $type, [ 'FACTURE', 'ACOMPTE' ], true ) ? $paiements : [] );
         $document['pdf_path'] = $ecrits[] = $this->file_service->save_pdf( $pdf_content, $numero );
         $this->facture_repo->update( (int) $document['id'], [ 'pdf_path' => $document['pdf_path'], 'statut' => $document['statut'] ] );
         $this->compenser( $sejour_id );
@@ -559,6 +668,7 @@ class FactureService {
     private function lignes_en_vigueur( int $sejour_id ): array {
         $lignes = [];
         foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
+            if ( self::est_document_acompte( $document ) ) continue;
             $lignes = array_merge( $lignes, self::lignes_figees( $document ) );
         }
         $lignes = self::regrouper( $lignes );
@@ -677,6 +787,11 @@ class FactureService {
             $document['origine_numero'] = $origine['numero'] ?? '';
             $document['origine_date']   = $origine['date_emission'] ?? '';
         }
+        // La facture d'acompte ne montre que l'acompte ; une facture qui le déduit en ligne ne le reprend pas.
+        $est_acompte = self::est_document_acompte( $document );
+        if ( $est_acompte || in_array( 'ACOMPTE', array_column( self::lignes_figees( $document ), 'type_ligne' ), true ) ) {
+            $paiements = array_values( array_filter( $paiements, fn( $p ) => ( ( $p['type'] ?? '' ) === 'ACOMPTE' ) === $est_acompte ) );
+        }
         return $this->pdf_service->generer(
             $document,
             json_decode( (string) ( $document['periode_snapshot'] ?? '' ), true ) ?: [],
@@ -717,7 +832,11 @@ class FactureService {
             $this->ligne_repo->find_by_sejour( $sejour_id ),
             fn( $l ) => in_array( $l['type_ligne'], [ 'SUPPLEMENT', 'LIBRE' ], true )
         );
-        return array_merge( $apercu, array_values( $saisies ) );
+        $acomptes = array_map(
+            fn( $l ) => [ 'id' => 'apercu-acompte', 'sejour_id' => $sejour_id, 'statut' => 'CONFIRME' ] + $l,
+            $this->deductions( $sejour_id )
+        );
+        return array_merge( $apercu, array_values( $saisies ), $acomptes );
     }
 
     /** Les lignes en vigueur, avec l'identifiant attendu par l'affichage. */

@@ -40,8 +40,12 @@ class SejourStatistiquesService {
             // Facture émise ou payée, frais d'annulation compris
             if ( $sejour['montant_facture'] !== null ) {
                 if ( isset( $facture[ $an ] ) ) $facture[ $an ] += (float) $sejour['montant_facture'];
-            } elseif ( $confirme && isset( $reste[ $an ] ) ) {
-                $reste[ $an ] += $this->estimation( (int) $sejour['id'] );
+            }
+            // Reste à facturer ; une facture d'acompte seule n'en couvre qu'une partie.
+            $deja = (float) ( $sejour['montant_facture'] ?? 0 );
+            $attendu = $sejour['montant_facture'] === null || ! empty( $sejour['sans_facture_finale'] );
+            if ( $attendu && $confirme && isset( $reste[ $an ] ) ) {
+                $reste[ $an ] += max( 0, $this->estimation( (int) $sejour['id'] ) - $deja );
             }
         }
 

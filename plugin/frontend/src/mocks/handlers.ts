@@ -264,10 +264,12 @@ export const handlers = [
   // Acompte
   http.get(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({ montant_propose: 720, modifiable: true, acompte: null })),
   http.post(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({
-    montant_propose: 720, modifiable: true,
+    montant_propose: 720, modifiable: true, facture: 'FAC-2026-001',
     acompte: { id: 1, type: 'ACOMPTE', montant: '720.00', mode: 'CHEQUE', date_paiement: '2026-07-01', reference: '', nb_photos: 0 },
   })),
   http.delete(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({ montant_propose: 720, modifiable: true, acompte: null })),
+
+  http.get(`${BASE}/sejours/:id/factures`, () => HttpResponse.json([])),
 
   // Réservation
   http.get(`${BASE}/sejours/:id/bons`, () => HttpResponse.json({ acompte_defaut: 720, acompte: 720, bons: mockBons })),

@@ -24,6 +24,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
   const [mode, setMode]           = useState<'CHEQUE' | 'VIREMENT'>('CHEQUE')
   const [reference, setReference] = useState('')
   const [photos, setPhotos]       = useState<File[]>([])
+  const [envoyerEmail, setEnvoyerEmail] = useState(true)
   const [message, setMessage]     = useState<string | null>(null)
   const [error, setError]         = useState<string | null>(null)
   const [enCours, setEnCours]     = useState(false)
@@ -46,13 +47,14 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
       .catch(() => setError("Impossible de charger l'acompte."))
   }, [sejour])
 
-  const executer = async (action: () => Promise<Acompte>, succes: string) => {
+  const executer = async (action: () => Promise<Acompte>, succes: (recu: Acompte) => string) => {
     setError(null)
     setMessage(null)
     setEnCours(true)
     try {
-      afficher(await action())
-      setMessage(succes)
+      const resultat = await action()
+      afficher(resultat)
+      setMessage(succes(resultat))
       onChange()
       confirmation.current?.focus()
     } catch (err) {
@@ -71,21 +73,21 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
     }
     void executer(
       async () => acompteApi.enregistrer(sejour.id, {
-        montant: saisi, mode, date, reference,
+        montant: saisi, mode, date, reference, envoyerEmail,
         photos: mode === 'CHEQUE' ? await Promise.all(photos.map(reduirePhoto)) : [],
       }),
-      'Acompte enregistré.',
+      (r) => `Acompte enregistré : facture ${r.facture}.${envoyerEmail && !r.emailEnvoye ? " L'e-mail n'a pas été envoyé." : ''}`,
     )
   }
 
   const supprimer = () => {
-    if (!window.confirm("Supprimer la réception de l'acompte ?")) return
-    void executer(() => acompteApi.supprimer(sejour.id), 'Acompte supprimé.')
+    if (!window.confirm("Supprimer l'acompte ? Un avoir annulera la facture d'acompte.")) return
+    void executer(() => acompteApi.supprimer(sejour.id), () => 'Acompte supprimé par un avoir.')
   }
 
   const recu = data?.acompte
-  // Un virement ne se confirme et ne se corrige que par le trésorier.
-  const saisissable = !!data?.modifiable && (estTresorier || recu?.mode !== 'VIREMENT')
+  // Une facture d'acompte émise ne se corrige que par le trésorier.
+  const saisissable = !!data?.modifiable && sejour.statut !== 'ANNULE' && (estTresorier || !recu)
 
   return (
     <div className={modal.section}>
@@ -96,7 +98,7 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
       {data && (
         <p>
           {recu
-            ? `Reçu le ${formatDateCourt(recu.dateEncaissement)} : ${formatEuros(recu.montant)} par ${recu.mode === 'VIREMENT' ? 'virement' : 'chèque'}${recu.numeroCheque ? ` n° ${recu.numeroCheque}` : ''}.`
+            ? `Reçu le ${formatDateCourt(recu.dateEncaissement)} : ${formatEuros(recu.montant)} par ${recu.mode === 'VIREMENT' ? 'virement' : 'chèque'}${recu.numeroCheque ? ` n° ${recu.numeroCheque}` : ''}. Facture ${data.facture}.`
             : 'Réception non confirmée.'}
         </p>
       )}
@@ -134,9 +136,14 @@ export function AcompteSection({ sejour, estTresorier, onChange }: Props) {
             </>
           )}
 
+          <label style={{ display: 'block' }}>
+            <input type="checkbox" checked={envoyerEmail} onChange={(e) => setEnvoyerEmail(e.target.checked)} />
+            {' '}Envoyer la facture d'acompte au locataire
+          </label>
+
           <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
             <button type="submit" className={styles.tblEdit} disabled={enCours}>
-              {recu ? "Modifier l'acompte" : 'Confirmer la réception'}
+              {recu ? 'Annuler et remplacer la facture' : 'Confirmer la réception'}
             </button>
             {recu && (
               <button type="button" className={styles.tblEdit} disabled={enCours} onClick={supprimer}>

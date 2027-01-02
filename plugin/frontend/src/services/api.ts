@@ -1,4 +1,4 @@
-import type { Acompte,
+import type { Acompte, DocumentHistorique,
   Sejour,
   SejourCategorie,
   LigneSejour,
@@ -787,6 +787,8 @@ function mapAcompte(a: any): Acompte {
   return {
     montantPropose: Number(a.montant_propose),
     modifiable:     Boolean(a.modifiable),
+    facture:        a.facture ?? null,
+    emailEnvoye:    a.email_envoye,
     acompte:        a.acompte ? mapPaiement(a.acompte) : null,
   }
 }
@@ -802,15 +804,26 @@ export const acompteApi = {
     date: string
     reference: string
     photos: Blob[]
+    envoyerEmail: boolean
   }) => {
     const form = new FormData()
     form.append('montant', String(data.montant))
     form.append('mode', data.mode)
     form.append('date_paiement', data.date)
+    if (data.envoyerEmail) form.append('envoyer_email', '1')
     form.append('reference', data.reference)
     data.photos.forEach((photo, i) => form.append('photo[]', photo, `photo-${i + 1}.jpg`))
     return mapAcompte(await envoyer<unknown>(`/sejours/${sejourId}/acompte`, form))
   },
+
+  /** Tous les documents émis pour le séjour, remplacés compris. */
+  historique: async (sejourId: string): Promise<DocumentHistorique[]> =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (await request<any[]>('GET', `/sejours/${sejourId}/factures`)).map((d) => ({
+      id: String(d.id), numero: d.numero, type: d.type, statut: d.statut,
+      montantTotal: Number(d.montant_total), dateEmission: d.date_emission, pdfUrl: d.pdf_url ?? null,
+      remplaceePar: d.remplacee_par ?? null, avoirs: d.avoirs ?? [],
+    })),
 
   supprimer: async (sejourId: string) =>
     mapAcompte(await request<unknown>('DELETE', `/sejours/${sejourId}/acompte`)),

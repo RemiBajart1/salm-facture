@@ -13,6 +13,7 @@ export type TypeLigne =
   | 'TAXE_SEJOUR'
   | 'SUPPLEMENT'
   | 'LIBRE'
+  | 'ACOMPTE'
 
 export type StatutLigne =
   | 'CONFIRME'
@@ -24,7 +25,7 @@ export type StatutFacture =
   | 'PAYEE'
   | 'INVALIDE'
 
-export type TypeDocument = 'FACTURE' | 'AVOIR' | 'COMPLEMENT'
+export type TypeDocument = 'FACTURE' | 'AVOIR' | 'COMPLEMENT' | 'ACOMPTE'
 
 /** Ce qui distingue une erreur sur les montants d'une erreur sur le nom ou l'adresse. */
 export type MotifCorrection = 'MONTANT' | 'ADMINISTRATIF'
@@ -420,7 +421,17 @@ export interface TravailDetail extends Travail {
 export interface Acompte {
   /** Montant retenu sur le bon de réservation */
   montantPropose: number
-  /** Faux dès qu'une facture est établie */
+  /** Faux dès que le séjour est facturé */
   modifiable: boolean
+  /** Numéro de la facture d'acompte en vigueur */
+  facture: string | null
   acompte: Paiement | null
+  emailEnvoye?: boolean
+}
+
+export interface DocumentHistorique extends DocumentFacture {
+  /** Facture qui l'a annulée et remplacée */
+  remplaceePar: string | null
+  /** Numéros des avoirs établis sur ce document */
+  avoirs: string[]
 }

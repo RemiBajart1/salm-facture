@@ -146,6 +146,12 @@ class SejourController {
             'permission_callback' => $gardien_resp,
         ] );
 
+        register_rest_route( self::NS, '/sejours/(?P<id>\d+)/factures', [
+            'methods'             => 'GET',
+            'callback'            => [ $this, 'get_historique' ],
+            'permission_callback' => $any,
+        ] );
+
         register_rest_route( self::NS, '/sejours/(?P<id>\d+)/facture', [
             [
                 'methods'             => 'POST',
@@ -317,6 +323,12 @@ class SejourController {
             AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;
         } );
+    }
+
+    public function get_historique( \WP_REST_Request $request ): \WP_REST_Response {
+        if ( $refus = $this->refus_masque( $request ) ) return $refus;
+
+        return ExceptionHandler::handle( fn() => $this->facture_service->historique( (int) $request->get_param( 'id' ) ) );
     }
 
     public function get_lignes( \WP_REST_Request $request ): \WP_REST_Response {

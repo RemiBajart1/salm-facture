@@ -22,7 +22,7 @@ describe('AcompteSection', () => {
     let recu: FormData | undefined
     server.use(http.post(`${BASE}/sejours/1/acompte`, async ({ request }) => {
       recu = await request.formData()
-      return HttpResponse.json({ montant_propose: 720, modifiable: true, acompte: { ...virement, mode: 'CHEQUE', montant: '720.00', reference: '123' } })
+      return HttpResponse.json({ montant_propose: 720, modifiable: true, facture: 'FAC-2026-001', email_envoye: true, acompte: { ...virement, mode: 'CHEQUE', montant: '720.00', reference: '123' } })
     }))
     const onChange = vi.fn()
     afficher(false, onChange)
@@ -31,7 +31,7 @@ describe('AcompteSection', () => {
     await userEvent.type(screen.getByLabelText('N° du chèque (facultatif)'), '123')
     await userEvent.click(screen.getByRole('button', { name: 'Confirmer la réception' }))
 
-    expect(await screen.findByText('Acompte enregistré.')).toHaveFocus()
+    expect(await screen.findByText(/Acompte enregistré : facture/)).toHaveFocus()
     expect(recu?.get('montant')).toBe('720')
     expect(recu?.get('mode')).toBe('CHEQUE')
     expect(recu?.get('reference')).toBe('123')
@@ -45,7 +45,7 @@ describe('AcompteSection', () => {
     expect(screen.queryByRole('option', { name: 'Virement' })).not.toBeInTheDocument()
   })
 
-  it('laisse un virement en lecture seule au resp. location', async () => {
+  it('laisse un acompte facturé en lecture seule au resp. location', async () => {
     repondre({ acompte: virement })
     afficher()
     expect(await screen.findByText(/par virement n° VIR-9/)).toBeInTheDocument()

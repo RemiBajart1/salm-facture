@@ -11,8 +11,8 @@ use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
 /**
- * Réception de l'acompte d'un séjour : un seul par séjour, corrigeable tant qu'aucune facture
- * n'est établie. Il est ensuite déduit comme tout paiement.
+ * Réception de l'acompte d'un séjour : un seul par séjour, avec sa facture, jamais modifiée mais
+ * annulée et remplacée (ou annulée par un avoir). Plus rien ne change une fois le séjour facturé.
  */
 class AcompteService {
 
@@ -25,7 +25,7 @@ class AcompteService {
         private readonly FileService           $file_service,
     ) {}
 
-    /** @return array { montant_propose, modifiable, acompte: ?array } */
+    /** @return array { montant_propose, modifiable, facture: ?string, acompte: ?array } */
     public function consulter( int $sejour_id ): array {
         // Montant retenu sur le bon de réservation ; vérifie aussi que le séjour existe.
         $propose = (float) $this->bon_service->lister( $sejour_id )['acompte'];
@@ -37,28 +37,32 @@ class AcompteService {
         return [
             'montant_propose' => $propose,
             'modifiable'      => ! $this->facture_service->est_facture( $sejour_id ),
+            'facture'         => $this->facture_service->acompte_en_vigueur( $sejour_id )['numero'] ?? null,
             'acompte'         => $acompte,
         ];
     }
 
     /**
-     * Confirme la réception de l'acompte, ou corrige la saisie précédente.
+     * Confirme la réception de l'acompte et établit sa facture. Une correction (trésorier) annule
+     * et remplace la précédente.
      *
      * @param array $data   { montant, mode: CHEQUE|VIREMENT, date_paiement, reference? }
      * @param array $photos [ ['content' => string, 'mime' => string] ], facultatives
      */
-    public function enregistrer( int $sejour_id, array $data, array $photos, bool $tresorier ): array {
+    public function enregistrer( int $sejour_id, array $data, array $photos, bool $tresorier, bool $envoyer_email = true ): array {
         $acompte = $this->valider( $data );
         $this->exiger_droit_virement( $acompte['mode'], $tresorier );
         $obsoletes = [];
 
-        $this->facture_service->avant_facturation(
+        [ $facture, $pdf ] = $this->facture_service->avant_facturation(
             $sejour_id,
             function ( array &$ecrits ) use ( $sejour_id, $acompte, $photos, $tresorier, &$obsoletes ) {
                 $ancien  = $this->trouver( $sejour_id );
                 $chemins = [];
+                if ( ! $tresorier && ( $ancien || $this->facture_service->acompte_en_vigueur( $sejour_id ) ) ) {
+                    throw new ForbiddenException( "Seul le trésorier corrige une facture d'acompte." );
+                }
                 if ( $ancien ) {
-                    $this->exiger_droit_virement( $ancien['mode'], $tresorier );
                     $chemins = self::photos( $ancien );
                     $this->paiement_repo->delete( (int) $ancien['id'] );
                 }
@@ -78,20 +82,25 @@ class AcompteService {
                     }
                 }
                 if ( $chemins ) $this->paiement_repo->update( $id, [ 'photo_cheque_path' => json_encode( $chemins ) ] );
+                return $this->facture_service->etablir_acompte( $sejour_id, $acompte['montant'], $ecrits );
             }
         );
         // Seulement une fois l'enregistrement validé.
         array_map( $this->file_service->supprimer( ... ), $obsoletes );
+        $facture = $this->facture_service->envoyer_document( $facture, $pdf, $envoyer_email );
 
-        return $this->consulter( $sejour_id );
+        return $this->consulter( $sejour_id ) + [ 'email_envoye' => $facture['email_envoye'] ];
     }
 
+    /** Saisie erronée : le trésorier annule la facture d'acompte par un avoir. */
     public function supprimer( int $sejour_id, bool $tresorier ): array {
-        $obsoletes = $this->facture_service->avant_facturation( $sejour_id, function () use ( $sejour_id, $tresorier ) {
+        if ( ! $tresorier ) throw new ForbiddenException( "Seul le trésorier annule une facture d'acompte." );
+
+        $obsoletes = $this->facture_service->avant_facturation( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
             $ancien = $this->trouver( $sejour_id )
                 ?? throw new NotFoundException( "Aucun acompte pour le séjour #$sejour_id." );
-            $this->exiger_droit_virement( $ancien['mode'], $tresorier );
             $this->paiement_repo->delete( (int) $ancien['id'] );
+            $this->facture_service->annuler_acompte( $sejour_id, $ecrits );
             return self::photos( $ancien );
         } );
         array_map( $this->file_service->supprimer( ... ), $obsoletes );

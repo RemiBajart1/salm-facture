@@ -31,7 +31,7 @@ class PdfService {
         $numero     = esc( $facture['numero'] );
         $type       = $facture['type'] ?? 'FACTURE';
         $avoir      = $type === 'AVOIR';
-        $titre      = match ( $type ) { 'AVOIR' => 'Avoir', 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
+        $titre      = match ( $type ) { 'AVOIR' => 'Avoir', 'ACOMPTE' => "Facture d'acompte", 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
         $reference  = $this->render_reference( $facture, $type );
         $tva        = esc( $facture['mention_tva_snapshot'] ?? '' );
         $date_em    = $facture['date_emission'] ? date( 'd/m/Y', strtotime( $facture['date_emission'] ) ) : date( 'd/m/Y' );

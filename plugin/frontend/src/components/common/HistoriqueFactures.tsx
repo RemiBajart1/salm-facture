@@ -1,0 +1,56 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { acompteApi } from '../../services/api'
+import { formatEuros } from '../../utils/calcul'
+import { formatDateCourt } from '../../utils/dates'
+import { ErrorBanner } from './ErrorBanner'
+import type { DocumentHistorique, TypeDocument } from '../../types'
+
+const NOMS: Record<TypeDocument, string> = {
+  FACTURE: 'Facture', AVOIR: 'Avoir', COMPLEMENT: 'Facture complémentaire', ACOMPTE: "Facture d'acompte",
+}
+
+function etat(d: DocumentHistorique) {
+  if (d.statut === 'INVALIDE') return d.remplaceePar ? `annulée et remplacée par ${d.remplaceePar}` : 'annulée'
+  if (d.avoirs.length > 0) return `avoir ${d.avoirs.join(', ')}`
+  if (d.statut === 'EMISE') return d.type === 'AVOIR' ? 'à rembourser' : 'à régler'
+  return d.type === 'AVOIR' ? 'soldé' : 'payée'
+}
+
+/** Historique des factures d'un séjour. `version` change quand un document a pu être établi. */
+export function HistoriqueFactures({ sejourId, version, actions }: {
+  sejourId: string
+  version?: unknown
+  actions?: (document: DocumentHistorique) => ReactNode
+}) {
+  const [documents, setDocuments] = useState<DocumentHistorique[]>([])
+  const [erreur, setErreur]       = useState(false)
+
+  useEffect(() => {
+    acompteApi.historique(sejourId)
+      .then((recus) => { setDocuments(recus); setErreur(false) })
+      .catch(() => setErreur(true))
+  }, [sejourId, version])
+
+  if (erreur) return <ErrorBanner message="Impossible de charger l'historique des factures." />
+  if (documents.length === 0) return null
+  return (
+    <section>
+      <h3>Historique des factures</h3>
+      <ul>
+        {documents.map((d) => (
+          <li key={d.id}>
+            {NOMS[d.type]} <strong>{d.numero}</strong> du {formatDateCourt(d.dateEmission)} : {formatEuros(d.montantTotal)} ({etat(d)})
+            {d.pdfUrl && (
+              <>
+                {' '}<a href={d.pdfUrl} target="_blank" rel="noreferrer">
+                  Ouvrir<span className="sr-only"> {d.numero} (nouvel onglet)</span>
+                </a>
+              </>
+            )}
+            {actions?.(d)}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

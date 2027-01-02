@@ -25,8 +25,9 @@
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
 | `GET` | `/api/v1/sejours/{id}/acompte` | resp, trésorier | `{montant_propose, modifiable, acompte}` |
-| `POST` | `/api/v1/sejours/{id}/acompte` | resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `montant`, `mode` = `CHEQUE` ou `VIREMENT`, `date_paiement`, `reference` et `photo[]` facultatifs. Confirme ou corrige ; `409` dès qu'une facture existe |
-| `DELETE` | `/api/v1/sejours/{id}/acompte` | resp, trésorier (virement : trésorier) | Supprime la saisie ; `409` dès qu'une facture existe |
+| `POST` | `/api/v1/sejours/{id}/acompte` | resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `montant`, `mode` = `CHEQUE` ou `VIREMENT`, `date_paiement`, `reference` et `photo[]` facultatifs. Établit la facture d'acompte (`envoyer_email` facultatif) ; correction (trésorier) : annule et remplace. `409` dès que le séjour est facturé |
+| `DELETE` | `/api/v1/sejours/{id}/acompte` | trésorier | Annule la facture d'acompte par un avoir ; `409` dès que le séjour est facturé |
+| `GET` | `/api/v1/sejours/{id}/factures` | tous (gardien : séjour confirmé, non annulé) | Historique : factures d'acompte, factures, remplacées (`remplacee_par`), avoirs |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
