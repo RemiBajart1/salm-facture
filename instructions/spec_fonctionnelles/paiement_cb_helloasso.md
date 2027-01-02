@@ -17,6 +17,7 @@ Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference
 - Un document peut être réglé en **plusieurs fois et par plusieurs moyens** (ex. : 800 € par chèque, le solde par CB). Il peut porter plusieurs lignes de chèque, de CB, etc.
 - Le gardien peut proposer un paiement CB d'un **montant partiel**.
 - Le montant proposé est au plus le reste dû.
+- Le gardien peut aussi encaisser un **montant partiel** par chèque ou espèces (ex. : saisir les 800 € par chèque avant la CB).
 - La facture du séjour devient `PAYEE` quand les paiements reçus couvrent son montant ([facturation.md §1.2](facturation.md#12-règles-comptables--émission-paiement-correction)).
 
 ## Proposer un paiement
@@ -29,7 +30,7 @@ Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference
 
 ## Lien sur les documents non réglés
 
-- Tout document à régler porte le lien de paiement **et** son QR code : facture du séjour, facture complémentaire, facture d'annulation et, pour l'acompte, le bon de réservation **(à confirmer)**.
+- Tout document à régler porte le lien de paiement **et** son QR code : facture du séjour, facture complémentaire, facture d'annulation et, pour l'acompte, le bon de réservation.
 - Le lien d'un document paie le reste dû au moment du clic.
 - Après « annule et remplace », l'ancien lien reste utilisable et présente le reste dû à jour.
 - Exception au contenu figé : le PDF « réglé » ne porte plus le lien. Le PDF d'origine, conservé, le porte encore : le lien affiche alors « déjà réglé ».
@@ -53,12 +54,12 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 - Un paiement CB n'est confirmé que par HelloAsso. Ni le gardien ni un autre rôle ne le saisit à la main ; le mode « CB » n'est pas proposé à la saisie.
 - La notification (webhook) sert de déclencheur : le serveur **revérifie** le paiement par l'API (`GET checkout-intents/{id}`) avant de l'enregistrer.
-- Le bouton « Vérifier le paiement » relance cette vérification si la notification n'est pas arrivée.
+- Le bouton « Vérifier le paiement » relance cette vérification si la notification n'est pas arrivée. Resp. location, gardien et trésorier peuvent l'utiliser.
 - Le retour du navigateur après paiement ne prouve rien : il n'affiche qu'un message.
 - Le gardien voit la confirmation dans l'application.
-- La confirmation d'un acompte établit la facture d'acompte, comme une saisie manuelle.
+- Un acompte peut être payé en plusieurs fois. La facture d'acompte, unique par séjour, est établie quand la somme des paiements confirmés atteint l'acompte demandé, comme pour une saisie manuelle.
 - Un paiement reçu pendant une correction ou sur un séjour annulé est **toujours enregistré**, avec une alerte au trésorier.
-- La facture porte une ligne de règlement par paiement confirmé.
+- La facture porte une ligne de règlement par paiement confirmé, libellée **« Paiement CB »** sur le PDF.
 
 ## Annulation d'un paiement CB
 
@@ -74,7 +75,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
 - Le QR code est généré par le serveur (PDF et écran).
-- Le PDF doit avoir un libellé « CB » : aujourd'hui tout mode autre que chèque ou virement s'imprime « Espèces ».
+- Le PDF doit avoir le libellé « Paiement CB » : aujourd'hui tout mode autre que chèque ou virement s'imprime « Espèces ».
 
 ## Sécurité
 
@@ -90,7 +91,4 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 
 ## Questions ouvertes
 
-1. **Acompte non réglé** : la facture d'acompte n'est établie qu'à la réception. Le lien de l'acompte va-t-il bien sur le bon de réservation ?
-2. **Acompte payé en plusieurs fois** : le séjour n'a qu'une facture d'acompte. Proposition : l'établir quand la somme des paiements atteint l'acompte demandé.
-3. **Chèque ou espèces partiels par le gardien** : aujourd'hui il n'encaisse que le solde entier. Proposition : lui permettre un montant partiel, pour saisir « 800 € par chèque » avant la CB.
-4. **CB couvrant l'ancienne facture pendant sa correction** : proposition : ne pas la passer `PAYEE` avant la fin de la correction, sinon seul le trésorier pourrait établir la nouvelle.
+1. **CB couvrant l'ancienne facture pendant sa correction** : proposition : ne pas la passer `PAYEE` avant la fin de la correction, sinon seul le trésorier pourrait établir la nouvelle.

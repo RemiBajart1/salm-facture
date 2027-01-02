@@ -210,8 +210,11 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 |---|---|
 | Quels montants ? | Partiels possibles ; plusieurs moyens et plusieurs paiements sur une même facture. |
 | Qui propose quoi ? | Resp. location : acompte. Gardien : solde, y compris partiel. |
-| Un acompte confirmé produit-il la facture d'acompte ? | Oui. Le cas d'un acompte payé en plusieurs fois reste à trancher. |
+| Un acompte confirmé produit-il la facture d'acompte ? | Oui. Payé en plusieurs fois : la facture d'acompte est établie quand la somme atteint l'acompte demandé. |
 | Comment éviter le double paiement ? | Même lien pour l'e-mail et le QR code ; LocaGest refuse un nouveau checkout quand rien n'est dû (HelloAsso ne bloque pas). |
 | Paiement reçu pendant une correction ou sur un séjour annulé ? | Toujours enregistré, avec alerte au trésorier. |
 | Notification perdue ? | Bouton « Vérifier le paiement ». |
-| Lien sur les documents ? | Lien et QR code sur les documents non réglés, acompte comme solde. Le document porteur pour l'acompte (bon de réservation) reste à confirmer. |
+| Lien sur les documents ? | Lien et QR code sur les documents non réglés, acompte comme solde. Pour l'acompte, sur le bon de réservation. |
+| Le gardien peut-il encaisser un chèque ou des espèces partiels ? | Oui. |
+| Qui peut « Vérifier le paiement » ? | Resp. location, gardien et trésorier. |
+| Comment le PDF désigne-t-il une CB ? | « Paiement CB ». |

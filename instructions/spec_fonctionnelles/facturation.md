@@ -86,6 +86,7 @@ Resp. location, trésorier et gardien voient tous les documents d'un séjour : f
 
 #### Règlement et traitements
 - Modes : chèque (photo obligatoire, prise avec l'appareil photo ou choisie dans la galerie), espèces, virement (réception confirmée par le **trésorier seul**), CB en ligne *(à développer)* : jamais saisie à la main, [confirmée par HelloAsso](paiement_cb_helloasso.md).
+- Le gardien peut encaisser un montant partiel (chèque ou espèces) *(à développer : aujourd'hui, le solde entier)*.
 - Émission, paiement et correction sont en tout ou rien ; deux demandes simultanées sur un même séjour passent l'une après l'autre. L'e-mail part une fois la facture enregistrée.
 - Photos de chèque : consultables par le resp. location et le trésorier sans limite ; par le gardien jusqu'à 7 jours après le départ.
 
