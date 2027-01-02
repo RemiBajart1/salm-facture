@@ -46,7 +46,6 @@ class PageAdminTest extends LocagestUnitTestCase {
     }
 
     private function barre(): object {
-        Functions\when( 'is_admin' )->justReturn( true );
         Functions\when( 'admin_url' )->returnArg();
         Functions\when( 'sanitize_key' )->returnArg();
         return new \WP_Admin_Bar();
@@ -55,6 +54,16 @@ class PageAdminTest extends LocagestUnitTestCase {
     public function test_la_barre_d_administration_mene_a_locagest(): void {
         $this->connecter( [ 'locagest_gardien' ] );
         $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertSame( 'admin.php?page=locagest', $barre->noeuds[0]['href'] );
+    }
+
+    public function test_la_barre_du_site_mene_aussi_a_locagest(): void {
+        $this->connecter( [ 'locagest_tresorier' ] );
+        $barre = $this->barre();
+        Functions\when( 'is_admin' )->justReturn( false );
 
         $this->plugin()->ajouter_lien_barre_admin( $barre );
 

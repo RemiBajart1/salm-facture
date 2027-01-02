@@ -35,6 +35,9 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Compte avec un seul rôle** : aucune barre
 - [ ] **Accessibilité** de la barre sur mobile et ordinateur : clavier, focus visible, zoom 200 %, largeur 320 px
 
+## Barre du haut
+- [ ] **Sur le site public** (barre WordPress affichée) : le lien LocaGest et son icône apparaissent, le menu déroulant ouvre les bonnes pages ; rien pour un compte sans rôle LocaGest
+
 ## Autres modules
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi

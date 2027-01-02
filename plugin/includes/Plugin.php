@@ -283,9 +283,9 @@ class Plugin {
         );
     }
 
-    /** Ajoute un accès à LocaGest dans la barre du haut de l'administration, en plus du menu de gauche. */
+    /** Ajoute un accès à LocaGest dans la barre du haut, dans l'administration comme sur le site. */
     public function ajouter_lien_barre_admin( \WP_Admin_Bar $barre ): void {
-        $roles = is_admin() ? Auth::locagest_roles( wp_get_current_user() ) : [];
+        $roles = Auth::locagest_roles( wp_get_current_user() );
         if ( ! $roles ) {
             return;
         }
