@@ -22,7 +22,9 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [loading, setLoading] = useState(true)
   const [mode, setMode] = useState<ModePaiement>('CHEQUE')
   const [numeroCheque, setNumeroCheque] = useState('')
-  const [photoFiles, setPhotoFiles] = useState<File[]>([])
+  const [photos, setPhotos] = useState<{ id: number; file: File }[]>([])
+  const [annoncePhotos, setAnnoncePhotos] = useState('')
+  const prochainId = useRef(0)
   const appareilRef = useRef<HTMLInputElement>(null)
   const galerieRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
@@ -42,13 +44,18 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       .finally(() => setLoading(false))
   }, [sejour])
 
-  const photoManquante = mode === 'CHEQUE' && photoFiles.length === 0
+  const photoManquante = mode === 'CHEQUE' && photos.length === 0
 
   // Les photos s'ajoutent les unes aux autres : l'appareil photo n'en rend qu'une à la fois.
   const ajouterPhotos = (input: HTMLInputElement) => {
-    const ajoutees = Array.from(input.files ?? [])
+    const ajoutees = Array.from(input.files ?? [], (file) => ({ id: prochainId.current++, file }))
     input.value = ''
-    setPhotoFiles((photos) => [...photos, ...ajoutees])
+    majPhotos([...photos, ...ajoutees])
+  }
+
+  const majPhotos = (suivantes: typeof photos) => {
+    setPhotos(suivantes)
+    setAnnoncePhotos(suivantes.length ? `Photos du chèque : ${suivantes.length}` : 'Aucune photo du chèque')
   }
 
   const handleConfirmer = async () => {
@@ -63,7 +70,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
       const facture = await sejourApi.reglerFacture(sejour.id, {
         mode,
         reference: mode === 'CHEQUE' ? numeroCheque : undefined,
-        photos: mode === 'CHEQUE' ? await Promise.all(photoFiles.map(reduirePhoto)) : undefined,
+        photos: mode === 'CHEQUE' ? await Promise.all(photos.map((p) => reduirePhoto(p.file))) : undefined,
       })
       onReglee?.(facture)
       onNavigate('succes')
@@ -134,16 +141,16 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
               hidden
               onChange={(e) => ajouterPhotos(e.target)}
             />
-            {photoFiles.length > 0 && (
+            {photos.length > 0 && (
               <ul style={{ listStyle: 'none', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {photoFiles.map((f, i) => (
-                  <li key={`${i}-${f.name}`} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--forest)' }}>
+                {photos.map(({ id, file }, i) => (
+                  <li key={id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--forest)' }}>
                     <span aria-hidden="true">✅</span>
-                    <span style={{ flex: 1, overflowWrap: 'anywhere' }}>Photo {i + 1} : {f.name}</span>
+                    <span style={{ flex: 1, overflowWrap: 'anywhere' }}>Photo {i + 1} : {file.name}</span>
                     <button
                       type="button"
                       style={{ minHeight: 32 }}
-                      onClick={() => setPhotoFiles((photos) => photos.filter((_, j) => j !== i))}
+                      onClick={() => majPhotos(photos.filter((p) => p.id !== id))}
                     >
                       Retirer <span className="sr-only">la photo {i + 1}</span>
                     </button>
@@ -151,7 +158,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
                 ))}
               </ul>
             )}
-            <output className="sr-only">{photoFiles.length > 0 ? `Photos du chèque : ${photoFiles.length}` : ''}</output>
+            <output className="sr-only">{annoncePhotos}</output>
             <button type="button" className={styles.photoArea} onClick={() => appareilRef.current?.click()}>
               <span style={{ fontSize: 32 }} aria-hidden="true">📷</span>
               <span style={{ fontSize: 13 }}>Prendre une photo</span>

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { server } from '../../../test/server'
 import { Encaissement } from '../Encaissement'
 
@@ -22,6 +22,19 @@ describe('Encaissement — photo du chèque', () => {
     expect(appareil).not.toHaveAttribute('multiple')
     expect(screen.getByTestId('photo-galerie')).not.toHaveAttribute('capture')
     expect(screen.getByTestId('photo-galerie')).toHaveAttribute('multiple')
+  })
+
+  it('relie chaque bouton à son champ', async () => {
+    await afficher()
+    const appareil = vi.spyOn(screen.getByTestId('photo-appareil'), 'click')
+    const galerie = vi.spyOn(screen.getByTestId('photo-galerie'), 'click')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Prendre une photo' }))
+    expect(appareil).toHaveBeenCalledTimes(1)
+    expect(galerie).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Choisir dans la galerie' }))
+    expect(galerie).toHaveBeenCalledTimes(1)
   })
 
   it('cumule les photos des deux sources et permet de les retirer', async () => {
