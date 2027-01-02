@@ -1,0 +1,12 @@
+/* Contraste du texte sur le fond : 10:1 environ */
+.badge {
+  display: inline-block;
+  align-self: flex-start;
+  background: #fde3ad;
+  color: #4a2800;
+  border: 2px solid #874a19;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 14px;
+  font-weight: 700;
+}

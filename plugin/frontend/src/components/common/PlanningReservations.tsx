@@ -1,3 +1,4 @@
+import { SansGardien, sansGardien } from './SansGardien'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from './ErrorBanner'
@@ -123,7 +124,8 @@ export function PlanningReservations({ gardien, version, onChange }: {
           <li key={`s${sejour.id}`}>
             <strong>Location</strong> du {formatDateCourt(sejour.dateArrivee)} au {formatDateCourt(sejour.dateDepart)}
             {sejour.statut === 'NON_CONFIRME' ? ' (non confirmée)' : ''}
-            {sejour.gardiens && ` — ${sejour.gardiens.length ? `Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}` : 'Pas encore de gardien'}`}
+            {!!sejour.gardiens?.length && ` — Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}`}
+            {sansGardien(sejour) && <> <SansGardien /></>}
             {libellesManques(sejour).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
             {sejour.statut === 'NON_CONFIRME' && !!sejour.propositions?.length && <div>Un gardien s'est déjà proposé</div>}
           </li>

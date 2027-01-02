@@ -35,6 +35,9 @@ Un fil d'Ariane nomme les quatre étapes : **Coordonnées**, **Participants**, *
 - En premier les dates, puis le nom du groupe suivi des nom et prénom du locataire.
 - Le statut « À venir » n'est pas affiché ; les autres (En cours, Facturé, Réglé, Non confirmé…) le sont.
 
+## Carte d'un séjour
+- « Prendre ce séjour » reste visible ; les autres actions (horaires, désistement, checklist, compte-rendu, bon de réservation, facture) sont regroupées sous un menu « Actions », sur tous les écrans.
+- Les boutons sont dans le cadre du séjour.
+
 ## Sur mobile (moins de 768 px)
-- Les actions d'un séjour (checklist, compte-rendu, bon de réservation, facture) sont regroupées sous un menu « Actions ».
 - La vue gardien occupe toute la largeur de l'écran, sans les marges du thème du site.

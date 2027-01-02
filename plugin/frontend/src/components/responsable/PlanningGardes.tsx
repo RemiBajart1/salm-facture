@@ -1,3 +1,4 @@
+import { SansGardien, sansGardien } from '../common/SansGardien'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -103,7 +104,7 @@ export function PlanningGardes() {
                     <td>{periode(s)}</td>
                     <td>{groupe}{s.statut === 'NON_CONFIRME' && ' (non confirmé)'}</td>
                     <td>
-                      {affectes.length === 0 && 'Aucun'}
+                      {affectes.length === 0 && (sansGardien(s) ? <SansGardien /> : 'Aucun')}
                       {affectes.map((g) => (
                         <div key={g.id} style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 4 }}>
                           <span>{g.nom}{g.arrivee && g.depart && ` (${formatCreneau({ arrivee: g.arrivee, depart: g.depart })})`}</span>
