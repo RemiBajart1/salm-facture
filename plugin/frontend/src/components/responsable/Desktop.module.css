@@ -367,17 +367,6 @@ textarea.dformInput {
   cursor: pointer;
 }
 
-.btnRejeter {
-  background: var(--red-dim);
-  border: 1px solid rgba(192, 57, 43, 0.2);
-  border-radius: 6px;
-  padding: 7px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--red);
-  cursor: pointer;
-}
-
 /* ── Résumé catégories tableau ── */
 .summaryRow {
   margin-top: 14px;

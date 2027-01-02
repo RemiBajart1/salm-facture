@@ -51,7 +51,7 @@ Tout utilisateur ayant un rôle LocaGest peut signaler un bug depuis l'applicati
 | **Bon de réservation** | 👁️ Bon valide, après confirmation | ✏️ Confirmation, génération | ❌ | ❌ |
 | **Nouveau séjour** | ❌ | ✏️ Création, édition bon de réservation | ❌ | ❌ |
 | **Configuration** (tarifs hébergement, config globale) | ❌ | ❌                                       | ✏️ Écriture complète | ❌ |
-| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | ❌                                       | ✏️ Gestion catalogue · ✉️ Alerte saisie libre | ✏️ Gestion catalogue · ✉️ Alerte saisie libre |
+| **Suppléments catalogue** | 👁️ Voir le catalogue · ✏️ Saisie (items catalogue + saisies libres) | 👁️ Voir le catalogue                    | ✏️ Gestion catalogue · ✉️ Alerte saisie libre | ✏️ Gestion catalogue · ✉️ Alerte saisie libre |
 | **Pièces de la maison** | ❌ | ❌ | ❌ | ✏️ Configuration (catégories, pièces, ordre) |
 | **Checklist** | ✏️ Saisie (gardiens du séjour) · 👁️ Lecture | ❌                                       | ❌ | ✏️ Gestion des listes (ajout/modif/suppression/ordre) |
 | **Compte-rendu de séjour** | 👁️ Lecture · ✏️ Saisie par les gardiens du séjour jusqu'au séjour suivant | 👁️ Lecture                             | ❌ | ❌ |
