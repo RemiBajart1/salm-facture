@@ -63,6 +63,7 @@ class SejourService {
         }
 
         $this->validate_forfait_categorie_id( $data );
+        $this->valider_previsions( $data );
 
         $nb_nuits  = $this->calc_nb_nuits( $data['date_debut'], $data['date_fin'] );
         if ( $nb_nuits === 0 ) $this->exiger_categories_journee( $data['categories'] );
@@ -139,6 +140,7 @@ class SejourService {
     }
 
     private function appliquer_modification( int $sejour_id, array $data ): array {
+        $this->valider_previsions( $data );
         $sejour = $this->find_or_fail( $sejour_id );
 
         if ( $sejour['statut'] === 'ANNULE' ) {
@@ -469,6 +471,14 @@ class SejourService {
             $valides[ $id ] = [ 'id' => $id, 'nb' => $this->nombre( $ligne['nb'] ?? 0 ) ];
         }
         return array_values( $valides );
+    }
+
+    /** Effectifs prévus et minimum facturé saisis à la réservation : entiers positifs ou nuls. */
+    private function valider_previsions( array $data ): void {
+        if ( isset( $data['min_personnes_total'] ) ) $this->nombre( $data['min_personnes_total'] );
+        foreach ( (array) ( $data['categories'] ?? [] ) as $categorie ) {
+            $this->nombre( $categorie['nb_previsionnel'] ?? 0 );
+        }
     }
 
     private function nombre( mixed $valeur ): int {

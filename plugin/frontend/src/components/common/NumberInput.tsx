@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import styles from './NumberInput.module.css'
+import { useSaisieNombre } from '../../hooks/useSaisieNombre'
 
 interface NumberInputProps {
   value: number
@@ -26,6 +27,7 @@ export function NumberInput({
   onVide,
 }: NumberInputProps) {
   const id = useId()
+  const saisie = useSaisieNombre('entier')
   const [inputValue, setInputValue] = useState(String(value))
 
   // Resynchronisation pendant le rendu : un effet différé pourrait écraser une saisie en cours
@@ -38,15 +40,24 @@ export function NumberInput({
   const suffixe = suffixeBoutons ?? libelle
 
   const handleDecrement = () => {
+    saisie.effacer()
     if (value > min) onChange(value - 1)
   }
 
   const handleIncrement = () => {
+    saisie.effacer()
     if (value < max) onChange(value + 1)
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
+    e.preventDefault()
+    if (e.key === 'ArrowUp') handleIncrement()
+    else handleDecrement()
+  }
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value
+    const raw = saisie.filtrer(e.target.value)
     setInputValue(raw)
     const parsed = parseInt(raw, 10)
     if (!isNaN(parsed) && parsed >= min && parsed <= max) {
@@ -60,15 +71,18 @@ export function NumberInput({
       setInputValue(String(value))
       onVide()
     } else if (isNaN(parsed) || parsed < min) {
+      if (!isNaN(parsed)) saisie.signaler(`Minimum : ${min}.`)
       setInputValue(String(min))
       onChange(min)
     } else if (parsed > max) {
+      saisie.signaler(`Maximum : ${max}.`)
       setInputValue(String(max))
       onChange(max)
     }
   }
 
   return (
+    <div className={styles.bloc}>
     <div className={styles.container}>
       <button
         type="button"
@@ -82,13 +96,15 @@ export function NumberInput({
       <label className="sr-only" htmlFor={id}>{libelle}</label>
       <input
         id={id}
-        type="number"
+        type="text"
+        inputMode="numeric"
+        {...saisie.aria}
         className={styles.input}
         value={inputValue}
         onChange={handleChange}
+        onFocus={saisie.effacer}
         onBlur={handleBlur}
-        min={min}
-        max={max}
+        onKeyDown={handleKeyDown}
         disabled={disabled}
       />
       <button
@@ -100,6 +116,8 @@ export function NumberInput({
         <span aria-hidden="true">+</span>
         <span className="sr-only">Augmenter {suffixe}</span>
       </button>
+    </div>
+    {saisie.message}
     </div>
   )
 }

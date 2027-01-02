@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -101,14 +102,12 @@ export function LignesLibres() {
             <div className={styles.ligneLibreActions}>
               <div className={styles.dformGroup}>
                 <label className={styles.dformLabel} htmlFor={`montant-${ligne.id}`}>Montant validé{' '}<span className="sr-only">pour {ligne.designation}</span></label>
-                <input
+                <ChampNombre
+                  format="montant"
                   id={`montant-${ligne.id}`}
                   className={styles.dformInput}
-                  type="text"
                   value={montantsValides[ligne.id] ?? ''}
-                  onChange={(e) =>
-                    setMontantsValides((prev) => ({ ...prev, [ligne.id]: e.target.value }))
-                  }
+                  onChange={(v) => setMontantsValides((prev) => ({ ...prev, [ligne.id]: v }))}
                   style={{ width: 90, padding: '8px 10px' }}
                 />
               </div>

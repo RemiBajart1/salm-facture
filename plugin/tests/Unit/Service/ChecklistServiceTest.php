@@ -180,4 +180,13 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->expectException( InvalidInputException::class );
         $this->service->ordonner_items( [ 3, 4 ] );
     }
+
+    public function test_saisir_refuse_un_nombre_negatif(): void {
+        $this->sejour();
+        $this->item( 'NOMBRE' );
+        $this->repo->shouldNotReceive( 'save_saisie' );
+
+        $this->expectException( InvalidInputException::class );
+        $this->service->saisir( 1, 5, '-3', 7 );
+    }
 }

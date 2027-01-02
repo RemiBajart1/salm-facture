@@ -116,7 +116,7 @@ describe('Checklist', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
     await userEvent.click(screen.getByRole('button', { name: 'Retirer 100 litres : Cuve' }))
-    const champ = screen.getByRole('spinbutton')
+    const champ = screen.getByRole('textbox')
     await userEvent.clear(champ)
     await userEvent.type(champ, '40001')
     await userEvent.tab()
@@ -176,6 +176,6 @@ describe('Checklist', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Ajouter 100 litres : Cuve' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Non enregistré')
-    expect(screen.getByRole('spinbutton')).toHaveValue(1200)
+    expect(screen.getByRole('textbox')).toHaveValue('1200')
   })
 })

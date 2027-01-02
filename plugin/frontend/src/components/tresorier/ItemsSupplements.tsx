@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -39,12 +41,17 @@ export function ItemsSupplements() {
 
   const handleCreate = async () => {
     if (!newNom || !newPrix) return
+    const prix = lireMontant(newPrix)
+    if (prix === null) {
+      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      return
+    }
     setSaving(true)
     setActionError(null)
     try {
       const created = await adminApi.createItem({
         designation: newNom,
-        prixUnitaire: parseFloat(newPrix.replace(',', '.')),
+        prixUnitaire: prix,
         unite: newUnite,
         categorie: newCategorie,
         actif: true,
@@ -77,11 +84,16 @@ export function ItemsSupplements() {
 
   const handleSaveEdit = async () => {
     if (!editingId) return
+    const prix = lireMontant(editPrix)
+    if (prix === null) {
+      setActionError('Indiquez un prix valide (exemple : 16,00).')
+      return
+    }
     setActionError(null)
     try {
       const updated = await adminApi.updateItem(editingId, {
         designation: editNom,
-        prixUnitaire: parseFloat(editPrix.replace(',', '.')),
+        prixUnitaire: prix,
         unite: editUnite,
         categorie: editCategorie,
       })
@@ -218,10 +230,10 @@ export function ItemsSupplements() {
                   {editingId === item.id ? (
                     <>
                     <label className="sr-only" htmlFor={`prix-${item.id}`}>Prix de {item.designation}</label>
-                    <input
+                    <ChampNombre format="montant"
                       className={styles.dformInput}
                       id={`prix-${item.id}`} value={editPrix}
-                      onChange={(e) => setEditPrix(e.target.value)}
+                      onChange={setEditPrix}
                       style={{ width: 80, padding: '6px 10px' }}
                     />
                     </>
@@ -303,11 +315,10 @@ export function ItemsSupplements() {
         </div>
         <div>
           <label className={`${styles.tnfLabel} requis`} htmlFor="nouvel-item-prix">Prix (€)</label>
-          <input
+          <ChampNombre format="montant"
             className={styles.tnfInput}
-            type="text"
             id="nouvel-item-prix" required value={newPrix}
-            onChange={(e) => setNewPrix(e.target.value)}
+            onChange={setNewPrix}
             placeholder="3,00"
           />
         </div>

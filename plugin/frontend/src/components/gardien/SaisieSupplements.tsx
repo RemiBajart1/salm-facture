@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 import { NumberInput } from '../common/NumberInput'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -33,6 +35,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     { description: '', montant: '' },
   ])
   const [saving, setSaving] = useState(false)
+  const [erreursLibres, setErreursLibres] = useState<Record<string, string>>({})
   const [saisies, setSaisies] = useState<LigneSejour[]>([])
   const [saveError, setSaveError] = useState<string | null>(null)
   const [locked, setLocked] = useState(false)
@@ -118,6 +121,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
   }
 
   const handleLigneLibreChange = (idx: number, field: 'description' | 'montant', value: string) => {
+    setErreursLibres((prev) => ({ ...prev, [`${field}-${idx}`]: '' }))
     setLignesLibres((prev) =>
       prev.map((l, i) => (i === idx ? { ...l, [field]: value } : l)),
     )
@@ -134,8 +138,32 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
     }
   }
 
+  /** Une ligne commencée doit être complète : sinon elle serait oubliée sans le dire. */
+  const verifierLignesLibres = () => {
+    const erreurs: Record<string, string> = {}
+    lignesLibres.forEach((l, idx) => {
+      const description = l.description.trim()
+      const montant = l.montant.trim()
+      if (!description && !montant) return
+      if (!description) erreurs[`description-${idx}`] = 'Ajoutez une description, ou effacez le montant.'
+      if (lireMontant(montant) === null) erreurs[`montant-${idx}`] = 'Indiquez un montant (exemple : 12,50), ou effacez la description.'
+    })
+    setErreursLibres(erreurs)
+    return Object.keys(erreurs).length === 0
+  }
+
+  const erreurLibre = (cle: string) =>
+    erreursLibres[cle] && <span id={`erreur-${cle}`} role="alert" className="erreur-saisie">{erreursLibres[cle]}</span>
+
+  const ariaLibre = (cle: string) =>
+    erreursLibres[cle] ? { 'aria-invalid': true, 'aria-describedby': `erreur-${cle}` } : {}
+
   const handleSubmit = async () => {
     if (!sejour) return
+    if (!verifierLignesLibres()) {
+      setSaveError('Une saisie libre est incomplète : voir le message sous le champ.')
+      return
+    }
     setSaving(true)
     setSaveError(null)
     try {
@@ -177,7 +205,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
             sejourApi.addSupplement(sejour.id, {
               designation: l.description.trim(),
               quantite: 1,
-              prixUnitaire: parseFloat(l.montant.replace(',', '.')),
+              prixUnitaire: lireMontant(l.montant)!,
             }),
           ),
         )
@@ -337,21 +365,24 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
                   value={ligne.description}
                   onChange={(e) => handleLigneLibreChange(idx, 'description', e.target.value)}
                   placeholder="Ex: Drap taché (1)"
+                  {...ariaLibre(`description-${idx}`)}
                 />
+                {erreurLibre(`description-${idx}`)}
               </div>
               <div className={styles.formGroup}>
                 <label className={styles.formLabel} htmlFor={`libre-montant-${idx}`}>
                   Montant estimé (€)
                 </label>
-                <input
+                <ChampNombre
+                  format="montant"
                   id={`libre-montant-${idx}`}
                   className={styles.formInput}
-                  type="text"
-                  inputMode="decimal"
                   value={ligne.montant}
-                  onChange={(e) => handleLigneLibreChange(idx, 'montant', e.target.value)}
+                  onChange={(v) => handleLigneLibreChange(idx, 'montant', v)}
                   placeholder="0,00"
+                  {...ariaLibre(`montant-${idx}`)}
                 />
+                {erreurLibre(`montant-${idx}`)}
               </div>
             </div>
           ))}

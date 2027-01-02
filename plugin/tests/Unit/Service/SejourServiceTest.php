@@ -500,4 +500,14 @@ class SejourServiceTest extends LocagestUnitTestCase {
 
         $this->assertSame( [], $result['items'][0]['categories'] );
     }
+
+    public function test_creer_refuse_un_effectif_prevu_negatif(): void {
+        $this->sejour_repo->shouldNotReceive( 'create' );
+
+        $this->expectExceptionMessage( 'nombres positifs' );
+        $this->service->creer( [
+            'date_debut' => '2025-07-11', 'date_fin' => '2025-07-13', 'tarif_forfait_categorie_id' => 1,
+            'categories' => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => -2 ] ],
+        ] );
+    }
 }

@@ -157,4 +157,9 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $result = $this->service->promouvoir( 10, [ 'categorie_item' => 'CASSE' ] );
         $this->assertSame( 'Casse verre', $result['libelle'] );
     }
+
+    public function test_create_echoue_si_prix_illisible(): void {
+        $this->expectException( InvalidInputException::class );
+        $this->service->create( [ 'libelle' => 'Test', 'categorie' => 'CASSE', 'prix_unitaire' => 'abc' ] );
+    }
 }

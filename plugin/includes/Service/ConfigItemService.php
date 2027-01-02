@@ -104,7 +104,7 @@ class ConfigItemService {
             }
         }
         if ( ! $partial || isset( $data['prix_unitaire'] ) ) {
-            if ( ! isset( $data['prix_unitaire'] ) || $data['prix_unitaire'] < 0 ) {
+            if ( ! is_numeric( $data['prix_unitaire'] ?? null ) || $data['prix_unitaire'] < 0 ) {
                 throw new InvalidInputException( 'Le prix unitaire doit être ≥ 0.' );
             }
         }

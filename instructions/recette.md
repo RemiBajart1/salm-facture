@@ -42,6 +42,13 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 ## Barre du haut
 - [ ] **Sur le site public** (barre WordPress affichée) : le lien LocaGest et son icône apparaissent, le menu déroulant ouvre les bonnes pages ; rien pour un compte sans rôle LocaGest
 
+## Saisie des nombres
+
+- [ ] Sur ordinateur **et** sur téléphone : taper « -5 », « 1e3 », des lettres dans un effectif, un supplément libre, un acompte, un prix du catalogue ; vérifier que le caractère est ignoré et que le message est lisible.
+- [ ] Le message sous un sélecteur − / + ne décale pas la ligne de façon gênante (zoom 200 %, écran de 320 px).
+- [ ] Le clavier numérique s'affiche sur téléphone.
+- [ ] Supplément libre avec montant sans description : le message bloque le passage au récapitulatif.
+
 ## Autres modules
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi

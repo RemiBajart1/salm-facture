@@ -17,6 +17,10 @@ class AdminController {
 
     private const NS = 'locagest/v1';
 
+    /** Réglages qui attendent un nombre (entier ou montant). */
+    private const REGLAGES_ENTIERS  = [ 'min_personnes_defaut', 'min_personnes_journee', 'energie_nb_nuits', 'delai_reglement_jours' ];
+    private const REGLAGES_MONTANTS = [ 'energie_prix_nuit', 'taxe_adulte_nuit', 'taxe_enfant_nuit', 'prix_journee_seule', 'prix_carte_membre' ];
+
     public function __construct(
         private readonly TarifPersonneRepository $tarif_repo,
         private readonly ConfigSiteRepository    $config_repo,
@@ -187,6 +191,15 @@ class AdminController {
         } );
     }
 
+    private function valider_reglage( string $cle, string $valeur ): void {
+        if ( in_array( $cle, self::REGLAGES_ENTIERS, true ) && ! ctype_digit( $valeur ) ) {
+            throw new InvalidInputException( "Réglage $cle : un nombre entier positif est attendu." );
+        }
+        if ( in_array( $cle, self::REGLAGES_MONTANTS, true ) && ! ( is_numeric( $valeur ) && $valeur >= 0 ) ) {
+            throw new InvalidInputException( "Réglage $cle : un montant positif est attendu." );
+        }
+    }
+
     private function valider_tarif( array $data, bool $partiel = false ): array {
         if ( ! $partiel || isset( $data['nom'] ) ) {
             $data['nom'] = sanitize_text_field( (string) ( $data['nom'] ?? '' ) );
@@ -218,6 +231,7 @@ class AdminController {
                     if ( str_starts_with( $cle, 'email' ) && $valeur !== '' && ! is_email( $valeur ) ) {
                         throw new InvalidInputException( 'Adresse e-mail invalide.' );
                     }
+                    $this->valider_reglage( $cle, $valeur );
                     $map[ $cle ] = $valeur;
                 }
             }

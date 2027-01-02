@@ -39,8 +39,8 @@ describe('NouveauSejour', () => {
     )
     render(<NouveauSejour sejour={sejour} onEnregistre={onEnregistre} />)
 
-    const quantite = await screen.findByRole('spinbutton', { name: 'Location de verres' })
-    expect(quantite).toHaveValue(12)
+    const quantite = await screen.findByRole('textbox', { name: 'Location de verres' })
+    expect(quantite).toHaveValue('12')
     await userEvent.click(screen.getByRole('button', { name: 'Augmenter Location de verres' }))
     const effectif = screen.getByLabelText('Effectif Extérieur')
     await userEvent.clear(effectif)

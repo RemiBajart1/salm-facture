@@ -32,7 +32,7 @@ function afficher(onPatch: (body: unknown) => void = () => {}, donnees: object =
 
 const champ = async (nuit: number, nom: string) => {
   const nuits = await screen.findAllByRole('group', { name: /Nuit du/ }, { timeout: 5000 })
-  return within(nuits[nuit]).getByRole('spinbutton', { name: nom })
+  return within(nuits[nuit]).getByRole('textbox', { name: nom })
 }
 
 const saisir = async (element: HTMLElement, valeur: string) => {
@@ -94,7 +94,7 @@ describe('SaisiePersonnes', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Recopier la nuit précédente' }))
 
-    expect(await champ(1, "Nombre d'enfants")).toHaveValue(5)
-    expect(await champ(1, "Nombre d'adultes")).toHaveValue(30)
+    expect(await champ(1, "Nombre d'enfants")).toHaveValue('5')
+    expect(await champ(1, "Nombre d'adultes")).toHaveValue('30')
   })
 })

@@ -73,6 +73,8 @@ SES_FROM=noreply@ucjgsalm.org
 |---|---|
 | `409 CONFLICT` | Modification d'un séjour avec facture `EMISE` ou `PAYEE` sans correction ouverte ; règlement pendant une correction ou sans solde dû |
 
+**Nombres** : toute valeur négative ou non numérique est refusée en 400 (prix, quantités, effectifs prévus, minimum de personnes, acompte, réglages numériques de `/admin/config`, relevés `NOMBRE` des checklists).
+
 ## Checklists
 
 | Méthode | Route | Rôle | Description |

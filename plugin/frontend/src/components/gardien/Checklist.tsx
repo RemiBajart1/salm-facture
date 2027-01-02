@@ -6,6 +6,8 @@ import type { ChecklistItem, ChecklistsSejour } from '../../types'
 import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
 import { TravailForm } from '../travaux/TravailForm'
 import { checklistApi, travailApi } from '../../services/api'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 
 export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
@@ -52,7 +54,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     if (valeur === precedente) return
 
     let message = ''
-    if (item.type === 'NOMBRE' && Number.isNaN(Number(valeur.replace(',', '.')))) {
+    if (item.type === 'NOMBRE' && valeur !== '' && lireMontant(valeur) === null) {
       message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
     } else if (item.type === 'LITRES' && !(/^\d*$/.test(valeur) && Number(valeur) <= LITRES_MAX)) {
       message = 'Écrivez un nombre de litres entre 0 et 40 000 (exemple : 1200).'
@@ -83,20 +85,20 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const ariaErreur = (itemId: string) =>
     erreurs[itemId] ? { 'aria-invalid': true, 'aria-describedby': `erreur-${itemId}` } : {}
 
-  const champ = (item: ChecklistItem) => (
-    <input
-      id={`item-${item.id}`}
-      {...ariaErreur(item.id)}
-      className={styles.formInput}
-      type="text"
-      inputMode={item.type === 'NOMBRE' ? 'decimal' : 'text'}
-      maxLength={500}
-      value={item.valeur}
-      disabled={!data.modifiable}
-      onChange={(e) => setValeur(item.id, e.target.value)}
-      onBlur={(e) => enregistrer(item, e.target.value)}
-    />
-  )
+  const champ = (item: ChecklistItem) => {
+    const props = {
+      id: `item-${item.id}`,
+      className: styles.formInput,
+      maxLength: 500,
+      value: item.valeur,
+      disabled: !data.modifiable,
+      onBlur: (e: React.FocusEvent<HTMLInputElement>) => enregistrer(item, e.target.value),
+      ...ariaErreur(item.id),
+    }
+    return item.type === 'NOMBRE'
+      ? <ChampNombre {...props} format="montant" onChange={(valeur) => setValeur(item.id, valeur)} />
+      : <input {...props} type="text" onChange={(e) => setValeur(item.id, e.target.value)} />
+  }
 
   return (
     <div className={styles.scrollArea}>
