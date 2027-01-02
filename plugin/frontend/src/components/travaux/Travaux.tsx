@@ -23,6 +23,8 @@ export function Travaux() {
   const [page, setPage] = useState(0)
   const [taille, setTaille] = useState(10)
   const [avertissement, setAvertissement] = useState('')
+  /** Envoi d'un nouveau signalement en cours : le quitter ferait perdre le compte des photos en échec. */
+  const [envoi, setEnvoi] = useState(false)
   /** Tout changement de filtre ramène à la première page. */
   function filtrer<T>(changer: (valeur: T) => void) {
     return (valeur: T) => { changer(valeur); setPage(0) }
@@ -38,7 +40,7 @@ export function Travaux() {
   if (ouvert !== null) {
     return (
       <div className={styles.scrollArea}>
-        <button type="button" className={styles.libreBtn} onClick={() => { setAvertissement(''); setOuvert(null) }}><span aria-hidden="true">←</span> Tous les travaux</button>
+        <button type="button" className={styles.libreBtn} disabled={envoi} onClick={() => { setAvertissement(''); setOuvert(null) }}><span aria-hidden="true">←</span> Tous les travaux</button>
         {ouvert === 'nouveau' ? (
           <TravailForm
             brouillon="nouveau"
@@ -46,9 +48,9 @@ export function Travaux() {
             onEnregistrer={async (saisie, photos, suivi) => {
               const { id, nonEnvoyees } = await travailApi.creer(saisie, photos, suivi)
               setAvertissement(messagePhotos(nonEnvoyees))
-              // Parti voir la liste pendant l'envoi : on ne le ramène pas de force sur la fiche.
-              setOuvert((actuel) => (actuel === 'nouveau' ? id : actuel))
+              setOuvert(id)
             }}
+            onEnvoi={setEnvoi}
           />
         ) : (
           <TravailFiche travailId={ouvert} avertissement={avertissement} />
@@ -76,8 +78,6 @@ export function Travaux() {
   return (
     <div className={styles.scrollArea}>
       {erreur && <ErrorBanner message={erreur} />}
-      {/* Photos en échec alors qu'on était revenu à la liste pendant l'envoi */}
-      {avertissement && <ErrorBanner message={avertissement} />}
       <button type="button" className="btn-primary" onClick={() => setOuvert('nouveau')}>+ Nouveau signalement</button>
 
       <div className={styles.formGroup}>
@@ -104,7 +104,7 @@ export function Travaux() {
       <ul className={styles.sejourList}>
         {affiches.map((t) => (
           <li key={t.id}>
-          <button type="button" className={styles.sejourListCard} onClick={() => { setAvertissement(''); setOuvert(t.id) }}>
+          <button type="button" className={styles.sejourListCard} onClick={() => setOuvert(t.id)}>
             <div className={styles.sejourListHeader}>
               <div className={styles.sejourListDates}>
                 {t.urgent && <><span aria-hidden="true">🚨</span> <span className="sr-only">Urgent : </span></>}{t.titre}

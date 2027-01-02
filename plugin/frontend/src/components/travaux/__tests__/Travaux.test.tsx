@@ -169,6 +169,11 @@ describe('Travaux', () => {
     await userEvent.type(piece, 'chaufferie')
     await userEvent.click(screen.getByLabelText('Titre'))
     expect(piece).toHaveValue('Sous-sol / Chaufferie')
+
+    await userEvent.type(piece, 'chambr')
+    await userEvent.click(screen.getByRole('button', { name: 'Masquer la liste des pièces' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Pièce inchangée')
+    expect(piece).toHaveValue('Sous-sol / Chaufferie')
   })
 
   it('tente toutes les photos et compte les échecs sans recréer le signalement', async () => {
@@ -191,9 +196,8 @@ describe('Travaux', () => {
     fetch.mockRestore()
   })
 
-  it('signale dans la liste les photos perdues si on a quitté pendant l’envoi', async () => {
-    let terminer!: (r: { id: string; nonEnvoyees: number }) => void
-    const creer = vi.spyOn(travailApi, 'creer').mockReturnValue(new Promise((resolve) => { terminer = resolve }))
+  it('ne permet pas de quitter le formulaire pendant l’envoi', async () => {
+    const creer = vi.spyOn(travailApi, 'creer').mockReturnValue(new Promise(() => {}))
     render(<Travaux />)
     await userEvent.click(await screen.findByRole('button', { name: '+ Nouveau signalement' }))
     await userEvent.type(screen.getByLabelText('Titre'), 'Vitre')
@@ -201,10 +205,8 @@ describe('Travaux', () => {
     await userEvent.type(screen.getByLabelText('Description du problème'), 'Fendue')
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Tous les travaux' }))
-    terminer({ id: '3', nonEnvoyees: 2 })
-
-    expect(await screen.findByText(/2 photo\(s\) non envoyée/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Tous les travaux' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Annuler' })).toBeDisabled()
     creer.mockRestore()
   })
 

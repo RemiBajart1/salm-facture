@@ -43,7 +43,7 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
     const exactes = categories.flatMap((c) => c.pieces
       .filter((p) => [p.nom, lieu(c.nom, p.nom)].some((nom) => normaliser(nom) === texte)))
     if (exactes.length === 1) onChange(exactes[0]!.id)
-    else if (texte && !valeur) setAbandon(true)
+    else if (texte) setAbandon(true)
     fermer()
   }
   const choisir = (id: string) => {
@@ -89,20 +89,22 @@ export function SelectPiece({ categories, valeur, libelleActuel, onChange }: Sel
           onFocus={(e) => e.target.select()}
           onClick={(e) => { if (!ouverte) { setOuverte(true); e.currentTarget.select() } }}
           aria-invalid={(abandon && !valeur) || undefined}
-          aria-describedby={abandon && !valeur ? 'travail-piece-erreur' : undefined}
+          aria-describedby={abandon ? 'travail-piece-erreur' : undefined}
           onChange={(e) => { setSaisie(e.target.value); setOuverte(true); setAbandon(false) }}
         />
         <button type="button" className={styles.comboBouton}
           // Sans cela, le champ perd le focus avant le clic (Safari) et la liste se rouvre aussitôt.
           onMouseDown={(e) => e.preventDefault()}
           // Le focus doit rester dans le composant : c'est sa sortie qui referme la liste.
-          onClick={(e) => { e.currentTarget.focus(); if (ouverte) fermer(); else setOuverte(true) }}>
+          onClick={(e) => { e.currentTarget.focus(); if (ouverte) quitter(); else setOuverte(true) }}>
           <span aria-hidden="true">{ouverte ? '▲' : '▼'}</span>
           <span className="sr-only">{ouverte ? 'Masquer' : 'Afficher'} la liste des pièces</span>
         </button>
       </div>
-      {abandon && !valeur && (
-        <p id="travail-piece-erreur" role="alert">Pièce non choisie : appuyez sur une pièce de la liste.</p>
+      {abandon && (
+        <p id="travail-piece-erreur" role="alert">
+          {valeur ? 'Pièce inchangée' : 'Pièce non choisie'} : appuyez sur une pièce de la liste.
+        </p>
       )}
       {ouverte && (
         <ul ref={liste} className={styles.comboListe} onMouseDown={(e) => e.preventDefault()}>

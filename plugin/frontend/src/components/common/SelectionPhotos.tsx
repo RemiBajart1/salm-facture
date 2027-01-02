@@ -15,7 +15,8 @@ export function SelectionPhotos({ selection, desactive = false }: {
   return (
     <div ref={zone}>
       {erreur && <ErrorBanner message={erreur} />}
-      <Vignettes photos={photos} onRetirer={(id, rang) => { retenir(rang); retirer(Number(id)) }} />
+      <Vignettes photos={photos} desactive={preparation || desactive}
+        onRetirer={(id, rang) => { retenir(rang); retirer(Number(id)) }} />
       <output>{preparation ? 'Préparation des photos…' : annonce}</output>
       <ChoixPhotos envoi={preparation || desactive} onChoisir={(fichiers) => void ajouter(fichiers)} />
     </div>

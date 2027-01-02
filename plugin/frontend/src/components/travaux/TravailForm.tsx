@@ -37,9 +37,10 @@ interface TravailFormProps {
   /** `suivi` est appelé dès que le signalement existe, puis après chaque photo */
   onEnregistrer: (saisie: SaisieTravail, photos: Blob[], suivi: (photosTraitees: number) => void) => Promise<unknown>
   onAnnuler: () => void
+  onEnvoi?: (enCours: boolean) => void
 }
 
-export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, onAnnuler }: TravailFormProps) {
+export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, onAnnuler, onEnvoi }: TravailFormProps) {
   const cle = `locagest-travail-${brouillon}`
   // Seul un signalement existant (dont la pièce a un libellé) peut avoir changé entre-temps
   const origine = libellePiece ? signature(initial ?? {}) : ''
@@ -77,6 +78,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
   const enregistrer = async () => {
     setErreur(null)
     setEnvoi(true)
+    onEnvoi?.(true)
     try {
       // Le brouillon part dès la création : une page rechargée pendant l'envoi des photos ne doit pas doubler le signalement.
       await onEnregistrer(saisie, selection.images, (n) => { localStorage.removeItem(cle); setTraitees(n) })
@@ -85,6 +87,7 @@ export function TravailForm({ brouillon, initial, libellePiece, onEnregistrer, o
       setErreur(messageRefus(err, [400, 409]) ?? 'Non enregistré, veuillez réessayer.')
     } finally {
       setEnvoi(false)
+      onEnvoi?.(false)
     }
   }
 
