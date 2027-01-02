@@ -73,6 +73,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
 - Le QR code est généré par le serveur (PDF et écran).
+- Le PDF doit avoir un libellé « CB » : aujourd'hui tout mode autre que chèque ou virement s'imprime « Espèces ».
 
 ## Sécurité
 
@@ -91,3 +92,4 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 1. **Acompte non réglé** : la facture d'acompte n'est établie qu'à la réception. Le lien de l'acompte va-t-il bien sur le bon de réservation ?
 2. **Acompte payé en plusieurs fois** : le séjour n'a qu'une facture d'acompte. Proposition : l'établir quand la somme des paiements atteint l'acompte demandé.
 3. **Chèque ou espèces partiels par le gardien** : aujourd'hui il n'encaisse que le solde entier. Proposition : lui permettre un montant partiel, pour saisir « 800 € par chèque » avant la CB.
+4. **CB couvrant l'ancienne facture pendant sa correction** : proposition : ne pas la passer `PAYEE` avant la fin de la correction, sinon seul le trésorier pourrait établir la nouvelle.
