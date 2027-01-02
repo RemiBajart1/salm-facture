@@ -47,6 +47,7 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
             $facture_repo, $ligne_repo, Mockery::mock( PaiementRepository::class ), $config,
             Mockery::mock( LocataireRepository::class ), new FactureCalculService(), Mockery::mock( PdfService::class ),
             Mockery::mock( FileService::class ), Mockery::mock( EmailService::class ), $sejour, Mockery::mock( \Locagest\Utils\Transaction::class ),
+            Mockery::mock( \Locagest\Service\GardeService::class )->shouldReceive( 'prenoms' )->andReturn( '' )->getMock(),
         ) )->lignes( 1 );
     }
 

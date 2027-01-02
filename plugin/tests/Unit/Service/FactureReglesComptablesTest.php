@@ -94,6 +94,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->service = new FactureService(
             $repo, $lignes, $paiements, $config, Mockery::mock( LocataireRepository::class ),
             new FactureCalculService(), $pdf, $fichiers, Mockery::mock( EmailService::class ), $sejours, $transaction,
+            Mockery::mock( \Locagest\Service\GardeService::class )->shouldReceive( 'prenoms' )->andReturn( 'Marie et Paul' )->getMock(),
         );
     }
 
@@ -185,6 +186,16 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
 
         $this->assertSame( -25.0, $this->paiements[1]['montant'] );
         $this->assertSame( 'PAYEE', $this->factures[ $avoir['id'] ]['statut'] );
+    }
+
+    public function test_les_gardiens_sont_cites_sur_la_facture_pas_sur_l_avoir(): void {
+        $this->facturer_et_encaisser();
+        $this->service->ouvrir_correction( 1, true );
+        $this->service->generer( 1, false, true, 'ADMINISTRATIF' );
+
+        $cites = array_column( $this->factures, 'accueil_snapshot', 'type' );
+        $this->assertSame( 'Marie et Paul', $cites['FACTURE'] );
+        $this->assertSame( '', $cites['AVOIR'] );
     }
 
     public function test_sous_facturation_une_facture_complementaire(): void {

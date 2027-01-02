@@ -14,6 +14,8 @@ export const REGLAGES_NOMBRE: Record<string, FormatSaisie> = {
   min_personnes_journee: 'entier',
   energie_nb_nuits:      'entier',
   delai_reglement_jours: 'entier',
+  garde_rappel_1_jours:  'entier',
+  garde_rappel_2_jours:  'entier',
   energie_prix_nuit:     'montant',
   taxe_adulte_nuit:      'montant',
   taxe_enfant_nuit:      'montant',

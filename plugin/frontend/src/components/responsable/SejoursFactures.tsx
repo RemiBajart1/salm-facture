@@ -367,6 +367,7 @@ export function SejoursFactures() {
                   </button>
                 </th>
                 <th scope="col">Personnes</th>
+                <th scope="col">Gardiens</th>
                 <th scope="col">Statut</th>
                 <th scope="col">N° bon</th>
                 <th scope="col">N° facture</th>
@@ -395,6 +396,7 @@ export function SejoursFactures() {
                     </div>
                   </td>
                   <td>{totalEffectifPrevu(sejour)} prévus</td>
+                  <td>{sejour.gardiens?.map((g) => g.nom).join(', ') || '—'}</td>
                   <td>
                     <span
                       className={styles.actifBadge}
@@ -464,7 +466,7 @@ export function SejoursFactures() {
               ))}
               {sejours.length === 0 && (
                 <tr>
-                  <td colSpan={8}>
+                  <td colSpan={9}>
                     Aucun séjour ne correspond.
                     {futursSeuls && ' Pour chercher dans le passé, décochez « Masquer les séjours passés ».'}
                   </td>

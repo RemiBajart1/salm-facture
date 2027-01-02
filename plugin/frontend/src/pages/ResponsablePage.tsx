@@ -6,8 +6,9 @@ import { Icone } from '../components/common/Icone'
 import { NouveauSejour } from '../components/responsable/NouveauSejour'
 import { LignesLibres } from '../components/responsable/LignesLibres'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
+import { PlanningGardes } from '../components/responsable/PlanningGardes'
 
-const ONGLETS = ['nouveau', 'confirmer', 'sejours'] as const
+const ONGLETS = ['nouveau', 'confirmer', 'sejours', 'planning'] as const
 
 /** Layout responsable location */
 export function ResponsablePage() {
@@ -42,11 +43,20 @@ export function ResponsablePage() {
           >
             <Icone>📊</Icone> Séjours &amp; factures
           </button>
+          <button
+            type="button"
+            className={`${styles.dtab} ${tab === 'planning' ? styles.dtabActive : ''}`}
+            onClick={() => setTab('planning')}
+            aria-current={tab === 'planning' ? 'page' : undefined}
+          >
+            <Icone>🗓️</Icone> Planning des gardes
+          </button>
         </nav>
 
         {tab === 'nouveau'   && <NouveauSejour />}
         {tab === 'confirmer' && <LignesLibres />}
         {tab === 'sejours'   && <SejoursFactures />}
+        {tab === 'planning'  && <PlanningGardes />}
         <LienNouveautes />
       </Principal>
     </div>

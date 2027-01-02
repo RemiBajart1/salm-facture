@@ -133,6 +133,15 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
   })
 
+  it('responsable location : planning des gardes', async () => {
+    avecDonnees()
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
+    await cliquer(/Planning des gardes/)
+    await screen.findAllByRole('button', { name: /^Ajouter/ })
+    expect(await violations()).toEqual([])
+    await cliquer(/Séjours & factures/)
+  })
+
   it('gardien : accueil, checklist, saisie, suppléments et récapitulatif', async () => {
     avecDonnees()
     render(<GardienPage />, { wrapper: MemoryRouter })

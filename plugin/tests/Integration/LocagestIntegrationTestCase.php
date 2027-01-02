@@ -34,6 +34,7 @@ abstract class LocagestIntegrationTestCase extends TestCase {
         $db = self::$wpdb;
         $db->query( 'SET FOREIGN_KEY_CHECKS = 0' );
         foreach ( [
+            'locagest_garde',
             'locagest_paiement',
             'locagest_demande_cb',
             'locagest_checkout_cb',

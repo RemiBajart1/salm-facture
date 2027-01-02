@@ -20,6 +20,7 @@ class ChecklistService {
     public function __construct(
         private readonly ChecklistRepository $repo,
         private readonly SejourService       $sejour_service,
+        private readonly GardeService        $garde_service,
     ) {}
 
     /** Toutes les listes avec leurs items (écran administrateur). */
@@ -31,7 +32,7 @@ class ChecklistService {
      * Checklists d'un séjour avec les valeurs saisies. Pas de snapshot : les libellés sont
      * ceux du moment. Une liste créée après la fin du séjour ne lui est pas associée.
      */
-    public function pour_sejour( int $sejour_id, bool $voit_annules = false ): array {
+    public function pour_sejour( int $sejour_id, bool $voit_annules = false, int $user_id = 0 ): array {
         $sejour  = $this->sejour_service->find_or_fail( $sejour_id );
         // Un gardien n'a pas accès aux séjours annulés.
         if ( ! $voit_annules && ( $sejour['statut'] ?? '' ) === 'ANNULE' ) {
@@ -42,8 +43,9 @@ class ChecklistService {
             fn( $item ) => $item + [ 'valeur' => $saisies[ (int) $item['id'] ] ?? '' ],
             $this->repo->find_items()
         );
-        return [
-            'modifiable' => $this->est_ouverte( $sejour ),
+        return $this->garde_service->droits_saisie( $sejour, $user_id ) + [
+            // Un signalement de travaux ne se lie pas à un séjour annulé ou non confirmé.
+            'liable'     => ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ),
             'checklists' => $this->assembler( $this->repo->find_listes( $sejour['date_fin'] ), $items ),
         ];
     }
@@ -51,9 +53,10 @@ class ChecklistService {
     /** Enregistre la saisie d'un item ; une valeur vide efface la saisie. */
     public function saisir( int $sejour_id, int $item_id, string $valeur, int $user_id ): void {
         $sejour = $this->sejour_service->find_or_fail( $sejour_id );
-        if ( ! $this->est_ouverte( $sejour ) ) {
-            throw new ConflictException( 'Ce séjour est annulé ou non confirmé.' );
+        if ( ! $this->garde_service->saisie_ouverte( $sejour ) ) {
+            throw new ConflictException( "La checklist se saisit à partir de l'arrivée et jusqu'au séjour suivant." );
         }
+        $this->garde_service->exiger_de_garde( $sejour_id, $user_id );
         $item  = $this->find_item_or_fail( $item_id );
         $liste = $this->find_liste_or_fail( (int) $item['checklist_id'] );
         if ( substr( (string) $liste['created_at'], 0, 10 ) > $sejour['date_fin'] ) {
@@ -147,11 +150,6 @@ class ChecklistService {
             ],
             $listes
         );
-    }
-
-    /** Quelles que soient les dates : hors séjour, l'écran avertit mais ne bloque pas. */
-    private function est_ouverte( array $sejour ): bool {
-        return ! in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true );
     }
 
     private function confirmer_suppression( int $nb_saisies, bool $force ): void {

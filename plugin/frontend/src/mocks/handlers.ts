@@ -226,6 +226,8 @@ const mockItems = [
 ]
 
 const mockConfig = [
+  { cle: 'garde_rappel_1_jours', valeur: '8', description: "Premier rappel aux gardiens, en jours avant l'arrivée" },
+  { cle: 'garde_rappel_2_jours', valeur: '1', description: "Second rappel aux gardiens, en jours avant l'arrivée" },
   { cle: 'min_personnes_defaut', valeur: '40',   description: 'Forfait minimum de personnes par nuit (défaut)' },
   { cle: 'energie_nb_nuits',     valeur: '2',    description: 'Nombre de nuits incluses dans le forfait énergie' },
   { cle: 'energie_prix_nuit',    valeur: '80',   description: 'Prix du forfait énergie par nuit (€)' },
@@ -261,6 +263,21 @@ export const handlers = [
       expires_in: 86400,
     })
   }),
+
+  // Planning des gardes
+  http.get(`${BASE}/gardiens`, () => HttpResponse.json([{ id: 10, nom: 'Marie D.' }, { id: 11, nom: 'Paul M.' }])),
+  http.post(`${BASE}/sejours/:id/gardes/moi`, ({ params }) => {
+    const sejour = mockSejours.find((s) => String(s.id) === params.id)
+    if (sejour) Object.assign(sejour, { de_garde: true, prenable: false })
+    return HttpResponse.json({ ok: true })
+  }),
+  http.delete(`${BASE}/sejours/:id/gardes/moi`, ({ params }) => {
+    const sejour = mockSejours.find((s) => String(s.id) === params.id)
+    if (sejour) Object.assign(sejour, { de_garde: false, prenable: true })
+    return HttpResponse.json({ ok: true })
+  }),
+  http.post(`${BASE}/sejours/:id/gardes/:user`, () => HttpResponse.json({ ok: true })),
+  http.delete(`${BASE}/sejours/:id/gardes/:user`, () => HttpResponse.json({ ok: true })),
 
   /* Séjour courant */
   // Acompte
@@ -408,7 +425,9 @@ export const handlers = [
       : b.date_debut.localeCompare(a.date_debut))
 
     return HttpResponse.json({
-      items: filtered.slice(page * size, (page + 1) * size),
+      items: filtered.slice(page * size, (page + 1) * size).map((s) => ({
+        gardiens: s.id === 1 ? [{ id: 10, nom: 'Marie D.' }] : [], de_garde: false, prenable: s.date_fin >= today, ...s,
+      })),
       total: filtered.length,
       page,
       size,

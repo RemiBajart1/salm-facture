@@ -38,6 +38,18 @@
 | `GET` `POST` | `/?locagest_paiement={jeton}` | publique (jeton) | Page de paiement ; le `POST` redirige vers HelloAsso |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
 
+### Planning des gardes
+
+| Méthode | Route | Rôles | Description |
+|---|---|---|---|
+| `GET` | `/api/v1/gardiens` | resp | Comptes gardiens `{id, nom}` |
+| `POST` | `/api/v1/sejours/{id}/gardes/moi` | gardien | Prendre la garde (sans validation) |
+| `DELETE` | `/api/v1/sejours/{id}/gardes/moi` | gardien | Se désister (avant l'arrivée) |
+| `POST` | `/api/v1/sejours/{id}/gardes/{user}` | resp | Affecter un gardien |
+| `DELETE` | `/api/v1/sejours/{id}/gardes/{user}` | resp | Retirer |
+
+La liste des séjours ajoute `gardiens`, `de_garde` et `prenable`. Compte-rendu et checklist renvoient `modifiable` et `peut_prendre` ; leur écriture par un gardien non affecté donne `403`.
+
 ### Signalement de bug
 
 | Méthode | Route | Rôles | Description |

@@ -32,6 +32,7 @@ Depuis un compte-rendu, le gardien peut signaler un travail à prévoir (case à
 
 ## Décisions d'implémentation
 
+- Saisie réservée aux [gardiens du séjour](planning_gardes.md) ; les autres lisent. Tant que le séjour se prend, le bouton « Prendre ce séjour » permet de s'affecter puis de saisir.
 - Un seul compte-rendu par séjour, partagé entre les gardiens (le dernier à saisir est affiché comme auteur).
 - Saisie (rôle gardien) à partir de la date d'arrivée et jusqu'à l'arrivée du séjour confirmé suivant, au moins jusqu'à la date de départ. Impossible sur un séjour annulé ou non confirmé.
 - Le commentaire est enregistré en quittant le champ (ou avec le bouton « Enregistrer »), 5000 caractères maximum.

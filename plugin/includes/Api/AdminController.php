@@ -19,7 +19,7 @@ class AdminController {
     private const NS = 'locagest/v1';
 
     /** Réglages qui attendent un nombre (entier ou montant). */
-    private const REGLAGES_ENTIERS  = [ 'min_personnes_defaut', 'min_personnes_journee', 'energie_nb_nuits', 'delai_reglement_jours' ];
+    private const REGLAGES_ENTIERS  = [ 'min_personnes_defaut', 'min_personnes_journee', 'energie_nb_nuits', 'delai_reglement_jours', 'garde_rappel_1_jours', 'garde_rappel_2_jours' ];
     private const REGLAGES_MONTANTS = [ 'energie_prix_nuit', 'taxe_adulte_nuit', 'taxe_enfant_nuit', 'prix_journee_seule', 'prix_carte_membre' ];
 
     public function __construct(

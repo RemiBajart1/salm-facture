@@ -6,10 +6,16 @@ namespace Locagest\Tests\Unit\Service;
 
 use Brain\Monkey\Functions;
 use Locagest\Repository\ChecklistRepository;
+use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Repository\GardeRepository;
+use Locagest\Repository\SejourRepository;
 use Locagest\Service\ChecklistService;
+use Locagest\Service\EmailService;
+use Locagest\Service\GardeService;
 use Locagest\Service\SejourService;
 use Locagest\Tests\Unit\LocagestUnitTestCase;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Mockery;
 
@@ -18,13 +24,22 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
     private ChecklistService $service;
     private ChecklistRepository $repo;
     private SejourService $sejour_service;
+    private GardeRepository $garde_repo;
+    private SejourRepository $sejour_repo;
 
     protected function setUp(): void {
         parent::setUp();
         Functions\when( 'current_time' )->justReturn( '2025-07-12' );
         $this->repo           = Mockery::mock( ChecklistRepository::class );
         $this->sejour_service = Mockery::mock( SejourService::class );
-        $this->service        = new ChecklistService( $this->repo, $this->sejour_service );
+        $this->garde_repo     = Mockery::mock( GardeRepository::class );
+        $this->sejour_repo    = Mockery::mock( SejourRepository::class );
+        $this->garde_repo->shouldReceive( 'find' )->andReturn( [ 'user_id' => 7 ] )->byDefault();
+        $this->service        = new ChecklistService(
+            $this->repo,
+            $this->sejour_service,
+            new GardeService( $this->garde_repo, $this->sejour_repo, Mockery::mock( ConfigSiteRepository::class ), Mockery::mock( EmailService::class ) ),
+        );
     }
 
     private function sejour( string $debut = '2025-07-11', string $fin = '2025-07-13' ): void {
@@ -68,17 +83,30 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->service->saisir( 1, 5, '', 7 );
     }
 
-    /** @dataProvider hors_dates */
-    public function test_saisir_reste_possible_hors_des_dates( string $debut, string $fin ): void {
-        $this->sejour( $debut, $fin );
-        $this->item( 'CASE' );
-        $this->repo->shouldReceive( 'save_saisie' )->once()->with( 1, 5, '1', 7 );
+    public function test_saisir_refuse_avant_l_arrivee(): void {
+        $this->sejour( '2025-08-01', '2025-08-03' );
+        $this->repo->shouldNotReceive( 'save_saisie' );
 
+        $this->expectException( ConflictException::class );
         $this->service->saisir( 1, 5, '1', 7 );
     }
 
-    public static function hors_dates(): array {
-        return [ 'passé' => [ '2025-07-01', '2025-07-03' ], 'futur' => [ '2025-08-01', '2025-08-03' ] ];
+    public function test_saisir_refuse_des_que_le_sejour_suivant_est_arrive(): void {
+        $this->sejour( '2025-07-01', '2025-07-03' );
+        $this->sejour_repo->shouldReceive( 'existe_arrivee_entre' )->andReturn( true );
+        $this->repo->shouldNotReceive( 'save_saisie' );
+
+        $this->expectException( ConflictException::class );
+        $this->service->saisir( 1, 5, '1', 7 );
+    }
+
+    public function test_saisir_refuse_un_gardien_non_affecte(): void {
+        $this->sejour();
+        $this->garde_repo->shouldReceive( 'find' )->andReturn( null );
+        $this->repo->shouldNotReceive( 'save_saisie' );
+
+        $this->expectException( ForbiddenException::class );
+        $this->service->saisir( 1, 5, '1', 7 );
     }
 
     public function test_saisir_refuse_un_sejour_non_confirme(): void {
@@ -148,7 +176,9 @@ class ChecklistServiceTest extends LocagestUnitTestCase {
         $this->repo->shouldReceive( 'find_items' )->andReturn( [ [ 'id' => '5', 'checklist_id' => '2' ] ] );
         $this->repo->shouldReceive( 'find_listes' )->once()->with( '2025-07-03' )->andReturn( [ [ 'id' => '2' ] ] );
 
-        $result = $this->service->pour_sejour( 1 );
+        $this->sejour_repo->shouldReceive( 'existe_arrivee_entre' )->andReturn( false );
+
+        $result = $this->service->pour_sejour( 1, false, 7 );
 
         $this->assertTrue( $result['modifiable'] );
         $this->assertSame( '1', $result['checklists'][0]['items'][0]['valeur'] );

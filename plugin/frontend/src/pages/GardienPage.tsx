@@ -142,7 +142,7 @@ export function GardienPage() {
         {step === 'accueil'       && <AccueilGardien onSelectSejour={handleSelectSejour} onSelectChecklist={handleSelectChecklist} onSelectCompteRendu={handleSelectCompteRendu} onOuvrirTravaux={() => setStep('travaux')} onSelectReservation={handleSelectReservation} />}
         {step === 'travaux'       && <Travaux />}
         {step === 'reservation' && selectedSejourId && <ReservationGardien sejourId={selectedSejourId} />}
-        {step === 'checklist' && selectedSejourId && avecConfirmation(<Checklist sejourId={selectedSejourId} />)}
+        {step === 'checklist' && selectedSejourId && <Checklist sejourId={selectedSejourId} />}
         {step === 'compte_rendu' && selectedSejourId && <CompteRendu sejourId={selectedSejourId} />}
         {step === 'coordonnees'   && avecConfirmation(<SaisieCoordonnees onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}
         {step === 'personnes'     && avecConfirmation(<SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}

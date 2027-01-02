@@ -23,7 +23,7 @@ L'administrateur peut :
 
 ## Saisie par le gardien
 
-Le gardien coche/remplit les items de tout séjour confirmé et non annulé. Hors des dates du séjour, une confirmation lui est demandée ([sejours.md](sejours.md#saisie-hors-des-dates)).
+La checklist suit les mêmes règles que le [compte-rendu](compte_rendu_sejour.md) : seuls les [gardiens du séjour](planning_gardes.md) la remplissent, de la date d'arrivée à l'arrivée du séjour confirmé suivant (au moins jusqu'au départ). Les autres gardiens la lisent.
 
 ## Signaler une intervention
 
@@ -71,7 +71,7 @@ Ces items sont à préconfigurer lors de la création de la feature (mock + db i
 
 - Quatre types d'items : case à cocher (`CASE`), nombre (`NOMBRE`), texte libre (`TEXTE`), litres (`LITRES`).
 - `LITRES` : entier de 0 à 40 000 L, bornes non contournables (vérifiées aussi par le serveur). Le pas de 100 L des boutons − / + n'est qu'une aide à la saisie : la saisie directe accepte tout entier.
-- Saisie réservée au rôle gardien, uniquement entre la date d'arrivée et la date de départ (séjour non annulé). En dehors : lecture seule.
+- Saisie réservée aux gardiens du séjour, dans la même période que le compte-rendu (séjour confirmé, non annulé).
 - Une liste créée après la date de fin d'un séjour ne lui est pas associée. Les items ajoutés à une liste existante sont visibles partout.
 - Supprimer une liste ou un item qui contient des saisies demande une confirmation, puis efface les saisies.
 - Le type d'un item ne peut plus changer dès qu'il contient des saisies.

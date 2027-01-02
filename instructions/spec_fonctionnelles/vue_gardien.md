@@ -19,7 +19,7 @@ La liste doit comporter :
 - nom du groupe
 - Objet du séjour
 - Dates du séjour
-- Gardien affecté (à venir cf planning gardes)
+- Gardiens affectés, et les actions de [garde](planning_gardes.md)
 
 
 

@@ -33,7 +33,7 @@ class CompteRenduController {
 
     public function consulter( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle(
-            fn() => $this->service->consulter( (int) $request['id'], Auth::est_gestionnaire( $request ) )
+            fn() => $this->service->consulter( (int) $request['id'], Auth::est_gestionnaire( $request ), (int) $request->get_param( '_jwt_user_id' ) )
         );
     }
 
@@ -63,7 +63,7 @@ class CompteRenduController {
 
     public function supprimer_photo( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
-            $this->service->supprimer_photo( (int) $request['id'], (int) $request['photo'] );
+            $this->service->supprimer_photo( (int) $request['id'], (int) $request['photo'], (int) $request->get_param( '_jwt_user_id' ) );
             return [ 'ok' => true ];
         } );
     }

@@ -34,6 +34,16 @@ class EmailService {
         return $envoye;
     }
 
+    /** Message simple (planning des gardes) ; sans adresse valable, rien n'est envoyé. */
+    public function envoyer_message( string $to, string $sujet, string $texte ): bool {
+        if ( ! is_email( $to ) ) return false;
+        $titre = htmlspecialchars( $sujet );
+        $corps = htmlspecialchars( $texte );
+        $html  = "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"UTF-8\"><title>$titre</title></head>"
+            . "<body><p>Bonjour,</p><p>$corps</p><p>UCJG Salm – LocaGest</p></body></html>";
+        return (bool) wp_mail( $to, "[UCJG Salm] $sujet", $html, [ 'Content-Type: text/html; charset=UTF-8' ] );
+    }
+
     /** Lien de paiement par carte proposé au locataire. */
     public function envoyer_lien_paiement( string $to, string $libelle, float $montant, string $url ): bool {
         $libelle = htmlspecialchars( $libelle, ENT_QUOTES, 'UTF-8' );

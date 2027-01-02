@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from './Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
+import { SaisieReservee } from '../common/SaisieReservee'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
 import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
 import { TravailForm } from '../travaux/TravailForm'
@@ -30,14 +31,16 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     boutonSignaler.current?.focus()
   }
 
-  useEffect(() => {
-    checklistApi.getBySejour(sejourId)
-      .then((recu) => {
-        recu.checklists.flatMap((c) => c.items).forEach((i) => { enregistrees.current[i.id] = i.valeur; confirmees.current[i.id] = i.valeur })
-        setData(recu)
-      })
-      .catch(() => setError('Impossible de charger la checklist.'))
+  /** Les valeurs reçues deviennent aussi la référence de ce qui est enregistré. */
+  const charger = useCallback(async () => {
+    const recu = await checklistApi.getBySejour(sejourId)
+    recu.checklists.flatMap((c) => c.items).forEach((i) => { enregistrees.current[i.id] = i.valeur; confirmees.current[i.id] = i.valeur })
+    setData(recu)
   }, [sejourId])
+
+  useEffect(() => {
+    charger().catch(() => setError('Impossible de charger la checklist.'))
+  }, [charger])
 
   if (!data) return error ? <ErrorBanner message={error} /> : <LoadingSpinner message="Chargement de la checklist..." />
 
@@ -104,9 +107,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
 
   return (
     <div className={styles.scrollArea}>
-      {!data.modifiable && (
-        <div className={styles.infoBox}>Lecture seule : ce séjour est annulé ou non confirmé.</div>
-      )}
+      <SaisieReservee sejourId={sejourId} modifiable={data.modifiable} peutPrendre={data.peutPrendre} onPris={charger} />
       {error && <ErrorBanner message={error} />}
       <button ref={boutonSignaler} type="button" className="btn-secondary" onClick={() => setSignalement('saisie')}>
         <span aria-hidden="true">🔧 </span>Signaler une intervention nécessaire
@@ -121,8 +122,7 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       {signalement === 'saisie' && (
         <TravailForm
           brouillon={`checklist-${sejourId}`}
-          // Un séjour annulé ou non confirmé ne peut pas être lié ; le signalement reste possible.
-          initial={{ sejourId: data.modifiable ? sejourId : null }}
+          initial={{ sejourId: data.liable === false ? null : sejourId }}
           onAnnuler={() => fermerSignalement('ferme')}
           onEnregistrer={async (saisie, photos, suivi) => {
             setPhotosPerdues((await travailApi.creer(saisie, photos, suivi)).nonEnvoyees)

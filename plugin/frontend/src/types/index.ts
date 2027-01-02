@@ -66,7 +66,19 @@ export interface SejourCategorie {
   nbReelles?: number | null
 }
 
+export interface Gardien {
+  id: string
+  /** « Prénom I. » */
+  nom: string
+}
+
 export interface Sejour {
+  /** Gardiens affectés ; fournis par la liste des séjours seulement */
+  gardiens?: Gardien[]
+  /** Le compte connecté est de garde */
+  deGarde?: boolean
+  /** Le compte connecté peut prendre le séjour */
+  prenable?: boolean
   id: string        // UUID
   statut: StatutSejour
   nomLocataire: string
@@ -345,6 +357,9 @@ export interface Checklist {
 
 export interface ChecklistsSejour {
   modifiable: boolean
+  peutPrendre?: boolean
+  /** Un signalement de travaux peut être lié à ce séjour */
+  liable?: boolean
   checklists: Checklist[]
 }
 
@@ -371,6 +386,7 @@ export interface Photo {
 
 export interface CompteRenduSejour {
   modifiable: boolean
+  peutPrendre?: boolean
   commentaire: string
   auteur: string | null
   /** Version du commentaire, à renvoyer à l'enregistrement */

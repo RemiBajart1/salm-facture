@@ -132,7 +132,7 @@ Un modèle de document (modifiable facilement par un non tech) est à prévoir.
 
 ## Saisie hors des dates
 
-Le gardien peut saisir (effectifs, suppléments, checklist) avant ou après le séjour. Hors des dates, il confirme d'abord « Attention, vous modifiez un séjour futur/passé ». Rien n'est bloqué par les dates ; la facture, elle, verrouille toujours la saisie.
+Le gardien peut saisir (effectifs, suppléments) avant ou après le séjour. La checklist et le compte-rendu suivent leurs propres [règles](planning_gardes.md#droits-de-saisie-liés-au-planning). Hors des dates, il confirme d'abord « Attention, vous modifiez un séjour futur/passé ». Rien n'est bloqué par les dates ; la facture, elle, verrouille toujours la saisie.
 
 ## Facturation — séjour en cours
 

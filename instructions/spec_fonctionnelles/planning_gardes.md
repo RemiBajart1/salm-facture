@@ -1,62 +1,45 @@
-# Module — Planning des gardes *(TODO)*
+# Module — Planning des gardes
 
-| Rôle | Accès                                                               |
-|---|---------------------------------------------------------------------|
-| **Gardien** | ✏️ Demande de garde + auto-attribution (séjour en cours / prochain) |
-|**Gardien**| 👁 Voir les la liste des séjours passés, en cours et futurs         |
-| **Resp. location** | ✏️ Validation, modification, gestion complète du planning           |
+| Rôle | Accès |
+|---|---|
+| **Gardien** | ✏️ Prise de garde, désistement |
+| **Gardien** | 👁 Liste des séjours passés, en cours et futurs, avec leurs gardiens |
+| **Resp. location** | ✏️ Gestion complète du planning (onglet « Planning des gardes ») |
 
 ## Description
 
-Gestion du planning des gardiens pour chaque séjour.
+Gestion du planning des gardiens pour chaque séjour. Remplace l'excel partagé et les demandes par mail ou formulaire Google.
 
-Actuellement géré par le resp. location sous forme d'un **excel partagé en lecture seule** — les gardiens font leur demande par mail ou via un formulaire Google, et le resp. location les ajoute manuellement.
+Un séjour peut avoir **plusieurs gardiens**. Leur nom (« Prénom I. ») apparaît sur la liste des séjours. La facture ne porte que leur **prénom** (voir [Facturation](facturation.md#45-bis-gardiens-sur-la-facture)).
 
-Objectif : déplacer entièrement ce processus dans l'application.
+## Prise de garde (gardien)
 
----
+- Le gardien prend un séjour **confirmé**, en cours ou à venir : la garde est acquise **sans validation**. Le resp. location est prévenu par e-mail.
+- Plusieurs gardiens peuvent s'ajouter ; aucun n'en retire un autre. Un gardien retiré par le resp. location peut reprendre le séjour.
+- Séjour **terminé resté sans gardien** : prenable tant que son compte-rendu est ouvert (jusqu'à l'arrivée suivante).
 
-## Demande de garde (gardien)
+### Désistement
 
-Un gardien peut demander à assurer la garde d'un séjour donné.
-
-### Cas général
-- Le gardien soumet une demande de garde pour un séjour à venir
-- La demande est en attente de validation par le resp. location
-
-### Auto-attribution — séjour en cours ou prochain séjour à venir
-- Pour le séjour **en cours** ou le **prochain séjour à venir**, le gardien peut s'attribuer directement le séjour **sans validation** du resp. location
-- Cas d'usage : un gardien de dernière minute, ou un remplacement urgent
-
----
+- Le gardien se désiste tant que le séjour n'est pas commencé.
+- Le resp. location est prévenu.
+- Si l'arrivée est dans moins de 14 jours, **tous les autres gardiens** sont prévenus.
 
 ## Gestion du planning (resp. location)
 
-- Valider ou refuser les demandes de garde des gardiens
-- Modifier les affectations (réaffecter un séjour à un autre gardien)
-- Saisir directement une affectation sans passer par une demande
-- **Vue liste des séjours** indispensable : visualisation de tous les séjours avec leur gardien affecté  
+- Ajouter un gardien à un séjour confirmé ; retirer un gardien (réaffecter = retirer puis ajouter).
+- Un séjour non confirmé est masqué aux gardiens : pas de garde avant la confirmation.
 
----
+## Notifications (e-mail uniquement, pas de SMS)
 
-## Notifications 
-
-Notifications automatiques par email ou SMS aux gardiens concernés, par exemple :
-> *"Vous êtes de garde pour le séjour du 15 au 17 mars, pensez à vérifier les comptes-rendus du séjour précédent."*
-
----
-
-## Statuts d'une affectation
-
-| Statut | Description |
+| Événement | Destinataire |
 |---|---|
-| `EN_ATTENTE` | Demande soumise par un gardien, en attente de validation |
-| `VALIDEE` | Affectation validée par le resp. location (ou auto-attribuée) |
-| `REFUSEE` | Demande refusée par le resp. location |
-                                                             
+| Garde prise par un gardien, désistement | resp. location (`email_resp_location`) |
+| Affectation ou retrait par le resp. location (retrait : séjour non terminé) | le gardien |
+| Désistement à moins de 14 jours | tous les autres gardiens |
+| Rappels avant l'arrivée (8 jours et 1 jour, réglables par le trésorier) | les gardiens affectés |
 
-## Changements apportés aux autres features (chapitre à supprimer une fois implémenté, données à reporter dans les fichiers/sections concernées)
-Le compte-rendu de séjour et checklist associées sont accessibles en écriture uniquement au gardien affecté au séjour en cours ou au prochain séjour à venir. 
-Les autres gardiens ont un accès en lecture seule.
-Préciser cela dans la section "Compte-rendu de séjour" du module "Compte-rendu de séjour" (compte_rendu_sejour.md).
-Lorsqu'un gardien émet une facture, la facture doit mentionner "vous avez été accueilli par [nom du gardien]" pour les séjours à venir, ou "vous avez été accueilli par [nom du gardien]" pour les séjours passés. Préciser cela dans la section "Facturation" du module "Facturation" (facturation.md).
+Le rappel : « Vous êtes de garde pour le séjour du … au …, pensez à vérifier les comptes-rendus du séjour précédent. » Il est envoyé par le planificateur de WordPress (une fois par jour, déclenché par les visites du site).
+
+## Droits de saisie liés au planning
+
+Le [compte-rendu](compte_rendu_sejour.md) et la [checklist](checklist.md) ne sont modifiables que par les gardiens du séjour. La saisie de la facture reste ouverte à tout gardien.

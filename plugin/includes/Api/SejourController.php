@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Api;
 
+use Locagest\Service\GardeService;
 use Locagest\Service\SejourService;
 use Locagest\Service\FactureService;
 use Locagest\Service\PaiementService;
@@ -27,6 +28,7 @@ class SejourController {
         private readonly PaiementService     $paiement_service,
         private readonly SupplementService   $supplement_service,
         private readonly LigneSejourRepository $ligne_repo,
+        private readonly GardeService        $garde_service,
     ) {}
 
     public function register_routes(): void {
@@ -222,7 +224,8 @@ class SejourController {
             $date       = $restreint ? null : ( (string) $request->get_param( 'date' ) ?: null );
             $result = $this->sejour_repo->find_paginated( $statut, $page, $size, $actif_only, $order, $recherche, $date, $restreint );
             $result = $this->sejour_service->enrich_list_with_categories( $result );
-            $result['items'] = array_map( fn( $sejour ) => $this->visible( $request, $sejour ), $result['items'] );
+            $items  = $this->garde_service->enrichir( $result['items'], (int) $request->get_param( '_jwt_user_id' ) );
+            $result['items'] = array_map( fn( $sejour ) => $this->visible( $request, $sejour ), $items );
             return $result;
         } );
     }

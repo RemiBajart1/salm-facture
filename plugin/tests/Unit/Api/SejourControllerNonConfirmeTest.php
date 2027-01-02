@@ -28,7 +28,14 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
             Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ),
             $ligne_repo,
+            $this->garde(),
         );
+    }
+
+    private function garde(): \Locagest\Service\GardeService {
+        $garde = Mockery::mock( \Locagest\Service\GardeService::class );
+        $garde->shouldReceive( 'enrichir' )->andReturnArg( 0 );
+        return $garde;
     }
 
     private function request( string $role ): \WP_REST_Request {
@@ -59,6 +66,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $controller = new SejourController(
             $sejour_repo, $sejour_service, $facture_service, Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
         );
         $request = $this->request( 'locagest_gardien' );
         $request->shouldReceive( 'get_json_params' )->andReturn( [ 'heure_depart_reel' => '10:00', 'statut' => 'ANNULE' ] );
@@ -74,6 +82,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $controller = new SejourController(
             $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
         );
 
         $this->assertSame( 200, $controller->get_lignes( $this->request( 'locagest_resp_location' ) )->get_status() );
@@ -89,6 +98,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
             $controller = new SejourController(
                 $sejour_repo, $sejour_service, Mockery::mock( FactureService::class ), Mockery::mock( PaiementService::class ),
                 Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
             );
             $request = Mockery::mock( \WP_REST_Request::class );
             $request->shouldReceive( 'get_param' )->andReturnUsing( fn( $cle ) => [ '_jwt_user_roles' => [ $role ], 'q' => 'dupont' ][ $cle ] ?? null );
@@ -107,6 +117,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $controller = new SejourController(
             $sejour_repo, $sejour_service, $facture_service, Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
         );
 
         $this->assertSame( 403, $controller->get( $this->request( 'locagest_gardien' ) )->get_status() );
@@ -121,6 +132,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $controller = new SejourController(
             $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
         );
         $request = $this->request( 'locagest_gardien' );
         $request->shouldReceive( 'get_param' )->with( 'mode' )->andReturn( 'VIREMENT' );
@@ -137,6 +149,7 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $controller = new SejourController(
             $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
             Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+            $this->garde(),
         );
         $request = $this->request( 'locagest_tresorier' );
         $request->shouldReceive( 'get_json_params' )->andReturn( [ 'motif' => [ 'x' ] ] );

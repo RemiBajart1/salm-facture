@@ -198,6 +198,19 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 |---|---|
 | La vue gardien doit-elle être utilisable hors de l'administration WordPress ? | Oui, dans une page du site. |
 
+## Planning des gardes ([planning_gardes.md](planning_gardes.md), 2027-01-02)
+| Question | Décision |
+|---|---|
+| Quelles notifications ? | E-mail sur les événements, plus des rappels 8 jours et 1 jour avant (réglables). Pas de SMS. |
+| Combien de gardiens par séjour ? | Plusieurs. |
+| Une garde doit-elle être validée ? | Non : acquise dès que le gardien la prend, le resp. location est prévenu par e-mail. |
+| Un gardien peut-il se désister ? | Oui ; à moins de 14 jours, tous les gardiens sont prévenus. |
+| Et sans gardien affecté ? | Lecture seule ; il faut d'abord prendre le séjour. |
+| Quelles règles pour la checklist ? | Celles du compte-rendu (droits et période) ; les deux écrans restent. |
+| Séjour terminé sans gardien ? | Prenable tant que son compte-rendu est ouvert. |
+| Reprise après un retrait par le resp. location ? | Permise. |
+| Où mentionner l'accueil ? | Sur la facture seulement, avec le prénom seul. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
