@@ -1,6 +1,6 @@
 # Module — Paiement CB HelloAsso
 
-> Statut : à développer. Les points marqués **(à confirmer)** sont listés dans [Questions ouvertes](#questions-ouvertes).
+> Statut : à développer.
 
 | Rôle | Accès |
 |---|---|
@@ -88,7 +88,3 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Les conditions de HelloAsso autorisent-elles l'encaissement de locations ?
 - Sur l'hébergement mutualisé OVH, l'adresse IP vue par le serveur est-elle bien celle de HelloAsso ?
 - HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
-
-## Questions ouvertes
-
-1. **CB couvrant l'ancienne facture pendant sa correction** : proposition : ne pas la passer `PAYEE` avant la fin de la correction, sinon seul le trésorier pourrait établir la nouvelle.
