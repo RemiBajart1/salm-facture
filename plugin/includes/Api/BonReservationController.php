@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Locagest\Api;
 
 use Locagest\Service\BonReservationService;
+use Locagest\Service\PaiementCbService;
 use Locagest\Service\SejourService;
 use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
@@ -19,6 +20,7 @@ class BonReservationController {
     public function __construct(
         private readonly BonReservationService $service,
         private readonly SejourService         $sejour_service,
+        private readonly ?PaiementCbService    $paiement_cb = null,
     ) {}
 
     public function register_routes(): void {
@@ -68,6 +70,7 @@ class BonReservationController {
             }
             $acompte = $saisi === null ? null : (float) $saisi;
             $result = $this->service->generer( (int) $request['id'], $acompte, (int) $request->get_param( '_jwt_user_id' ) );
+            if ( $acompte !== null ) $this->paiement_cb?->completer_acompte( (int) $request['id'] );
             AuditLog::log( $request, 'bon_reservation.generer', [ 'sejour_id' => (int) $request['id'], 'numero' => $result['bons'][0]['numero'] ?? '' ] );
             return new \WP_REST_Response( $result, 201 );
         } );

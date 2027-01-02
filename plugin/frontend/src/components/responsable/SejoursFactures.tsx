@@ -723,6 +723,7 @@ export function SejoursFactures() {
                   <AcompteSection
                     sejour={detail}
                     estTresorier={isTresorier}
+                    estRespLocation={isRespLocation}
                     onChange={() => { sejourApi.getPaiements(detail.id).then(setDetailPaiements).catch(() => {}) }}
                   />
                 )}

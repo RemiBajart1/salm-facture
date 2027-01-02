@@ -22,6 +22,7 @@ class BonReservationService {
         private readonly FactureCalculService     $calcul_service,
         private readonly BonPdfService            $pdf_service,
         private readonly FileService              $file_service,
+        private readonly ?LienPaiement             $liens = null,
     ) {}
 
     /** Bons d'un séjour et montants d'acompte (proposé et retenu). */
@@ -62,7 +63,9 @@ class BonReservationService {
 
         $numero = $this->bon_repo->next_numero();
         $date   = current_time( 'mysql' );
-        $pdf    = $this->pdf_service->generer( $this->contenu( $sejour, $numero, $date, $montant ) );
+        $contenu = $this->contenu( $sejour, $numero, $date, $montant );
+        if ( $montant > 0 ) $contenu['paiement_cb'] = $this->liens?->document( $sejour_id, 'ACOMPTE' );
+        $pdf    = $this->pdf_service->generer( $contenu );
 
         $this->bon_repo->create( [
             'sejour_id'       => $sejour_id,

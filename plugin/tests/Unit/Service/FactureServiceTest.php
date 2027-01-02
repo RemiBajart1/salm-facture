@@ -168,6 +168,8 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'nb_nuits' => 0, 'statut' => 'PLANIFIE' ] + $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
         $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_documents' )->andReturn( [] );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
         $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
 
         $this->expectExceptionMessage( 'seul l\'acompte' );

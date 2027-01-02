@@ -66,6 +66,7 @@ use Locagest\Service\EmailService;
 use Locagest\Service\FactureCalculService;
 use Locagest\Service\FactureService;
 use Locagest\Service\FileService;
+use Locagest\Service\LienPaiement;
 use Locagest\Repository\PaiementCbRepository;
 use Locagest\Service\HelloAssoClient;
 use Locagest\Service\PaiementCbService;
@@ -241,8 +242,9 @@ class Plugin {
             $this->calcul_svc,
             new BonPdfService(),
             new FileService(),
+            new LienPaiement( new PaiementCbRepository(), new HelloAssoClient() ),
         );
-        ( new BonReservationController( $bon_service, $this->sejour_svc ) )->register_routes();
+        ( new BonReservationController( $bon_service, $this->sejour_svc, $this->build_paiement_cb_service() ) )->register_routes();
         ( new AcompteController( new AcompteService( new PaiementRepository(), $this->facture_svc, $bon_service, new FileService() ) ) )->register_routes();
         $sejour_repo = new SejourRepository();
         ( new SejourStatistiquesController(
@@ -269,16 +271,21 @@ class Plugin {
     }
 
     public function build_paiement_cb_service(): PaiementCbService {
+        $client = new HelloAssoClient();
+        $repo   = new PaiementCbRepository();
+        $liens  = new LienPaiement( $repo, $client );
         return new PaiementCbService(
-            new PaiementCbRepository(),
+            $repo,
             new PaiementRepository(),
             $this->facture_svc,
             $this->sejour_svc,
             new BonReservationService(
                 new BonReservationRepository(), $this->sejour_svc, new ConfigSiteRepository(), new ConfigItemRepository(),
-                new LigneSejourRepository(), $this->calcul_svc, new BonPdfService(), new FileService(),
+                new LigneSejourRepository(), $this->calcul_svc, new BonPdfService(), new FileService(), $liens,
             ),
-            new HelloAssoClient(),
+            $client,
+            $liens,
+            new EmailService( new ConfigSiteRepository() ),
         );
     }
 
@@ -298,7 +305,7 @@ class Plugin {
         $file_service         = new FileService();
         $email_service        = new EmailService( $config_repo );
         $this->sejour_svc     = new SejourService( $sejour_repo, $categorie_repo, $tarif_repo, $locataire_repo, $config_repo, $item_repo, $ligne_repo, $facture_repo, new Transaction() );
-        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction() );
+        $this->facture_svc    = new FactureService( $facture_repo, $ligne_repo, $paiement_repo, $config_repo, $locataire_repo, $this->calcul_svc, $pdf_service, $file_service, $email_service, $this->sejour_svc, new Transaction(), new LienPaiement( new PaiementCbRepository(), new HelloAssoClient() ) );
         $this->paiement_svc   = new PaiementService( $paiement_repo, $facture_repo, $this->sejour_svc, $file_service );
         $this->supplement_svc = new SupplementService( $ligne_repo, $item_repo, $this->sejour_svc, $facture_repo );
     }

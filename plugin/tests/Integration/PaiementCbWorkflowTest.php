@@ -96,6 +96,39 @@ class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
         $this->assertSame( 'PAYEE', $factures->acompte_en_vigueur( $id )['statut'] );
     }
 
+    public function test_la_facture_porte_un_lien_qui_paie_le_reste_du(): void {
+        $plugin = $this->make_plugin();
+        $cb     = $plugin->build_paiement_cb_service();
+        $id     = $this->sejour_saisi( $plugin );
+        $total  = (float) $plugin->facture_service()->generer( $id, envoyer_email: false )['montant_total'];
+
+        $jeton = ( new \Locagest\Repository\PaiementCbRepository() )->demandes( $id )[0]['jeton'];
+        $this->assertSame( $total, $cb->consulter( $jeton )['montant'] );
+
+        $partiel = $cb->demander( $id, 'SOLDE', 100, 1 );
+        $cb->payer( $partiel['jeton'], 'https://exemple.test/page' );
+        $this->paye = true;
+        $cb->verifier( $id );
+
+        $this->assertSame( $total - 100, $cb->consulter( $jeton )['montant'], 'Le lien du document suit le reste dû' );
+    }
+
+    public function test_annuler_apres_un_acompte_partiel_par_carte_etablit_un_avoir(): void {
+        $plugin = $this->make_plugin();
+        $cb     = $plugin->build_paiement_cb_service();
+        $id     = $this->sejour_saisi( $plugin );
+        $demande = $cb->demander( $id, 'ACOMPTE', 200, 1 );
+        $cb->payer( $demande['jeton'], 'https://exemple.test/page' );
+        $this->paye = true;
+        $cb->verifier( $id );
+
+        $plugin->facture_service()->annuler( $id, 'SANS_FRAIS', false, false );
+
+        $historique = $plugin->facture_service()->historique( $id );
+        $this->assertSame( [ 'ACOMPTE', 'AVOIR' ], array_column( $historique, 'type' ) );
+        $this->assertSame( -200.0, (float) $historique[1]['montant_total'] );
+    }
+
     private function sejour_saisi( \Locagest\Plugin $plugin ): int {
         $sejours = $plugin->sejour_service();
         $sejour  = $sejours->creer( [

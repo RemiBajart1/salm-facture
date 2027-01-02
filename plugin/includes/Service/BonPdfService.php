@@ -75,7 +75,8 @@ class BonPdfService {
             ? '<div class="titre">Particularités</div><p>' . $this->texte( (string) $sejour['options_presaisies'] ) . '</p>'
             : '';
 
-        $virement   = $iban !== '' ? "<p>IBAN pour le virement : $iban</p>" : '';
+        $virement   = ( $iban !== '' ? "<p>IBAN pour le virement : $iban</p>" : '' )
+            . LienPaiement::encadre( $contenu['paiement_cb'] ?? null );
         $conditions = $conditions !== '' ? "<div class=\"titre\">Conditions</div><p>$conditions</p>" : '';
 
         return <<<HTML
