@@ -162,7 +162,7 @@ Quand l'email est connu mais que le nom, le téléphone ou l'adresse déclarés 
 
 ### Sur le calendrier public
 
-*(proposé, voir la [maquette](../../maquettes/reservation-en-ligne.html))*
+Voir la [maquette](../../maquettes/reservation-en-ligne.html).
 
 - Case « Je viens seulement pour la journée (sans nuit) » : un seul jour à choisir.
 - Une journée occupe la date entière : ni arrivée ni départ d'un autre groupe ce jour-là.
@@ -178,7 +178,3 @@ Autorisée : `date_fin = date_debut`, `nb_nuits = 0`, sans taxe de séjour. Fact
 - Paiement en ligne de l'acompte.
 - Envoi automatique du bon de réservation.
 - Autres fonctions du plugin (paiements, saisons tarifaires, synchronisation iCal ou Google).
-
-## À trancher
-
-1. La proposition pour la [journée sur le calendrier public](#sur-le-calendrier-public).

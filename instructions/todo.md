@@ -24,7 +24,7 @@
 
 ## Grosses Features futures
 - Paiement CB HelloAsso : voir [spec](spec_fonctionnelles/paiement_cb_helloasso.md)
-- [Réservation en ligne](spec_fonctionnelles/reservation_calendrier.md) remplaçant WP Booking Calendar, avec [reprise des données](spec_fonctionnelles/reprise_reservations.md) — spécifié, points « À trancher » ouverts
+- [Réservation en ligne](spec_fonctionnelles/reservation_calendrier.md) remplaçant WP Booking Calendar, avec [reprise des données](spec_fonctionnelles/reprise_reservations.md) — spécifié ; restent les points *(proposé)* de la reprise
 - Site public ucjgsalm.org : corriger le tarif affiché (17 € → 18 €) et vérifier le montant d'acompte associé
 _Cf détail par feature_
 - [Adhésions](spec_fonctionnelles/adherents.md) *(TODO)* — gestion des adhérents, cotisations, suivi

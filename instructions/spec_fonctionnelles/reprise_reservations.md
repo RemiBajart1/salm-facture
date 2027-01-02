@@ -26,6 +26,13 @@ Volumes relevés sur la base de **test** le 02/01/2027 (à revérifier en produc
 
 Relançable sans doublon : une réservation déjà reprise est ignorée. Une réservation en erreur ne bloque pas les autres et ne laisse rien à moitié créé. Chaque reprise est tracée dans le journal d'audit. Aucun email n'est envoyé.
 
+## Déjà facturé hors LocaGest
+
+Case modifiable par le resp. location avant enregistrement, cochée par défaut pour un séjour terminé, décochée sinon.
+
+- Cochée : aucune facture possible (`409`), séjour exclu des totaux et du CA.
+- Décochée : séjour facturable normalement, par exemple quand il est repris pour un problème de facturation.
+
 ## Tables lues (préfixe WordPress, `mod921_` sur le test)
 
 | Table | Colonnes utiles |
@@ -61,7 +68,7 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 | Fiche déjà présente dans LocaGest | jamais écrasée ; [coordonnées différentes](reservation_calendrier.md#coordonnées-différentes-de-la-fiche-connue) |
 | Séjour LocaGest déjà saisi aux mêmes dates | rien n'est créé ; le resp. location rattache la réservation au séjour |
 | Tarifs | proposés aux valeurs du jour, **modifiables avant enregistrement**, puis figés en snapshot |
-| Séjour passé | facturé séparément, hors LocaGest |
+| Séjour terminé | facturé séparément : case **« Déjà facturé hors LocaGest »** cochée par défaut (voir ci-dessous) |
 
 ## Mise en service
 
@@ -74,5 +81,4 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 
 ## À trancher
 
-1. Les séjours passés sont facturés séparément : sans marque particulière, ils apparaîtraient « à facturer » et dans le CA prévisionnel, avec un risque de double facturation. *(proposé)* Case « Déjà facturé hors LocaGest », cochée par défaut pour un séjour terminé : pas de facture possible, exclu des totaux. Décochée pour un séjour repris à cause d'un problème de facturation.
-2. Les autres points *(proposé)* ci-dessus.
+Les points *(proposé)* ci-dessus.
