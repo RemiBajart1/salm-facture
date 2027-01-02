@@ -528,7 +528,7 @@ class Plugin {
         $config_repo = new ConfigSiteRepository();
         $ligne_repo  = new LigneSejourRepository();
         $item_repo   = new ConfigItemRepository();
-        $item_service = new ConfigItemService( $item_repo, $ligne_repo );
+        $item_service = new ConfigItemService( $item_repo, $ligne_repo, new FactureRepository() );
         return new AdminController( $tarif_repo, $config_repo, $ligne_repo, $item_service );
     }
 }

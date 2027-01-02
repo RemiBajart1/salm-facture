@@ -8,6 +8,7 @@ use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
+use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -181,12 +182,15 @@ class AdminController {
     }
 
     public function list_lignes_libres(): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->ligne_repo->find_lignes_libres_en_attente() );
+        return ExceptionHandler::handle( fn() => $this->item_service->lignes_en_attente() );
     }
 
     public function promouvoir( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
-            $item = $this->item_service->promouvoir( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
+            $id   = (int) $request->get_param( 'id' );
+            $data = (array) $request->get_json_params();
+            $item = $this->item_service->promouvoir( $id, $data );
+            AuditLog::log( $request, 'ligne_libre.promouvoir', [ 'ligne_id' => $id, 'montant' => $data['montant'] ?? null ] );
             return new \WP_REST_Response( $item, 200 );
         } );
     }

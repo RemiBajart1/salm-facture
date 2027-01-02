@@ -3,7 +3,8 @@ import { ChampNombre } from '../common/ChampNombre'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { adminApi } from '../../services/api'
+import { adminApi, messageRefus } from '../../services/api'
+import { lireMontant } from '../../utils/saisie'
 import type { LigneSejour } from '../../types'
 import { formatEuros } from '../../utils/calcul'
 
@@ -14,6 +15,8 @@ export function LignesLibres() {
   const [error, setError] = useState<string | null>(null)
   const [montantsValides, setMontantsValides] = useState<Record<string, string>>({})
   const [actionError, setActionError] = useState<string | null>(null)
+  /** Saisies dont le montant validé a été refusé */
+  const [refus, setRefus] = useState<Record<string, string>>({})
   const [processing, setProcessing] = useState<string | null>(null)
 
   const chargerLignes = () => {
@@ -36,6 +39,11 @@ export function LignesLibres() {
   useEffect(() => { chargerLignes() }, [])
 
   const handlePromouvoir = async (ligne: LigneSejour) => {
+    const montant = lireMontant(montantsValides[ligne.id] ?? '')
+    if (!ligne.montantVerrouille && montant === null) {
+      setRefus((prev) => ({ ...prev, [ligne.id]: 'Indiquez un montant (exemple : 12,50).' }))
+      return
+    }
     setProcessing(ligne.id)
     setActionError(null)
     try {
@@ -43,11 +51,12 @@ export function LignesLibres() {
         categorieItem: 'CASSE',
         unite: 'UNITE',
         nomCatalogue: ligne.designation,
+        montant: ligne.montantVerrouille ? undefined : montant!,
       })
       setLignes((prev) => prev.filter((l) => l.id !== ligne.id))
     } catch (err) {
       console.error('Erreur promotion ligne:', err)
-      setActionError('Une erreur est survenue. Veuillez réessayer.')
+      setActionError(messageRefus(err, [400, 403, 409]) ?? 'Une erreur est survenue. Veuillez réessayer.')
     } finally {
       setProcessing(null)
     }
@@ -107,9 +116,19 @@ export function LignesLibres() {
                   id={`montant-${ligne.id}`}
                   className={styles.dformInput}
                   value={montantsValides[ligne.id] ?? ''}
-                  onChange={(v) => setMontantsValides((prev) => ({ ...prev, [ligne.id]: v }))}
+                  onChange={(v) => {
+                    setMontantsValides((prev) => ({ ...prev, [ligne.id]: v }))
+                    setRefus((prev) => ({ ...prev, [ligne.id]: '' }))
+                  }}
+                  erreur={refus[ligne.id]}
+                  disabled={ligne.montantVerrouille}
                   style={{ width: 90, padding: '8px 10px' }}
                 />
+                {ligne.montantVerrouille && (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    Facture établie : montant figé.
+                  </span>
+                )}
               </div>
               <button
                 type="button"

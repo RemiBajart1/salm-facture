@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Domain\Enums\StatutFacture;
 use Locagest\Repository\ConfigItemRepository;
+use Locagest\Repository\FactureRepository;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
 
@@ -15,6 +18,7 @@ class ConfigItemService {
     public function __construct(
         private readonly ConfigItemRepository  $item_repo,
         private readonly LigneSejourRepository $ligne_repo,
+        private readonly ?FactureRepository    $facture_repo = null,
     ) {}
 
     public function list_actifs(): array {
@@ -62,34 +66,68 @@ class ConfigItemService {
         $this->item_repo->hard_delete( $id );
     }
 
+    /** Saisies libres en attente ; `montant_verrouille` : une facture émise ou payée fige leur montant. */
+    public function lignes_en_attente(): array {
+        return array_map(
+            fn( $l ) => $l + [ 'montant_verrouille' => StatutFacture::verrouillee( $this->facture_du_sejour( $l ) ) ],
+            $this->ligne_repo->find_lignes_libres_en_attente()
+        );
+    }
+
     /**
      * Promeut une saisie libre en item catalogue (effet atomique).
-     * @param array $data { categorieItem: string, unite: string, nomCatalogue?: string }
+     * @param array $data { categorieItem: string, unite: string, nomCatalogue?: string, montant?: float }
      */
     public function promouvoir( int $ligne_id, array $data ): array {
         $ligne = $this->ligne_repo->find_by_id( $ligne_id );
         if ( ! $ligne ) throw new NotFoundException( "Ligne #$ligne_id introuvable." );
         if ( $ligne['type_ligne'] !== 'LIBRE' ) throw new InvalidInputException( "Seules les lignes LIBRE peuvent être promues." );
 
-        if ( $ligne['prix_unitaire'] < 0 ) {
+        if ( $ligne['prix_unitaire'] < 0 && ! isset( $data['montant'] ) ) {
             throw new InvalidInputException( 'Montant négatif : cette ligne ne peut pas être ajoutée au catalogue.' );
         }
+
+        $montants = $this->montant_valide( $ligne, $data['montant'] ?? null );
 
         // Noms de l'API : voir supplements_catalogue.md, « Promotion d'une saisie libre ».
         $item = [
             'libelle'       => $data['nomCatalogue'] ?? $ligne['libelle'],
             'categorie'     => $data['categorieItem'] ?? '',
-            'prix_unitaire' => $ligne['prix_unitaire'],
+            'prix_unitaire' => $montants['prix_unitaire'] ?? $ligne['prix_unitaire'],
             'unite'         => $data['unite'] ?? 'UNITE',
         ];
         // Vérifié avant d'écrire : une création refusée par la base rattacherait la ligne à un article inexistant.
         $this->validate( $item );
         $item_id = $this->item_repo->create( $item );
 
-        // Met à jour la ligne (montant inchangé)
-        $this->ligne_repo->promouvoir( $ligne_id, $item_id );
+        $this->ligne_repo->promouvoir( $ligne_id, $item_id, $montants );
 
         return $this->find_or_fail( $item_id );
+    }
+
+    /**
+     * Colonnes à réécrire quand le montant validé diffère de celui du gardien.
+     * Refusé dès que la facture du séjour est émise ou payée.
+     */
+    private function montant_valide( array $ligne, mixed $montant ): array {
+        if ( $montant === null ) return [];
+        if ( ! is_numeric( $montant ) || $montant < 0 ) {
+            throw new InvalidInputException( 'Le montant validé doit être un nombre positif ou nul.' );
+        }
+        if ( round( (float) $montant, 2 ) === round( (float) $ligne['prix_total'], 2 ) ) return [];
+
+        $facture = $this->facture_du_sejour( $ligne );
+        if ( StatutFacture::verrouillee( $facture ) ) {
+            throw new ImmuabiliteFactureException( $facture['numero'] );
+        }
+        // Le total reste quantité × prix unitaire.
+        $quantite = (float) $ligne['quantite'];
+        $prix     = round( (float) $montant / $quantite, 2 );
+        return [ 'prix_unitaire' => $prix, 'prix_total' => round( $quantite * $prix, 2 ) ];
+    }
+
+    private function facture_du_sejour( array $ligne ): ?array {
+        return $this->facture_repo?->find_active_by_sejour( (int) $ligne['sejour_id'] );
     }
 
     private function find_or_fail( int $id ): array {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Locagest\Tests\Unit\Service;
 
 use Locagest\Repository\ConfigItemRepository;
+use Locagest\Repository\FactureRepository;
+use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
 use Locagest\Tests\Unit\LocagestUnitTestCase;
@@ -132,7 +134,7 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
         $this->item_repo->shouldReceive( 'create' )
             ->withArgs( fn( $d ) => $d['libelle'] === 'Verre cassé' && $d['categorie'] === 'CASSE' )
             ->andReturn( 5 );
-        $this->ligne_repo->shouldReceive( 'promouvoir' )->with( 10, 5 )->once();
+        $this->ligne_repo->shouldReceive( 'promouvoir' )->with( 10, 5, [] )->once();
         $item_result = [ 'id' => 5, 'libelle' => 'Verre cassé', 'categorie' => 'CASSE', 'prix_unitaire' => 3.0 ];
         $this->item_repo->shouldReceive( 'find_by_id' )->with( 5 )->andReturn( $item_result );
 
@@ -178,5 +180,41 @@ class ConfigItemServiceTest extends LocagestUnitTestCase {
 
         $this->expectException( InvalidInputException::class );
         $this->service->promouvoir( 1, [] );
+    }
+
+    private function promotion_avec_facture( ?array $facture ): ConfigItemService {
+        $this->ligne_repo->shouldReceive( 'find_by_id' )->andReturn(
+            [ 'id' => 10, 'sejour_id' => 3, 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'quantite' => '1.000', 'prix_unitaire' => '5.00', 'prix_total' => '5.00' ]
+        );
+        $factures = Mockery::mock( FactureRepository::class );
+        $factures->shouldReceive( 'find_active_by_sejour' )->with( 3 )->andReturn( $facture );
+        return new ConfigItemService( $this->item_repo, $this->ligne_repo, $factures );
+    }
+
+    public function test_promouvoir_applique_le_montant_valide_a_la_ligne_et_au_catalogue(): void {
+        $service = $this->promotion_avec_facture( null );
+        $this->item_repo->shouldReceive( 'create' )->withArgs( fn( $d ) => $d['prix_unitaire'] === 8.5 )->andReturn( 6 );
+        $this->ligne_repo->shouldReceive( 'promouvoir' )->with( 10, 6, [ 'prix_unitaire' => 8.5, 'prix_total' => 8.5 ] )->once();
+        $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 6 ] );
+
+        $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 8.5 ] );
+    }
+
+    public function test_promouvoir_refuse_de_changer_le_montant_d_une_facture_emise(): void {
+        $service = $this->promotion_avec_facture( [ 'statut' => 'EMISE', 'numero' => 'F-1' ] );
+        $this->item_repo->shouldNotReceive( 'create' );
+        $this->ligne_repo->shouldNotReceive( 'promouvoir' );
+
+        $this->expectException( ImmuabiliteFactureException::class );
+        $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 8.5 ] );
+    }
+
+    public function test_promouvoir_reste_possible_a_montant_identique_sur_une_facture_emise(): void {
+        $service = $this->promotion_avec_facture( [ 'statut' => 'PAYEE', 'numero' => 'F-1' ] );
+        $this->item_repo->shouldReceive( 'create' )->andReturn( 6 );
+        $this->ligne_repo->shouldReceive( 'promouvoir' )->with( 10, 6, [] )->once();
+        $this->item_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 6 ] );
+
+        $service->promouvoir( 10, [ 'categorieItem' => 'CASSE', 'montant' => 5 ] );
     }
 }

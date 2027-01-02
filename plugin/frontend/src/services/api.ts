@@ -164,6 +164,7 @@ function mapLigne(l: any): LigneSejour {
     configItemId: l.config_item_id != null ? String(l.config_item_id) : null,
     saisiPar:     l.saisi_par ?? null,
     createdAt:    l.created_at,
+    montantVerrouille: Boolean(l.montant_verrouille),
   }
 }
 
