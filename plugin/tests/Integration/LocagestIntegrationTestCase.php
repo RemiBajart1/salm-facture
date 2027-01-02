@@ -35,6 +35,8 @@ abstract class LocagestIntegrationTestCase extends TestCase {
         $db->query( 'SET FOREIGN_KEY_CHECKS = 0' );
         foreach ( [
             'locagest_paiement',
+            'locagest_demande_cb',
+            'locagest_checkout_cb',
             'locagest_ligne_sejour',
             'locagest_facture',
             'locagest_facture_sequence',

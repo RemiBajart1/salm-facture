@@ -10,8 +10,8 @@ use Locagest\Tests\Unit\LocagestUnitTestCase;
 
 class RoutesProtegeesTest extends LocagestUnitTestCase {
 
-    /** Publiques par conception : connexion, et téléchargement protégé par un lien signé. */
-    private const PUBLIQUES = [ '/auth/token', '/files/download' ];
+    /** Publiques par conception : connexion, téléchargement par lien signé, notification HelloAsso revérifiée par l'API. */
+    private const PUBLIQUES = [ '/auth/token', '/files/download', '/helloasso/notification' ];
 
     public function test_toutes_les_routes_exigent_une_authentification(): void {
         $routes = [];

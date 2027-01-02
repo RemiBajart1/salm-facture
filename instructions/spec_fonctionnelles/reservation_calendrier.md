@@ -72,7 +72,7 @@ Tout ce qu'un visiteur saisit est hostile par défaut.
 - Aucun retour à la ligne dans les champs repris dans un objet ou un en-tête d'email.
 - Variables remplacées en une seule passe : une valeur saisie contenant `{…}` reste telle quelle.
 - Requêtes SQL préparées ; aucune désérialisation d'objet.
-- Adresses IP : seule une empreinte est gardée, le temps de la fenêtre de limitation.
+- Adresses IP : seule une empreinte **HMAC avec un secret serveur** est gardée (jamais un hash nu), purgée à l'expiration de la fenêtre de limitation.
 
 ## Conservation des demandes refusées
 
