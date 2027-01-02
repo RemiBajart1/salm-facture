@@ -72,8 +72,7 @@ class GardeService {
     public function affecter( int $sejour_id, int $user_id ): void {
         // Non confirmé, le séjour est masqué aux gardiens : ils ne verraient pas leur garde.
         $sejour = $this->sejour_confirme( $sejour_id );
-        $compte = get_userdata( $user_id );
-        if ( ! $compte || ! in_array( self::ROLE, (array) $compte->roles, true ) ) {
+        if ( ! $this->est_gardien( $user_id ) ) {
             throw new InvalidInputException( "Ce compte n'est pas un gardien." );
         }
         if ( $this->est_de_garde( $sejour_id, $user_id ) ) return;
@@ -107,7 +106,7 @@ class GardeService {
      */
     public function enrichir( array $sejours, int $user_id ): array {
         if ( ! $sejours ) return [];
-        $gardes = $this->repo->find_par_sejours( array_map( fn( $s ) => (int) $s['id'], $sejours ) );
+        $gardes = $this->gardes_actives( array_map( fn( $s ) => (int) $s['id'], $sejours ) );
 
         return array_map( function ( array $sejour ) use ( $gardes, $user_id ): array {
             $sejour['gardiens'] = [];
@@ -174,7 +173,7 @@ class GardeService {
         if ( in_array( $sejour['statut'], [ 'ANNULE', 'NON_CONFIRME' ], true ) ) return false;
 
         return $this->aujourdhui() <= $sejour['date_fin']
-            || ( $this->saisie_ouverte( $sejour ) && ! $this->repo->find_par_sejours( [ (int) $sejour['id'] ] ) );
+            || ( $this->saisie_ouverte( $sejour ) && ! $this->gardes_actives( [ (int) $sejour['id'] ] ) );
     }
 
     /** Tâche quotidienne : deux rappels par e-mail avant l'arrivée, aux délais réglés par le trésorier. */
@@ -186,6 +185,7 @@ class GardeService {
         $today = $this->aujourdhui();
 
         foreach ( $this->repo->find_a_rappeler( $today, self::decaler( $today, max( $delais ) ) ) as $g ) {
+            if ( ! $this->est_gardien( (int) $g['user_id'] ) ) continue;
             $jours = $this->jours_avant( $g );
             // Un seul message, même si la tâche a manqué un jour ou si la garde est prise tard.
             $dus = array_filter(
@@ -204,6 +204,19 @@ class GardeService {
                 $this->repo->marquer_rappel( (int) $g['sejour_id'], (int) $g['user_id'], array_fill_keys( array_keys( $dus ), $g['date_debut'] ) );
             }
         }
+    }
+
+    private function est_gardien( int $user_id ): bool {
+        $compte = get_userdata( $user_id );
+        return $compte && in_array( self::ROLE, (array) $compte->roles, true );
+    }
+
+    /** Gardes des comptes qui ont toujours le rôle : un compte désactivé ne bloque pas un séjour. */
+    private function gardes_actives( array $sejour_ids ): array {
+        return array_values( array_filter(
+            $this->repo->find_par_sejours( $sejour_ids ),
+            fn( $g ) => $this->est_gardien( (int) $g['user_id'] )
+        ) );
     }
 
     /** « Prénom I. », ou le nom affiché si le prénom n'est pas renseigné. */

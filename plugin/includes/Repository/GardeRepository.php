@@ -49,11 +49,11 @@ class GardeRepository {
 
     public function ajouter( int $sejour_id, int $user_id ): void {
         global $wpdb;
-        Transaction::verifier( $wpdb->insert( $this->table, [
-            'sejour_id'  => $sejour_id,
-            'user_id'    => $user_id,
-            'updated_at' => current_time( 'mysql' ),
-        ] ) );
+        // IGNORE : deux demandes simultanées du même gardien ne sont pas une erreur.
+        Transaction::verifier( $wpdb->query( $wpdb->prepare(
+            "INSERT IGNORE INTO {$this->table} (sejour_id, user_id, updated_at) VALUES (%d, %d, %s)",
+            $sejour_id, $user_id, current_time( 'mysql' )
+        ) ) );
     }
 
     /** @param array<string,string> $envoyes colonnes de rappel => date d'arrivée rappelée */

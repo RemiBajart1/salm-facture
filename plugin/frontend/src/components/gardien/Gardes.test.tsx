@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Checklist } from './Checklist'
 import { AccueilGardien } from './AccueilGardien'
 import { server } from '../../test/server'
@@ -50,5 +50,32 @@ describe('gardes, côté gardien', () => {
 
     expect(await screen.findByText(/Vous êtes de garde/)).toHaveFocus()
     expect(demandes).toBe(1)
+  })
+
+  it('la carte du dernier séjour passé se met à jour après la prise, puis le désistement', async () => {
+    let deGarde = false
+    server.use(
+      http.post(`${BASE}/sejours/:id/gardes/moi`, () => { deGarde = true; return HttpResponse.json({ ok: true }) }),
+      http.delete(`${BASE}/sejours/:id/gardes/moi`, () => { deGarde = false; return HttpResponse.json({ ok: true }) }),
+      http.get(`${BASE}/sejours`, ({ request }) => {
+        // Le séjour passé n'est que dans la liste complète ; celui à venir dans les deux.
+        const actifs = new URL(request.url).searchParams.get('actif') === '1'
+        const commun = { statut: 'PLANIFIE', nb_nuits: 1, categories: [] }
+        const passe = { ...commun, id: 4, date_debut: dans(-3), date_fin: dans(-2), gardiens: deGarde ? [{ id: 10, nom: 'Marie D.' }] : [], de_garde: deGarde, prenable: !deGarde }
+        const futur = { ...commun, id: 5, date_debut: dans(9), date_fin: dans(10), gardiens: [], de_garde: true, prenable: false }
+        const items = actifs ? [futur] : [futur, passe]
+        return HttpResponse.json({ items, total: items.length, page: 0, size: 100 })
+      }),
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AccueilGardien onSelectSejour={() => {}} onSelectChecklist={() => {}} onSelectCompteRendu={() => {}}
+      onOuvrirTravaux={() => {}} onSelectReservation={() => {}} />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Prendre ce séjour/ }))
+    expect(await screen.findByText('Garde : Marie D.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Prendre ce séjour/ })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /Me désister/ }))
+    expect(await screen.findByText(/Vous n'êtes plus de garde/)).toHaveFocus()
   })
 })

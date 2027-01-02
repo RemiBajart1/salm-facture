@@ -84,6 +84,30 @@ class GardeServiceTest extends LocagestUnitTestCase {
         $this->assertFalse( $this->service->prenable( $this->sejour( '2025-07-05', '2025-07-06' ) ) );
     }
 
+    public function test_un_compte_sans_le_role_ne_bloque_pas_un_sejour_termine(): void {
+        $this->repo->shouldReceive( 'find_par_sejours' )->andReturn( [ [ 'sejour_id' => 1, 'user_id' => 9 ] ] );
+
+        $this->assertTrue( $this->service->prenable( $this->sejour( '2025-07-05', '2025-07-06' ) ) );
+    }
+
+    /** @dataProvider retraits */
+    public function test_retrait_previent_le_gardien_tant_que_le_sejour_n_est_pas_fini( string $date, array $envois ): void {
+        $this->sejour( $date, $date );
+        $this->repo->shouldReceive( 'find' )->andReturn( [ 'user_id' => 7 ] );
+        $this->repo->shouldReceive( 'supprimer' )->once()->with( 1, 7 );
+
+        $this->service->retirer( 1, 7 );
+
+        $this->assertSame( $envois, $this->envois );
+    }
+
+    public static function retraits(): array {
+        return [
+            'à venir' => [ '2025-09-01', [ 'marie@test.fr|Garde retirée' ] ],
+            'passé'   => [ '2025-07-01', [] ],
+        ];
+    }
+
     public function test_pas_d_affectation_sur_une_reservation_non_confirmee(): void {
         $this->sejour( '2025-09-01', '2025-09-03', 'NON_CONFIRME' );
         $this->repo->shouldNotReceive( 'ajouter' );

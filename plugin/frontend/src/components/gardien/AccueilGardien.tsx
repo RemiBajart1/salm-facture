@@ -30,7 +30,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
   })
 
   // Le dernier séjour terminé reste à remplir tant que le suivant n'est pas arrivé.
-  const recents = useSejourList({ sort: 'desc' }).sejours
+  const { sejours: recents, refresh: rafraichirRecents } = useSejourList({ sort: 'desc' })
 
   // Après une action sur une garde, le bouton actionné disparaît : le focus va sur la confirmation.
   const [message, setMessage] = useState('')
@@ -50,6 +50,8 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
     try {
       const fait = await action()
       refresh()
+      // Le dernier séjour passé vient de la seconde liste.
+      rafraichirRecents()
       setMessage(fait)
     } catch (err) {
       console.error('Erreur garde:', err)
@@ -140,7 +142,7 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
             if (!window.confirm(`Vous désister de la garde du ${formatDate(sejour.dateArrivee)} ?`)) return
             void agir(async () => {
               await gardeApi.seDesister(sejour.id)
-              return `C'est noté : ${periode}.`
+              return `Vous n'êtes plus de garde : ${periode}.`
             })
           }
 

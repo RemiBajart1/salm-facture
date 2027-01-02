@@ -26,8 +26,9 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
     setErreur(null)
     try {
       await gardeApi.prendre(sejourId)
-      await onPris()
       setPris(true)
+      // La garde est acquise : un échec du rechargement ne doit pas faire croire le contraire.
+      await Promise.resolve(onPris()).catch(() => setErreur("L'écran n'a pas pu être actualisé : rouvrez-le."))
     } catch (err) {
       setErreur(messageRefus(err, [403, 409]) ?? "Le séjour n'a pas pu être pris, veuillez réessayer.")
     } finally {
@@ -44,7 +45,7 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
       </output>
       {!modifiable && (
         <div className={styles.infoBox}>
-          Lecture seule. Les gardiens du séjour le remplissent, de leur arrivée jusqu'à l'arrivée du groupe suivant.
+          Lecture seule. La saisie est réservée aux gardiens du séjour, de leur arrivée jusqu'à l'arrivée du groupe suivant.
         </div>
       )}
       {erreur && <ErrorBanner message={erreur} onDismiss={() => { setErreur(null); bouton.current?.focus() }} />}
