@@ -127,6 +127,10 @@ describe('accessibilité des écrans', () => {
     await cliquer(/Checklist/)
     await screen.findByRole('heading', { level: 1, name: 'Checklist' })
     expect(await violations()).toEqual([])
+    if (screen.queryByRole('button', { name: /je modifie ce séjour/ })) await cliquer(/je modifie ce séjour/)
+    await cliquer(/Signaler une intervention nécessaire/)
+    await screen.findByRole('option', { name: 'Chaufferie' })
+    expect(await violations()).toEqual([])
     await cliquer(/Accueil/)
 
     await userEvent.click((await screen.findAllByText(/→/))[0]!.closest('button')!)

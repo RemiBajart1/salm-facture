@@ -23,7 +23,6 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Pièces par défaut** après mise à jour : catégories, chambres et ordre conformes à la maison
 - [ ] **Configuration des pièces** (administrateur) : ajout, renommage, retrait, ordre ; une pièce retirée reste visible sur les anciens signalements
 - [ ] **Accessibilité** sur mobile et ordinateur : clavier, zoom 200 %, largeur 320 px, contrastes
-
 - [ ] Sur téléphone, depuis la checklist : « Signaler une intervention nécessaire », enregistrer, puis retrouver le signalement dans Travaux avec le séjour lié ; les cases déjà cochées sont conservées.
 
 ## Relevé de la cuve à fioul
