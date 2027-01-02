@@ -120,9 +120,9 @@ SES_FROM=noreply@ucjgsalm.org
 | GET | `/sejours/{id}/bons` | resp. location, gardien (après confirmation, bon valide seul) | `{acompte_defaut, acompte, bons[]}` ; le premier bon est le seul valide |
 | POST | `/sejours/{id}/bons` | resp. location | `{montant_acompte?}` ; génère un nouveau bon (`409` si séjour annulé ; *(TODO)* `409` si des coordonnées déclarées attendent le choix « Mettre à jour / Garder la fiche ») |
 
-## Demande depuis le calendrier *(TODO)*
+## Réservation en ligne *(TODO)*
 
-Routes à définir : reprise des demandes manquantes, resynchronisation d'un séjour, choix « Mettre à jour / Garder la fiche ». La réponse séjour exposera l'origine web et les coordonnées déclarées.
+Routes à définir : publiques (disponibilités, dépôt d'une demande) ; resp. location (dates indisponibles, prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web et les coordonnées déclarées.
 
 ## Saisie des effectifs
 

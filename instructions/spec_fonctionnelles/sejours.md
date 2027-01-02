@@ -70,7 +70,7 @@ Un seul séjour par date. À la création et à la modification des dates, un ch
 
 | Rôle               | Accès                                                                                               |
 |--------------------|-----------------------------------------------------------------------------------------------------|                  
-| **Externe**        | ✏️ Initialisation par un formulaire externe (calendrier Wordpress), pas d'accès au reste de l'appli |
+| **Externe**        | ✏️ Initialisation par un formulaire public de LocaGest, pas d'accès au reste de l'appli |
 | **Gardien**        | ❌ Pas d'accès                                                                                       |
 | **Resp. location** | ✏️ Création                                                                                         |
 | **Trésorier**      | ❌ Pas d'accès                                                                                       |

@@ -72,7 +72,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - API REST HelloAsso appelée **uniquement par le backend**. Le frontend ne contient aucun secret.
 - Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
 - Webhook : la signature HelloAsso est réservée aux partenaires. La revérification par l'API est la protection ; le filtrage de l'adresse IP de HelloAsso ([notifications](https://dev.helloasso.com/docs/notifications-webhook)) la complète si l'hébergement le permet.
-- Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
+- Test (`test.ucjgsalm.org`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
 - Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
 - Le QR code est généré par le serveur (PDF et écran).
 - Le PDF doit avoir le libellé « Paiement CB » : aujourd'hui tout mode autre que chèque ou virement s'imprime « Espèces ».

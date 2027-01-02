@@ -30,20 +30,31 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Les gardiens voient-ils le bon après confirmation ? | Oui. |
 | Faut-il interdire de modifier un séjour dont la facture est émise ? | Oui, y compris pour le resp. location et le trésorier. Ils doivent pouvoir corriger un séjour existant, passé ou facturé, par une action explicite « Modification – réouvrir le séjour ». |
 
-## Demande depuis le calendrier ([reservation_calendrier.md](reservation_calendrier.md))
+## Réservation en ligne ([reservation_calendrier.md](reservation_calendrier.md))
 
 | Question | Réponse |
 |---|---|
+| Garde-t-on WP Booking Calendar ? | Non : LocaGest le remplace (calendrier et formulaire) et reprend ses données ; la synchronisation est abandonnée. |
+| Quelles réservations reprendre ? | Les à venir, les passées à partir de 2027, et des identifiants choisis par le resp. location (problème de facturation). |
+| Comment reprendre ? | Depuis LocaGest, en lisant les tables du plugin dans la même base. |
+| Une demande en attente bloque-t-elle les dates ? | Oui. |
+| Anti-spam ? | Champ piège, délai minimal et limite par adresse IP, à la place du CAPTCHA. |
+| Quels emails ? | Accusé, avis au resp. location, confirmation, annulation ; copie au resp. location. |
+| Qui règle les emails et documents ? | Le resp. location ; documents pris dans la médiathèque, en lien ou en pièce jointe. |
+| Dates d'indisponibilité ? | Saisies à la main par le resp. location, avec un motif visible des gardiens et du resp. location. |
+| Email vide à la reprise ? | Complété par le resp. location avant la reprise. |
+| Capacité maximale ? | 69 personnes (nombre de lits). |
+| Organisation obligatoire ? | Facultative pour une famille ; vérifiée quand même par le serveur. |
+| « Passées à partir de 2027 » : quelle date ? | La date d'arrivée. |
+| Adresse des avis et copies ? | `location@ucjgsalm.org` uniquement. |
+| Règles de sélection des dates ? | Inchangées : 1 à 40 jours, 3 ans, jour même possible. |
+| Charte ? | Charte YMCA et style du site. |
+| Intégration au site ? | Module dans une page WordPress ; calendrier des disponibilités utilisable seul, sans modification. |
+| Variables dans les textes ? | Listées par un bouton (?) ; règle générale à toute l'application. |
 | Quand le séjour apparaît-il dans LocaGest ? | Dès la demande, à l'état `NON_CONFIRME`. |
 | LocaGest est-il sur le même WordPress que le site public ? | Oui. |
-| Confirmer ou annuler agit-il sur le calendrier ? | Oui, synchronisation. |
 | Le site annonce 17 €, LocaGest 18 € : lequel fait foi ? | 18 € ; le site est à corriger. |
 | Peut-on réserver à la journée (0 nuit) ? | Oui, sans taxe de séjour. |
-| Un changement de dates modifie-t-il le calendrier ? | Oui. |
-| Un séjour saisi à la main bloque-t-il les dates du calendrier ? | Oui. |
-| Une action dans l'admin du calendrier est-elle répercutée dans LocaGest ? | Non. |
-| Reprend-on les réservations futures existantes ? | Oui, une fois. |
-| Email du plugin à l'approbation ? | À vérifier dans ses réglages. |
 | Qui peut modifier une fiche locataire existante ? | Resp. location et trésorier ; jamais la saisie du calendrier. |
 | Email connu mais coordonnées différentes ? | Conservées à part sur le séjour ; le resp. location choisit de mettre à jour ou de garder la fiche, avant tout bon de réservation. |
 | Comment facturer une journée (0 nuit) ? | Uniquement sans nuitée : minimum configurable au tarif journée (15 puis 40 personnes, voir ci-dessous) ; acompte de 50 % sur les participants prévus, avec ce même minimum ; ni énergie ni taxe. |
@@ -62,9 +73,6 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Les personnes en nuitée sont-elles aussi comptées en journée ? | Non. |
 | Statut des réservations reprises ? | Approuvée → `PLANIFIE` ; en attente → `NON_CONFIRME`. |
 | Séjour déjà saisi à la main lors de la reprise ? | Aux mêmes dates, rien n'est créé ; le resp. location rattache la réservation. |
-| Séjours à venir de LocaGest absents du calendrier à la mise en service ? | Ajoutés au calendrier. |
-| Que faire si le calendrier refuse une synchronisation ? | Action conservée, séjour marqué « À resynchroniser », avec une action de relance. |
-| Le repère disparaît-il si une écriture suivante réussit ? | Oui, chaque écriture envoyant tout l'état du séjour. |
 | Adresse de la maison ? | 53 rue du Haut-Fourneau, 67130 Grandfontaine. |
 
 ## Facturation ([facturation.md](facturation.md))
