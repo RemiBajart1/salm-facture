@@ -333,10 +333,14 @@ class SejourController {
         return ExceptionHandler::handle( function () use ( $request ) {
             $params        = (array) $request->get_json_params();
             $envoyer_email = (bool) ( $params['envoyer_email'] ?? true );
+            $motif         = $params['motif'] ?? null;
+            // Le gardien ne change ici ni le nom ni l'adresse : il passe par l'étape « Coordonnées ».
+            $locataire     = $this->est_restreint( $request ) ? [] : (array) ( $params['locataire'] ?? [] );
+            if ( ( $motif !== null && ! is_string( $motif ) ) || array_filter( $locataire, static fn( $v ) => $v !== null && ! is_string( $v ) ) ) {
+                throw new InvalidInputException( 'Motif ou destinataire illisible.' );
+            }
             $facture       = $this->facture_service->generer(
-                (int) $request->get_param( 'id' ), $envoyer_email, $this->est_tresorier( $request ), $params['motif'] ?? null,
-                // Le gardien ne change ici ni le nom ni l'adresse : il passe par l'étape « Coordonnées ».
-                $this->est_restreint( $request ) ? [] : (array) ( $params['locataire'] ?? [] )
+                (int) $request->get_param( 'id' ), $envoyer_email, $this->est_tresorier( $request ), $motif, $locataire
             );
             AuditLog::log( $request, 'facture.etablir', [ 'sejour_id' => (int) $request->get_param( 'id' ), 'numero' => $facture['numero'] ?? null ] );
             return new \WP_REST_Response( $facture, 201 );

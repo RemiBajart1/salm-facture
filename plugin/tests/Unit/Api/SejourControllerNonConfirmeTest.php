@@ -128,4 +128,19 @@ class SejourControllerNonConfirmeTest extends LocagestUnitTestCase {
         $this->assertSame( 403, $controller->regler_facture( $request )->get_status() );
         $this->assertSame( 403, $controller->add_paiement( $request )->get_status() );
     }
+
+    public function test_un_motif_non_textuel_donne_400(): void {
+        $sejour_repo = Mockery::mock( SejourRepository::class );
+        $sejour_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'statut' => 'PLANIFIE' ] );
+        $facture_service = Mockery::mock( FactureService::class );
+        $facture_service->shouldNotReceive( 'generer' );
+        $controller = new SejourController(
+            $sejour_repo, Mockery::mock( SejourService::class ), $facture_service, Mockery::mock( PaiementService::class ),
+            Mockery::mock( SupplementService::class ), Mockery::mock( LigneSejourRepository::class ),
+        );
+        $request = $this->request( 'locagest_tresorier' );
+        $request->shouldReceive( 'get_json_params' )->andReturn( [ 'motif' => [ 'x' ] ] );
+
+        $this->assertSame( 400, $controller->generer_facture( $request )->get_status() );
+    }
 }
