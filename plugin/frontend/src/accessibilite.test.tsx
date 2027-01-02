@@ -58,7 +58,7 @@ describe('accessibilité des écrans', () => {
 
   it('responsable location : les trois rubriques et le détail d’un séjour', async () => {
     avecDonnees()
-    render(<ResponsablePage />)
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
@@ -85,7 +85,7 @@ describe('accessibilité des écrans', () => {
 
   it('trésorier : chaque rubrique', async () => {
     avecDonnees()
-    render(<TresorierPage />)
+    render(<TresorierPage />, { wrapper: MemoryRouter })
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
@@ -98,7 +98,7 @@ describe('accessibilité des écrans', () => {
 
   it('trésorier : le focus revient sur « Modifier », jamais sur « Supprimer »', async () => {
     avecDonnees()
-    render(<TresorierPage />)
+    render(<TresorierPage />, { wrapper: MemoryRouter })
     for (const rubrique of [/Tarifs/, /Items suppléments/]) {
       await cliquer(rubrique)
       const modifier = (await screen.findAllByRole('button', { name: /^Modifier/ }))[0]!
@@ -151,7 +151,7 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
     gardien.unmount()
 
-    render(<ResponsablePage />)
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
     await cliquer(/Séjours & factures/)
     await cliquer(/Compte-rendu/)
     await screen.findByRole('heading', { name: 'Photos' })

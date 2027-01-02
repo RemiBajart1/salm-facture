@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useOnglet } from '../hooks/useOnglet'
 import styles from './Pages.module.css'
 import { Principal } from '../components/common/Principal'
 import { Icone } from '../components/common/Icone'
@@ -6,11 +6,11 @@ import { NouveauSejour } from '../components/responsable/NouveauSejour'
 import { LignesLibres } from '../components/responsable/LignesLibres'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
 
-type ResponsableTab = 'nouveau' | 'confirmer' | 'sejours'
+const ONGLETS = ['nouveau', 'confirmer', 'sejours'] as const
 
 /** Layout responsable location */
 export function ResponsablePage() {
-  const [tab, setTab] = useState<ResponsableTab>('nouveau')
+  const [tab, setTab] = useOnglet(ONGLETS)
 
   return (
     <div className={styles.desktopPage}>

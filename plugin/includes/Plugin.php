@@ -74,6 +74,28 @@ class Plugin {
     private const DB_VERSION_OPTION = 'locagest_db_version';
     private const DB_VERSION        = '1.13.0';
 
+    /**
+     * Pages proposées dans le menu de la barre du haut, par rôle : route de l'application => libellé.
+     * À compléter pour toute nouvelle page ou nouvel onglet (cf. specs-fonctionnelles.md).
+     */
+    private const PAGES_PAR_ROLE = [
+        'locagest_resp_location' => [ 'Location', [
+            '/responsable?onglet=nouveau'   => 'Nouveau séjour',
+            '/responsable?onglet=confirmer' => 'À confirmer',
+            '/responsable?onglet=sejours'   => 'Séjours & factures',
+        ] ],
+        'locagest_tresorier' => [ 'Trésorerie', [
+            '/admin?onglet=dashboard' => 'Tableau de bord',
+            '/admin?onglet=sejours'   => 'Séjours & factures',
+            '/admin?onglet=tarifs'    => 'Tarifs / personne',
+            '/admin?onglet=items'     => 'Items suppléments',
+            '/admin?onglet=config'    => 'Configuration site',
+        ] ],
+        'locagest_administrateur' => [ 'Administration', [
+            '/administrateur' => 'Checklists et pièces',
+        ] ],
+    ];
+
     private SejourService    $sejour_svc;
     private FactureService   $facture_svc;
     private PaiementService  $paiement_svc;
@@ -102,6 +124,7 @@ class Plugin {
         add_action( 'rest_api_init',         [ $instance, 'register_file_download_route' ] );
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
+        add_action( 'admin_bar_menu',        [ $instance, 'ajouter_lien_barre_admin' ], 80 );
         add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
 
         // Anti force brute sur toutes les entrées WordPress.
@@ -250,6 +273,39 @@ class Plugin {
             'dashicons-home',
             30,
         );
+    }
+
+    /** Ajoute un accès à LocaGest dans la barre du haut de l'administration, en plus du menu de gauche. */
+    public function ajouter_lien_barre_admin( \WP_Admin_Bar $barre ): void {
+        $roles = is_admin() ? Auth::locagest_roles( wp_get_current_user() ) : [];
+        if ( ! $roles ) {
+            return;
+        }
+        $barre->add_node( [
+            'id'    => 'locagest',
+            'title' => '<span class="ab-icon dashicons dashicons-admin-home" aria-hidden="true"></span><span class="ab-label">LocaGest</span>',
+            'href'  => admin_url( 'admin.php?page=locagest' ),
+        ] );
+
+        // Le gardien seul n'a qu'un écran : pas de menu déroulant.
+        $sections = array_intersect_key( self::PAGES_PAR_ROLE, array_flip( $roles ) );
+        if ( ! $sections ) {
+            return;
+        }
+        if ( in_array( 'locagest_gardien', $roles, true ) ) {
+            $sections['locagest_gardien'] = [ 'Gardien', [ '/gardien' => 'Mes séjours' ] ];
+        }
+        foreach ( $sections as $role => [ $section, $pages ] ) {
+            foreach ( $pages as $route => $libelle ) {
+                $barre->add_node( [
+                    'parent' => 'locagest',
+                    'id'     => 'locagest-' . sanitize_key( $role . '-' . $route ),
+                    // Avec plusieurs rôles, la section distingue les libellés identiques.
+                    'title'  => esc_html( count( $sections ) > 1 ? $section . ' — ' . $libelle : $libelle ),
+                    'href'   => admin_url( 'admin.php?page=locagest#' . $route ),
+                ] );
+            }
+        }
     }
 
     /** Affiche le point de montage de l'application React, ou un message si l'utilisateur n'a aucun rôle LocaGest. */

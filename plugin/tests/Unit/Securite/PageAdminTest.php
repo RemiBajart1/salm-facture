@@ -44,4 +44,50 @@ class PageAdminTest extends LocagestUnitTestCase {
 
         $this->plugin()->enqueue_frontend( 'toplevel_page_locagest' );
     }
+
+    private function barre(): object {
+        Functions\when( 'is_admin' )->justReturn( true );
+        Functions\when( 'admin_url' )->returnArg();
+        Functions\when( 'sanitize_key' )->returnArg();
+        return new \WP_Admin_Bar();
+    }
+
+    public function test_la_barre_d_administration_mene_a_locagest(): void {
+        $this->connecter( [ 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertSame( 'admin.php?page=locagest', $barre->noeuds[0]['href'] );
+    }
+
+    public function test_pas_de_lien_dans_la_barre_sans_role_locagest(): void {
+        $this->connecter( [ 'subscriber' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertSame( [], $barre->noeuds );
+    }
+
+    public function test_le_menu_deroulant_ne_propose_que_les_pages_des_roles_du_compte(): void {
+        $this->connecter( [ 'locagest_tresorier', 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $liens = array_column( $barre->noeuds, 'href' );
+        $this->assertContains( 'admin.php?page=locagest#/admin?onglet=dashboard', $liens );
+        $this->assertContains( 'admin.php?page=locagest#/gardien', $liens );
+        $this->assertStringNotContainsString( '/responsable', implode( ' ', $liens ) );
+    }
+
+    public function test_le_gardien_seul_n_a_pas_de_menu_deroulant(): void {
+        $this->connecter( [ 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertCount( 1, $barre->noeuds );
+    }
 }

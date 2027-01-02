@@ -45,3 +45,9 @@ if ( ! class_exists( 'WP_User' ) ) {
         public function __construct( public int $ID = 0, public array $roles = [] ) {}
     }
 }
+if ( ! class_exists( 'WP_Admin_Bar' ) ) {
+    class WP_Admin_Bar {
+        public array $noeuds = [];
+        public function add_node( array $noeud ): void { $this->noeuds[] = $noeud; }
+    }
+}
