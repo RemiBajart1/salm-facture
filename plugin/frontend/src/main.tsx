@@ -1,8 +1,8 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { HashRouter, MemoryRouter } from 'react-router'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
+import { choisirRouteur } from './utils/routeur'
 import './styles/globals.css'
 
 // En mode dev, simule l'injection WordPress si absent
@@ -27,8 +27,7 @@ async function enableMocking() {
 }
 
 enableMocking().then(() => {
-  // Dans une page du site, les ancres du thème ne doivent pas changer d'écran
-  const Router = window.locagestConfig?.embarque ? MemoryRouter : HashRouter
+  const Router = choisirRouteur(window.locagestConfig?.embarque)
   ReactDOM.createRoot(document.getElementById('locagest-root')!).render(
     <React.StrictMode>
       <Router>

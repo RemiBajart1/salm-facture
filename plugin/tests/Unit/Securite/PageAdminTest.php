@@ -143,4 +143,15 @@ class PageAdminTest extends LocagestUnitTestCase {
             Plugin::en_module( $tag ),
         );
     }
+
+    public function test_la_page_du_shortcode_n_est_pas_mise_en_cache(): void {
+        Functions\when( 'get_post' )->justReturn( (object) [ 'post_content' => '[locagest_gardien]' ] );
+        Functions\when( 'is_singular' )->justReturn( true );
+        Functions\when( 'has_shortcode' )->alias( static fn( string $contenu, string $code ): bool => str_contains( $contenu, "[$code]" ) );
+        Functions\expect( 'nocache_headers' )->once();
+
+        $this->plugin()->interdire_cache_page_gardien();
+
+        $this->addToAssertionCount( 1 );
+    }
 }

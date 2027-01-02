@@ -30,7 +30,7 @@ En plus du menu d'administration, la vue gardien s'affiche dans toute page du si
 
 - Visiteur non connecté : lien de connexion, qui ramène sur la page.
 - Compte sans rôle gardien : message indiquant le rôle à demander, application non chargée.
-- Compte avec le rôle gardien : vue gardien uniquement, avec les seuls droits du gardien, même s'il possède d'autres rôles.
+- Compte avec le rôle gardien : vue gardien uniquement, avec les seuls droits du gardien, même s'il possède d'autres rôles. Cette limite vaut pour la page, pas pour le compte : ses autres rôles restent utilisables dans l'administration.
 
 #### Matrice rôle / fonctionnalité
 
