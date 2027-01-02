@@ -746,6 +746,7 @@ export function SejoursFactures() {
 
                 {!editing && (
                   <HistoriqueFactures
+                    classes={{ bloc: modal.section, titre: modal.sectionTitle }}
                     sejourId={detail.id}
                     version={`${detailPaiements.map((p) => p.id).join()}-${detailLoading}`}
                     actions={(avoir) => isTresorier && avoir.type === 'AVOIR' && avoir.statut === 'EMISE' && (

@@ -62,10 +62,10 @@ class AcompteWorkflowTest extends LocagestIntegrationTestCase {
         $plugin = $this->make_plugin();
         $bons   = new \Locagest\Service\BonReservationService(
             new BonReservationRepository(),
-            new \Locagest\Repository\LigneSejourRepository(),
+            $plugin->sejour_service(),
             new \Locagest\Repository\ConfigSiteRepository(),
             new \Locagest\Repository\ConfigItemRepository(),
-            $plugin->sejour_service(),
+            new \Locagest\Repository\LigneSejourRepository(),
             $plugin->calcul_service(),
             new \Locagest\Service\BonPdfService(),
             new \Locagest\Service\FileService()

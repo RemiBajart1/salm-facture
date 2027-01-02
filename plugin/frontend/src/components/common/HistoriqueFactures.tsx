@@ -17,10 +17,13 @@ function etat(d: DocumentHistorique) {
 }
 
 /** Historique des factures d'un séjour. `version` change quand un document a pu être établi. */
-export function HistoriqueFactures({ sejourId, version, actions }: {
+export function HistoriqueFactures({ sejourId, version, actions, classes, titre: Titre = 'h3' }: {
   sejourId: string
   version?: unknown
   actions?: (document: DocumentHistorique) => ReactNode
+  /** Habillage de l'écran qui l'accueille. */
+  classes?: { bloc?: string; titre?: string }
+  titre?: 'h2' | 'h3'
 }) {
   const [documents, setDocuments] = useState<DocumentHistorique[]>([])
   const [erreur, setErreur]       = useState(false)
@@ -34,8 +37,8 @@ export function HistoriqueFactures({ sejourId, version, actions }: {
   if (erreur) return <ErrorBanner message="Impossible de charger l'historique des factures." />
   if (documents.length === 0) return null
   return (
-    <section>
-      <h3>Historique des factures</h3>
+    <section className={classes?.bloc}>
+      <Titre className={classes?.titre}>Historique des factures</Titre>
       <ul>
         {documents.map((d) => (
           <li key={d.id}>

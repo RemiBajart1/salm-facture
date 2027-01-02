@@ -237,7 +237,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             </>
           )}
         </output>
-        {sejour && <HistoriqueFactures sejourId={sejour.id} version={facture} />}
+        {sejour && <HistoriqueFactures sejourId={sejour.id} version={facture} titre="h2" classes={{ bloc: styles.card, titre: styles.cardTitle }} />}
 
         {corrigePayee && estTresorier && !annule && (
           <fieldset className={styles.card}>
