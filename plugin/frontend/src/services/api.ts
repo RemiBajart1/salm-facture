@@ -493,6 +493,10 @@ export const sejourApi = {
     return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
   },
 
+  patchCoordonnees: async (id: string, adresse: string) => {
+    await request<unknown>('PATCH', `/sejours/${id}/coordonnees`, { adresse })
+  },
+
   getFacture: async (id: string) =>
     mapFacture(await request<unknown>('GET', `/sejours/${id}/facture`)),
 

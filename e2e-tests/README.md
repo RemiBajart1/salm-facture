@@ -158,7 +158,7 @@ Le rapport JUnit est généré dans `test-results/results.xml` pour l'intégrati
 ## Parcours sur un vrai WordPress
 
 `specs-wp/` vérifie la facturation de bout en bout (navigateur, API réelle, texte des PDF). Il crée des
-données qui ne s'effacent pas : à lancer sur une **base jetable**, jamais sur le test ni la production.
+données qui ne s’effacent pas et suppose qu’aucun séjour n’existe : à lancer sur une **base jetable et vide**, jamais sur le test ni la production.
 
 Prérequis : frontend compilé (`npm run build`), plugin activé, permaliens « lisibles », dossier
 `wp-content/uploads` accessible en écriture au serveur web, comptes `gardien`, `resp_location` et

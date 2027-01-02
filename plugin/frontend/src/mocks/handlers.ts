@@ -491,6 +491,9 @@ export const handlers = [
     return HttpResponse.json(mockFacture, { status: 201 })
   }),
 
+  /* Coordonnées du locataire */
+  http.patch(`${BASE}/sejours/:id/coordonnees`, () => HttpResponse.json({})),
+
   /* Encaisser le solde */
   http.post(`${BASE}/sejours/:id/facture/regler`, () => {
     mockFacture.statut = 'PAYEE'

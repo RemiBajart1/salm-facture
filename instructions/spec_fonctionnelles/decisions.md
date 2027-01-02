@@ -172,3 +172,10 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
 - [supplements_catalogue.md](supplements_catalogue.md) : les suppléments obligatoires doivent être ajoutés à la création du séjour. Le code ne crée la ligne que pour « déjà membre » ; sinon elle apparaît à la saisie des suppléments par le gardien.
+
+## Coordonnées et étapes (janvier 2027)
+
+| Question | Réponse |
+|---|---|
+| Le gardien peut-il changer l'adresse de facturation ? | Oui, en première étape, avant d'établir la facture. |
+| Comment montrer les étapes ? | Fil d'Ariane nommé : Coordonnées, Participants, Suppléments, Récapitulatif. |

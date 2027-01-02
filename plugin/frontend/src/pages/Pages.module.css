@@ -55,33 +55,6 @@
   margin: 0;
 }
 
-.stepLbl {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.9);
-  white-space: nowrap;
-}
-
-/* ── Stepper (barres de progression) ── */
-.stepper {
-  display: flex;
-  gap: 5px;
-  padding: 10px 16px 0;
-  background: var(--forest);
-  flex-shrink: 0;
-}
-
-.stepDot {
-  height: 3px;
-  flex: 1;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 2px;
-  transition: background 0.3s;
-}
-
-.stepDotActive {
-  background: var(--warm-lt);
-}
-
 /* ── Layout desktop (Responsable / Trésorier) ── */
 .desktopPage {
   min-height: 100vh;
