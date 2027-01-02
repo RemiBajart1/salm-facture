@@ -7,8 +7,8 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { adminApi } from '../../services/api'
 import type { ConfigSiteEntry } from '../../types'
 
-/** TR3 — Configuration du site (édition inline) */
-export function ConfigSite() {
+/** TR3 — Réglages du site retenus par `filtre` (édition inline) */
+export function ConfigSite({ titre, filtre }: { titre: string; filtre: (cle: string) => boolean }) {
   const [config, setConfig] = useState<ConfigSiteEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -75,7 +75,7 @@ export function ConfigSite() {
 
   return (
     <div className={styles.dcard}>
-      <h2 className={styles.dcardTitle}>Configuration du site</h2>
+      <h2 className={styles.dcardTitle}>{titre}</h2>
 
       {saveError && <ErrorBanner message={saveError} onDismiss={() => setSaveError(null)} />}
       <output>
@@ -87,7 +87,7 @@ export function ConfigSite() {
       </output>
 
       <table className={styles.configTable}>
-          <caption className="sr-only">Paramètres du site</caption>
+          <caption className="sr-only">Paramètres : {titre}</caption>
         <thead className="sr-only">
           <tr>
             <th scope="col">Paramètre</th>
@@ -96,7 +96,7 @@ export function ConfigSite() {
           </tr>
         </thead>
         <tbody>
-          {config.map((entry) => (
+          {config.filter((entry) => filtre(entry.cle)).map((entry) => (
             <tr key={entry.cle}>
               <th scope="row">
                 {entry.description ?? entry.cle}

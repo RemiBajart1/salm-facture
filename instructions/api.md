@@ -7,7 +7,7 @@
 | Méthode | Route | Rôles | Description |
 |---|---|---|---|
 | `GET` | `/api/v1/sejours/current` | tous | Séjour dont les dates incluent le jour, sinon le prochain — accueil gardien |
-| `GET` | `/api/v1/sejours/statistiques` | resp, trésorier | Totaux annuels (nombre de séjours, planifiés, CA facturé et prévisionnel) |
+| `GET` | `/api/v1/sejours/statistiques` | trésorier | Totaux annuels (nombre de séjours, planifiés, CA facturé et prévisionnel) |
 | `GET` | `/api/v1/sejours/chevauchements?date_debut&date_fin&exclure` | resp, trésorier | Séjours non annulés occupant ces dates (rotation le même jour tolérée) |
 | `GET` | `/api/v1/sejours?statut=PLANIFIE&page=0&size=20` | resp, trésorier | Liste paginée par statut → `PagedResponse<SejourResponse>`. `PLANIFIE` (à venir), `EN_COURS` et `TERMINE` filtrent les séjours confirmés par leurs dates. `q` (n° de bon ou de facture, nom, email, objet) et `date` (`YYYY-MM-DD`) filtrent, resp et trésorier seulement |
 | `POST` | `/api/v1/sejours` | resp, trésorier | Créer un séjour avec catégories |
@@ -78,8 +78,9 @@
 | `POST` | `/api/v1/admin/items` | resp, trésorier | Créer un item |
 | `PUT` | `/api/v1/admin/items/{id}` | resp, trésorier | Modifier un item |
 | `DELETE` | `/api/v1/admin/items/{id}` | resp, trésorier | Supprimer un item (409 si utilisé par un séjour) |
-| `GET` | `/api/v1/admin/config` | trésorier | Lire la config site |
-| `PATCH` | `/api/v1/admin/config` | trésorier | Modifier des clés de config |
+| `GET` | `/api/v1/admin/config` | trésorier, resp (`bon_*` seuls) | Lire la config site |
+| `PATCH` | `/api/v1/admin/config` | trésorier, resp (`bon_*` seuls) | Modifier des clés de config |
+| `GET` | `/api/v1/tableau-de-bord` | trésorier | Dernières factures, poubelles du mois précédent, relevés de fioul |
 
 ---
 

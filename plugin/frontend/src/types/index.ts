@@ -219,7 +219,30 @@ export interface ConfigSiteEntry {
   description?: string
 }
 
-/** Totaux de la page « Séjours et factures », par année d'arrivée */
+export interface ReleveFioul {
+  date: string
+  moment: 'ARRIVEE' | 'DEPART'
+  locataire: string
+  litres: number
+}
+
+/** Tableau de bord trésorier, hors totaux des séjours */
+export interface TableauBord {
+  factures: {
+    id: string
+    numero: string
+    type: TypeDocument
+    statut: StatutFacture
+    montant: number
+    dateSejour: string
+    locataire: string
+  }[]
+  /** Collecte du mois civil précédent (AAAA-MM) */
+  poubelles: { mois: string; ordures: number; recyclable: number }
+  fioul: ReleveFioul[]
+}
+
+/** Totaux affichés sur le tableau de bord, par année d'arrivée */
 export interface StatistiquesSejours {
   annee: number
   sejours: number
@@ -359,7 +382,7 @@ export interface CalculHebergementResult {
 
 /* ── Checklists ── */
 
-export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES' | 'TEMPERATURE' | 'POUBELLES'
+export type TypeChecklistItem = 'CASE' | 'NOMBRE' | 'TEXTE' | 'LITRES' | 'TEMPERATURE' | 'POUBELLES' | 'POUBELLES_ORDURES' | 'POUBELLES_RECYCLABLE'
 
 export interface ChecklistItem {
   id: string

@@ -53,9 +53,9 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Listes repliables : au doigt et au clavier, à 320 px
 
 ## Rôles cumulés
-- [ ] **Compte avec plusieurs rôles LocaGest** dans WordPress : la barre propose un écran par rôle, l'accueil suit la priorité trésorier, responsable location, gardien, administrateur
+- [ ] **Compte avec plusieurs rôles LocaGest** dans WordPress : un menu unique propose les écrans de ses droits, sans doublon ; l'accueil est la première entrée
 - [ ] **Trésorier aussi responsable location** : confirmation et bons de réservation disponibles depuis « Séjours & factures »
-- [ ] **Compte avec un seul rôle** : aucune barre
+- [ ] **Gardien seul** : aucun menu
 - [ ] **Accessibilité** de la barre sur mobile et ordinateur : clavier, focus visible, zoom 200 %, largeur 320 px
 
 ## Barre du haut
@@ -135,4 +135,11 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Dans une page du site, sur téléphone (bouton ou geste retour) : remonter les étapes d'un séjour une à une, puis quitter la page seulement depuis « Mes séjours ».
 - [ ] Après un encaissement, « précédent » revient à la liste des séjours.
 - [ ] Travaux, « Nouveautés », « Signaler un problème » : « précédent » revient ou ferme la fenêtre.
-- [ ] Administration : « précédent » change d'onglet et ferme le détail d'un séjour.
+- [ ] Administration : « précédent » change d'écran ou de sous-onglet et ferme le détail d'un séjour.
+
+## Navigation, configuration et tableau de bord
+- [ ] Pour chaque rôle : menu et sous-onglets de « Configuration » conformes aux droits, aussi depuis la barre WordPress.
+- [ ] Resp. location : modifier un texte du bon de réservation.
+- [ ] Après mise à jour : les items poubelles sont séparés (ordures / recyclable) et les anciennes saisies conservées.
+- [ ] Trésorier : vérifier les factures, les poubelles du mois dernier et le graphe fioul avec les données réelles.
+- [ ] Menu et tableau de bord sur mobile (320 px), zoom 200 % et au clavier.

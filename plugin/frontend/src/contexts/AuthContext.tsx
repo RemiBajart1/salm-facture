@@ -5,7 +5,7 @@ export type UserRole = 'gardien' | 'resp_location' | 'tresorier' | 'administrate
 export interface AuthUser {
   username: string
   email: string
-  /** Rôles cumulés ; le premier détermine l'écran d'accueil. */
+  /** Rôles cumulés. */
   roles: UserRole[]
   token: string
 }
@@ -17,7 +17,6 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-// L'ordre fixe la priorité de l'écran d'accueil quand plusieurs rôles sont cumulés.
 const WP_ROLES: Record<string, UserRole> = {
   locagest_tresorier:      'tresorier',
   locagest_resp_location:  'resp_location',

@@ -16,7 +16,6 @@ import type { DocumentFacture, ModePaiement, Sejour, Facture, Paiement } from '.
 import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
 import { AlerteChevauchement } from './AlerteChevauchement'
-import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
 import { aujourdhui, formatDateCourt } from '../../utils/dates'
 import { AcompteSection } from './AcompteSection'
 import { BonReservationSection } from './BonReservationSection'
@@ -296,7 +295,6 @@ export function SejoursFactures() {
 
   return (
     <>
-      <StatistiquesSejoursCartes version={version} />
 
       <div className={styles.dcard}>
         <div className={styles.dcardTitle}>

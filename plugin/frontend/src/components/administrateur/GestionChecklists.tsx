@@ -13,6 +13,8 @@ const TYPES: Record<TypeChecklistItem, string> = {
   LITRES: 'Litres (0 à 40 000)',
   TEMPERATURE: 'Température (0 à 99 °C)',
   POUBELLES: 'Poubelles (0 à 10)',
+  POUBELLES_ORDURES: 'Ordures vidées par la collecte (0 à 10)',
+  POUBELLES_RECYCLABLE: 'Recyclable vidé par la collecte (0 à 10)',
 }
 
 export function GestionChecklists() {

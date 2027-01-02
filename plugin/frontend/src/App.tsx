@@ -1,20 +1,35 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './contexts/AuthContext'
 import { useRouteDansHistorique } from './hooks/useRouteDansHistorique'
-import { RoleSwitcher } from './components/common/RoleSwitcher'
-import { SignalementBug } from './components/common/SignalementBug'
-import { ROLE_ROUTES } from './utils/roles'
-import { GardienPage } from './pages/GardienPage'
-import { ResponsablePage } from './pages/ResponsablePage'
-import { TresorierPage } from './pages/TresorierPage'
-import { AdministrateurPage } from './pages/AdministrateurPage'
-import { NouveautesPage } from './pages/NouveautesPage'
 import type { UserRole } from './contexts/AuthContext'
+import { MenuPrincipal } from './components/common/MenuPrincipal'
+import { SignalementBug } from './components/common/SignalementBug'
+import { NouveauSejour } from './components/responsable/NouveauSejour'
+import { SejoursFactures } from './components/responsable/SejoursFactures'
+import { PlanningGardes } from './components/responsable/PlanningGardes'
+import { DatesIndisponibles } from './components/responsable/DatesIndisponibles'
+import { Dashboard } from './components/tresorier/Dashboard'
+import { GardienPage } from './pages/GardienPage'
+import { BureauPage } from './pages/BureauPage'
+import { ConfigurationPage } from './pages/ConfigurationPage'
+import { NouveautesPage } from './pages/NouveautesPage'
+import { MENU, autorise, menuDe } from './utils/menu'
 
-function RoleRedirect() {
+const ECRANS: Record<string, React.ReactNode> = {
+  '/tableau-de-bord': <BureauPage titre="Tableau de bord"><Dashboard /></BureauPage>,
+  '/gardien': <GardienPage />,
+  '/nouveau-sejour': <BureauPage titre="Nouveau séjour"><NouveauSejour /></BureauPage>,
+  '/sejours': <BureauPage titre="Séjours et factures"><SejoursFactures /></BureauPage>,
+  '/planning': <BureauPage titre="Planning des gardes"><PlanningGardes /></BureauPage>,
+  '/indisponibilites': <BureauPage titre="Dates indisponibles"><DatesIndisponibles /></BureauPage>,
+  '/configuration': <ConfigurationPage />,
+}
+
+/** Premier écran du menu auquel le compte a droit. */
+function Accueil() {
   const { user } = useAuth()
-  if (!user) return null
-  return <Navigate to={ROLE_ROUTES[user.roles[0]!]} replace />
+  const premiere = menuDe(user?.roles ?? [])[0]
+  return premiere ? <Navigate to={premiere.route} replace /> : null
 }
 
 function ProtectedRoute({
@@ -27,7 +42,7 @@ function ProtectedRoute({
   const { user, loading } = useAuth()
   if (loading) return null
   if (!user) return null
-  if (!allowedRoles.some((role) => user.roles.includes(role))) return <RoleRedirect />
+  if (!autorise(user.roles, allowedRoles)) return <Accueil />
   return <>{children}</>
 }
 
@@ -38,30 +53,17 @@ export function App() {
 
   return (
     <>
-      <RoleSwitcher />
+      <MenuPrincipal />
       <SignalementBug />
       <Routes>
-        <Route
-          path="/gardien"
-          element={<ProtectedRoute allowedRoles={['gardien']}><GardienPage /></ProtectedRoute>}
-        />
-        <Route
-          path="/responsable"
-          element={<ProtectedRoute allowedRoles={['resp_location']}><ResponsablePage /></ProtectedRoute>}
-        />
-        <Route
-          path="/admin"
-          element={<ProtectedRoute allowedRoles={['tresorier']}><TresorierPage /></ProtectedRoute>}
-        />
-        <Route
-          path="/administrateur"
-          element={<ProtectedRoute allowedRoles={['administrateur']}><AdministrateurPage /></ProtectedRoute>}
-        />
+        {MENU.map(({ route, roles }) => (
+          <Route key={route} path={route} element={<ProtectedRoute allowedRoles={roles}>{ECRANS[route]}</ProtectedRoute>} />
+        ))}
         <Route
           path="/nouveautes"
           element={<ProtectedRoute allowedRoles={['gardien', 'resp_location', 'tresorier', 'administrateur']}><NouveautesPage /></ProtectedRoute>}
         />
-        <Route path="/" element={<RoleRedirect />} />
+        <Route path="/" element={<Accueil />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </>

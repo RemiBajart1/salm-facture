@@ -1,128 +1,98 @@
-import { estJournee, formatDuree } from '../../utils/calcul'
 import { useState, useEffect } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { sejourApi } from '../../services/api'
-import type { Sejour } from '../../types'
-import { statutAffiche } from '../../utils/statut'
-import { phaseSejour, type Phase } from '../../utils/dates'
+import { tableauBordApi } from '../../services/api'
+import type { TableauBord, TypeDocument, StatutFacture } from '../../types'
+import { formatDateCourt } from '../../utils/dates'
 import { formatEuros } from '../../utils/calcul'
+import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
+import { GrapheFioul } from './GrapheFioul'
+
+const TYPES: Record<TypeDocument, string> = {
+  FACTURE: 'Facture', ACOMPTE: "Facture d'acompte", AVOIR: 'Avoir', COMPLEMENT: 'Complément',
+}
+const STATUTS: Partial<Record<StatutFacture, string>> = { EMISE: 'Émise', PAYEE: 'Payée' }
+
+const nomDuMois = (mois: string) =>
+  new Date(`${mois}-15T12:00:00`).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
 
 /** TR4 — Tableau de bord trésorier */
 export function Dashboard() {
-  const [sejours, setSejours] = useState<Sejour[]>([])
-  const [loading, setLoading] = useState(true)
+  const [tableau, setTableau] = useState<TableauBord | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    sejourApi
-      .list()
-      .then((data) => setSejours(data.content ?? []))
+    tableauBordApi
+      .get()
+      .then(setTableau)
       .catch((err) => {
-        console.error('Erreur chargement séjours:', err)
-        setError('Impossible de charger les données')
+        console.error('Erreur chargement tableau de bord:', err)
+        setError('Impossible de charger le tableau de bord')
       })
-      .finally(() => setLoading(false))
   }, [])
-
-  if (loading) return <LoadingSpinner message="Chargement du tableau de bord..." />
-  if (error) return <ErrorBanner message={error} />
-
-  const dansLaPhase = (phase: Phase) => sejours.filter((s) => s.statut === 'PLANIFIE' && phaseSejour(s) === phase)
-  const sejoursTermines = dansLaPhase('PASSE')
-  const enCours = dansLaPhase('EN_COURS')
-  const planifies = dansLaPhase('A_VENIR')
-
-  // Estimations
-  const nbPersonnesFact = sejours.reduce(
-    (sum, s) => sum + s.categories.reduce((cs, c) => cs + (c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : s.nbNuits)), 0),
-    0,
-  )
-
-  const formatDate = (d: string) =>
-    new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
     <>
-      <div className={styles.statRow}>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{sejours.length}</div>
-          <div className={styles.statLbl}>Séjours totaux</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{enCours.length + planifies.length}</div>
-          <div className={styles.statLbl}>En cours / planifiés</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{nbPersonnesFact}</div>
-          <div className={styles.statLbl}>Nuitées (total)</div>
-        </div>
-        <div className={styles.statCard}>
-          <div className={styles.statVal}>{sejoursTermines.length}</div>
-          <div className={styles.statLbl}>Séjours terminés</div>
-        </div>
-      </div>
-
-      <div className={styles.dcard}>
-        <h2 className={styles.dcardTitle}>Derniers séjours</h2>
-
-        <figure className={styles.tableWrap} tabIndex={0}>
-        <figcaption className="sr-only">Tableau défilable</figcaption>
-          <table className={styles.table}>
-          <caption className="sr-only">Derniers séjours</caption>
-            <thead>
-              <tr>
-                <th scope="col">Locataire</th>
-                <th scope="col">Période</th>
-                <th scope="col">Catégories</th>
-                <th scope="col">Statut</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sejours.slice(0, 10).map((sejour) => (
-                <tr key={sejour.id}>
-                  <td>
-                    <strong>{sejour.nomLocataire}</strong>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sejour.emailLocataire}
-                    </div>
-                  </td>
-                  <td>
-                    {formatDate(sejour.dateArrivee)} – {formatDate(sejour.dateDepart)}
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {formatDuree(sejour.nbNuits)}
-                    </div>
-                  </td>
-                  <td>
-                    {sejour.categories.map((c) => (
-                      <div key={c.id} style={{ fontSize: 12 }}>
-                        {c.nom} :{' '}
-                        {c.nbReelles ?? c.nbPrevues * (estJournee(c.nom) ? 1 : sejour.nbNuits)} {sejour.nbNuits === 0 ? 'personnes' : 'nuitées'} ×{' '}
-                        {formatEuros(c.prixNuit)}/{sejour.nbNuits === 0 ? 'jour' : 'nuit'}
-                      </div>
+      <StatistiquesSejoursCartes />
+      {error && <ErrorBanner message={error} />}
+      {!error && !tableau && <LoadingSpinner message="Chargement du tableau de bord..." />}
+      {tableau && (
+        <>
+          <div className={styles.dcard}>
+            <h2 className={styles.dcardTitle}>Dernières factures émises ou payées</h2>
+            {tableau.factures.length === 0 ? <p>Aucune facture pour le moment.</p> : (
+              <figure className={styles.tableWrap} tabIndex={0}>
+                <figcaption className="sr-only">Tableau défilable</figcaption>
+                <table className={styles.table}>
+                  <caption className="sr-only">Dernières factures, par date de séjour</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Séjour du</th>
+                      <th scope="col">Numéro</th>
+                      <th scope="col">Type</th>
+                      <th scope="col">Locataire</th>
+                      <th scope="col">Montant</th>
+                      <th scope="col">Statut</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {tableau.factures.map((f) => (
+                      <tr key={f.id}>
+                        <td>{formatDateCourt(f.dateSejour)}</td>
+                        <td>{f.numero}</td>
+                        <td>{TYPES[f.type]}</td>
+                        <td>{f.locataire}</td>
+                        <td>{formatEuros(f.montant)}</td>
+                        <td>{STATUTS[f.statut] ?? f.statut}</td>
+                      </tr>
                     ))}
-                  </td>
-                  <td>
-                    <span
-                      className={styles.actifBadge}
-                      style={
-                        phaseSejour(sejour) === 'PASSE'
-                          ? { background: 'var(--green-dim)', color: 'var(--forest)' }
-                          : phaseSejour(sejour) === 'EN_COURS'
-                            ? { background: 'var(--warm-dim)', color: 'var(--warm)' }
-                            : { background: 'var(--teal-dim)', color: 'var(--teal)' }
-                      }
-                    >
-                      {statutAffiche(sejour).libelle}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </figure>
-      </div>
+                  </tbody>
+                </table>
+              </figure>
+            )}
+          </div>
+
+          <div className={styles.dcard}>
+            <h2 className={styles.dcardTitle}>Poubelles vidées par la collecte en {nomDuMois(tableau.poubelles.mois)}</h2>
+            <div className={styles.statRow}>
+              <div className={styles.statCard}>
+                <div className={styles.statVal}>{tableau.poubelles.ordures}</div>
+                <div className={styles.statLbl}>Ordures ménagères</div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statVal}>{tableau.poubelles.recyclable}</div>
+                <div className={styles.statLbl}>Recyclable</div>
+              </div>
+            </div>
+          </div>
+
+          <div className={styles.dcard}>
+            <h2 className={styles.dcardTitle}>Stock de fioul relevé</h2>
+            <GrapheFioul releves={tableau.fioul} />
+          </div>
+        </>
+      )}
     </>
   )
 }

@@ -16,17 +16,26 @@ const ouvrir = (url: string, roles: string[]) => {
 describe('liens directs du menu', () => {
   afterEach(() => { delete window.locagestConfig })
 
-  it("ouvre l'onglet demandé d'un second rôle", async () => {
-    ouvrir('/admin?onglet=config', ['locagest_resp_location', 'locagest_tresorier'])
+  it("ouvre le sous-onglet de configuration demandé", async () => {
+    ouvrir('/configuration?onglet=general', ['locagest_resp_location', 'locagest_tresorier'])
 
-    const onglet = await screen.findByRole('button', { name: /Configuration site/ })
+    const onglet = await screen.findByRole('button', { name: 'Général' })
     expect(onglet.getAttribute('aria-current')).toBe('page')
   })
 
-  it("refuse l'écran d'un rôle que le compte n'a pas", async () => {
-    ouvrir('/admin?onglet=config', ['locagest_resp_location'])
+  it("ne propose au resp. location que le bon de réservation", async () => {
+    ouvrir('/configuration?onglet=tarifs', ['locagest_resp_location'])
 
-    expect(await screen.findByRole('button', { name: /Nouveau séjour/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Configuration site/ })).toBeNull()
+    const onglet = await screen.findByRole('button', { name: 'Bon de réservation' })
+    expect(onglet.getAttribute('aria-current')).toBe('page')
+    expect(screen.queryByRole('button', { name: 'Tarifs / personne' })).toBeNull()
+  })
+
+  it("ne propose à l'administrateur que la checklist et les pièces", async () => {
+    ouvrir('/configuration', ['locagest_administrateur'])
+
+    expect(await screen.findByRole('button', { name: 'Checklist' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Pièces' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Données facturation' })).toBeNull()
   })
 })
