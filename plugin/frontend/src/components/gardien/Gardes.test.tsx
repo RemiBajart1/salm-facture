@@ -31,6 +31,21 @@ describe('gardes, côté gardien', () => {
     expect(screen.getByText(/Vous êtes de garde/)).toHaveFocus()
   })
 
+  it('annonce la garde acquise même si l’écran ne peut pas être rechargé', async () => {
+    server.use(
+      prise(),
+      http.get(`${BASE}/sejours/:id/checklists`, () => demandes > 0
+        ? new HttpResponse(null, { status: 500 })
+        : HttpResponse.json({ modifiable: false, peut_prendre: true, checklists: [] })),
+    )
+    render(<Checklist sejourId="1" />)
+
+    await userEvent.click(await screen.findByRole('button', { name: /Prendre ce séjour/ }))
+
+    expect(await screen.findByText(/Vous êtes de garde. L'écran n'a pas pu être actualisé/)).toHaveFocus()
+    expect(screen.queryByText(/La saisie ouvrira/)).not.toBeInTheDocument()
+  })
+
   it('la liste montre les gardiens et propose de prendre le séjour', async () => {
     server.use(
       prise(),

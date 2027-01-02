@@ -14,7 +14,8 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
   onPris: () => unknown
 }) {
   const [erreur, setErreur] = useState<string | null>(null)
-  const [pris, setPris] = useState(false)
+  /** « sans_relecture » : garde acquise, mais l'écran n'a pas pu être rechargé. */
+  const [pris, setPris] = useState<false | 'relu' | 'sans_relecture'>(false)
   const envoi = useRef(false)
   const bouton = useRef<HTMLButtonElement>(null)
   const confirmation = useRef<HTMLOutputElement>(null)
@@ -26,9 +27,14 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
     setErreur(null)
     try {
       await gardeApi.prendre(sejourId)
-      setPris(true)
       // La garde est acquise : un échec du rechargement ne doit pas faire croire le contraire.
-      await Promise.resolve(onPris()).catch(() => setErreur("L'écran n'a pas pu être actualisé : rouvrez-le."))
+      // La confirmation attend la relecture, qui dit si la saisie est ouverte.
+      try {
+        await onPris()
+        setPris('relu')
+      } catch {
+        setPris('sans_relecture')
+      }
     } catch (err) {
       setErreur(messageRefus(err, [403, 409]) ?? "Le séjour n'a pas pu être pris, veuillez réessayer.")
     } finally {
@@ -39,7 +45,8 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
   return (
     <>
       <output ref={confirmation} tabIndex={-1} className={pris ? styles.infoBox : undefined}>
-        {pris && (modifiable
+        {pris === 'sans_relecture' && "Vous êtes de garde. L'écran n'a pas pu être actualisé : rouvrez-le."}
+        {pris === 'relu' && (modifiable
           ? 'Vous êtes de garde : vous pouvez remplir ce séjour.'
           : "Vous êtes de garde. La saisie ouvrira à l'arrivée du groupe.")}
       </output>
@@ -49,7 +56,7 @@ export function SaisieReservee({ sejourId, modifiable, peutPrendre, onPris }: {
         </div>
       )}
       {erreur && <ErrorBanner message={erreur} onDismiss={() => { setErreur(null); bouton.current?.focus() }} />}
-      {peutPrendre && (
+      {peutPrendre && !pris && (
         <button ref={bouton} type="button" className="btn-primary" onClick={prendre}>
           <span aria-hidden="true">✋ </span>Prendre ce séjour
         </button>
