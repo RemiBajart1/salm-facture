@@ -16,6 +16,8 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 
 Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le menu LocaGest voit un message d'erreur qui liste les rôles à demander à un administrateur du site. L'application n'est pas chargée.
 
+Le trésorier et le responsable location peuvent aussi être gardiens. Les rôles LocaGest se cumulent avec les rôles WordPress standards, qui sont ignorés par l'application. Quand plusieurs rôles LocaGest sont cumulés, une barre permet de passer d'un écran à l'autre ; l'écran d'accueil suit la priorité trésorier, responsable location, gardien, administrateur.
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

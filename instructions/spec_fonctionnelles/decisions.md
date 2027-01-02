@@ -126,6 +126,12 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Quand relever la cuve ? | À l'ouverture et à la fermeture de la maison. |
 | Comment la saisir ? | Entier en litres, de 0 à 40 000 (bornes non contournables). Boutons − / + par 100 L comme simple aide à la saisie. |
 
+## Rôles
+
+| Question | Réponse |
+|---|---|
+| Peut-on cumuler plusieurs rôles ? | Oui : le trésorier et le responsable location peuvent aussi être gardiens. Les rôles WordPress standards se cumulent aussi. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.
