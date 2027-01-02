@@ -7,6 +7,7 @@ namespace Locagest\Service;
 use Locagest\Repository\PaiementCbRepository;
 use Locagest\Repository\PaiementRepository;
 use Locagest\Utils\Exceptions\ConflictException;
+use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\LocagestException;
 use Locagest\Utils\Transaction;
@@ -30,12 +31,14 @@ class PaiementCbService {
         private readonly SejourService         $sejours,
         private readonly BonReservationService $bons,
         private readonly HelloAssoClient       $client,
+        private readonly LienPaiement          $liens,
+        private readonly EmailService          $emails,
     ) {}
 
     /**
      * Crée le lien de paiement, ou rend celui qui attend déjà pour le même montant.
      *
-     * @return array { jeton, objet, montant }
+     * @return array { jeton, objet, montant, url, qr }
      */
     public function demander( int $sejour_id, string $objet, mixed $montant, int $auteur_id ): array {
         if ( ! $this->client->est_configure() ) throw new ConflictException( "Le paiement par carte n'est pas configuré." );
@@ -67,6 +70,54 @@ class PaiementCbService {
         return $this->resume( $demande );
     }
 
+    /** Comme sur les autres écrans, un gardien ne voit ni une demande non confirmée ni un séjour annulé. */
+    public function exiger_visible_au_gardien( int $sejour_id ): void {
+        $sejour = $this->sejours->find_or_fail( $sejour_id );
+        if ( SejourService::jamais_confirme( $sejour ) || $sejour['statut'] === 'ANNULE' ) {
+            throw new ForbiddenException( "Ce séjour n'est pas accessible." );
+        }
+    }
+
+    /** @return array { disponible, reste_acompte, reste_solde } en euros */
+    public function etat( int $sejour_id ): array {
+        $sejour = $this->sejours->find_or_fail( $sejour_id );
+        return [
+            'disponible'    => $this->client->est_configure(),
+            'reste_acompte' => $this->reste_du( $sejour, 'ACOMPTE' ) / 100,
+            'reste_solde'   => $this->reste_du( $sejour, 'SOLDE' ) / 100,
+        ];
+    }
+
+    /** Envoie le lien au locataire. */
+    public function envoyer( int $sejour_id, string $objet, mixed $montant, int $auteur_id ): void {
+        $sejour = $this->sejours->get_detail( $sejour_id );
+        $email  = (string) ( $sejour['locataire_email_snapshot'] ?? '' );
+        if ( ! is_email( $email ) ) throw new ConflictException( "Le locataire n'a pas d'adresse e-mail : montrez-lui le QR code." );
+
+        $demande = $this->demander( $sejour_id, $objet, $montant, $auteur_id );
+        if ( ! $this->emails->envoyer_lien_paiement( $email, $this->libelle( $objet, $sejour ), $demande['montant'], $demande['url'] ) ) {
+            throw new LocagestException( "L'e-mail n'a pas pu être envoyé.", 502 );
+        }
+    }
+
+    /**
+     * Établit la facture d'acompte si la somme demandée est déjà reçue par carte : le resp.
+     * location peut avoir abaissé le montant après les paiements.
+     */
+    public function completer_acompte( int $sejour_id ): void {
+        $recu = $this->acompte_recu( $sejour_id );
+        // Seulement pour un acompte versé par carte : la saisie manuelle établit déjà sa facture.
+        if ( ! in_array( 'CB', array_column( $this->acomptes( $sejour_id ), 'mode' ), true ) ) return;
+        $sejour = $this->sejours->find_or_fail( $sejour_id );
+        if ( $sejour['statut'] === 'ANNULE' || $recu < $this->acompte_demande( $sejour_id ) ) return;
+
+        $facture = $this->factures->enregistrer_paiement( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
+            if ( $this->factures->est_facture( $sejour_id ) || $this->factures->acompte_en_vigueur( $sejour_id ) ) return null;
+            return $this->factures->etablir_acompte( $sejour_id, $this->acompte_recu( $sejour_id ) / 100, $ecrits );
+        } );
+        if ( $facture ) $this->factures->envoyer_document( $facture[0], $facture[1], true );
+    }
+
     /**
      * Ce que montre la page publique : l'objet, le montant et l'état, rien d'autre.
      *
@@ -87,7 +138,7 @@ class PaiementCbService {
         };
         return [
             'libelle' => $this->libelle( $demande['objet'], $sejour ),
-            'montant' => ( $montant > 0 ? $montant : (int) $demande['montant_centimes'] ) / 100,
+            'montant' => ( $montant > 0 ? $montant : ( (int) $demande['montant_centimes'] ?: $this->paye_par( $demande ) ) ) / 100,
             'etat'    => $etat,
         ];
     }
@@ -161,6 +212,7 @@ class PaiementCbService {
             }
         }
         if ( $erreur ) throw $erreur;
+        $this->completer_acompte( $sejour_id );
         return $nouveaux;
     }
 
@@ -213,6 +265,8 @@ class PaiementCbService {
 
     /** Ce que ce lien doit encore faire payer : son montant, dans la limite du reste dû. */
     private function montant_a_payer( array $demande, array $sejour ): int {
+        if ( (int) $demande['montant_centimes'] === LienPaiement::RESTE_DU ) return $this->reste_du( $sejour, $demande['objet'] );
+
         return max( 0, min(
             (int) $demande['montant_centimes'] - $this->paye_par( $demande ),
             $this->reste_du( $sejour, $demande['objet'] )
@@ -232,8 +286,11 @@ class PaiementCbService {
     }
 
     private function acompte_recu( int $sejour_id ): int {
-        $acomptes = array_filter( $this->paiement_repo->find_by_sejour( $sejour_id ), fn( $p ) => ( $p['type'] ?? '' ) === 'ACOMPTE' );
-        return (int) round( array_sum( array_column( $acomptes, 'montant' ) ) * 100 );
+        return (int) round( array_sum( array_column( $this->acomptes( $sejour_id ), 'montant' ) ) * 100 );
+    }
+
+    private function acomptes( int $sejour_id ): array {
+        return array_filter( $this->paiement_repo->find_by_sejour( $sejour_id ), fn( $p ) => ( $p['type'] ?? '' ) === 'ACOMPTE' );
     }
 
     private function paye_par( array $demande ): int {
@@ -258,6 +315,7 @@ class PaiementCbService {
     }
 
     private function resume( array $demande ): array {
-        return [ 'jeton' => $demande['jeton'], 'objet' => $demande['objet'], 'montant' => (int) $demande['montant_centimes'] / 100 ];
+        return [ 'jeton' => $demande['jeton'], 'objet' => $demande['objet'], 'montant' => (int) $demande['montant_centimes'] / 100 ]
+            + $this->liens->pour( $demande['jeton'] );
     }
 }

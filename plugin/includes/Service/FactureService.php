@@ -33,6 +33,7 @@ class FactureService {
         private readonly EmailService          $email_service,
         private readonly SejourService         $sejour_service,
         private readonly Transaction           $transaction,
+        private readonly ?LienPaiement $liens = null,
     ) {}
 
     private const MODES = [ 'CHEQUE', 'ESPECES', 'VIREMENT' ];
@@ -358,9 +359,11 @@ class FactureService {
         }
         $config = $this->config_repo->get_all();
 
-        $resultat = $this->tout_ou_rien(
+        $acompte_carte = null;
+        $resultat      = $this->tout_ou_rien(
             $sejour_id,
-            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie ) {
+            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie, &$acompte_carte ) {
+                $acompte_carte = $this->facturer_acompte_carte( (int) $sejour['id'], $ecrits );
                 $acompte  = $facturation === 'SANS_FRAIS' ? $this->acompte_en_vigueur( (int) $sejour['id'] ) : null;
                 $document = $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $ecrits );
                 if ( ! $acompte ) return $document;
@@ -370,16 +373,35 @@ class FactureService {
             }
         );
         [ $facture, $pdf_content ] = $resultat;
+        if ( $acompte_carte ) $this->envoyer( $acompte_carte[0], $acompte_carte[1], $envoyer_email );
         if ( isset( $resultat[2] ) ) $this->envoyer( $resultat[2][0], $resultat[2][1], $envoyer_email );
         return $facture ? $this->envoyer( $facture, $pdf_content, $envoyer_email ) : [ 'message' => 'Réservation annulée.' ];
     }
 
+    /**
+     * Un acompte versé en partie par carte n'a pas encore de facture : elle est établie à
+     * l'annulation, sans quoi aucun avoir ne permettrait de noter son remboursement.
+     */
+    private function facturer_acompte_carte( int $sejour_id, array &$ecrits ): ?array {
+        if ( $this->est_facture( $sejour_id ) || $this->acompte_en_vigueur( $sejour_id ) ) return null;
+
+        $recus = array_filter(
+            $this->paiement_repo->find_by_sejour( $sejour_id ),
+            fn( $p ) => ( $p['type'] ?? '' ) === 'ACOMPTE' && ( $p['mode'] ?? '' ) === 'CB'
+        );
+        $montant = round( (float) array_sum( array_column( $recus, 'montant' ) ), 2 );
+        return $montant > 0 ? $this->etablir_acompte( $sejour_id, $montant, $ecrits ) : null;
+    }
+
     /** Demande jamais confirmée : seul un acompte déjà facturé reste à rendre. */
     private function annuler_demande( int $sejour_id, bool $envoyer_email ): array {
-        [ $avoir, $pdf_content ] = $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
+        $acompte_carte           = null;
+        [ $avoir, $pdf_content ] = $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, &$acompte_carte ) {
+            $acompte_carte = $this->facturer_acompte_carte( $sejour_id, $ecrits );
             $this->sejour_service->marquer_annule( $sejour_id, true );
             return $this->annuler_acompte( $sejour_id, $ecrits, solde: false );
         } );
+        if ( $acompte_carte ) $this->envoyer( $acompte_carte[0], $acompte_carte[1], $envoyer_email );
         return $avoir ? $this->envoyer( $avoir, $pdf_content, $envoyer_email ) : [ 'message' => 'Demande annulée.' ];
     }
 
@@ -832,7 +854,7 @@ class FactureService {
     }
 
     /** PDF d'un document à partir de ses seules données figées. */
-    private function pdf( array $document, array $paiements ): string {
+    private function pdf( array $document, array $paiements, bool $avec_lien = true ): string {
         if ( ! empty( $document['facture_origine_id'] ) ) {
             $origine = $this->facture_repo->find_by_id( (int) $document['facture_origine_id'] );
             $document['origine_numero'] = $origine['numero'] ?? '';
@@ -842,6 +864,11 @@ class FactureService {
         $est_acompte = self::est_document_acompte( $document );
         if ( $est_acompte || in_array( 'ACOMPTE', array_column( self::lignes_figees( $document ), 'type_ligne' ), true ) ) {
             $paiements = array_values( array_filter( $paiements, fn( $p ) => ( ( $p['type'] ?? '' ) === 'ACOMPTE' ) === $est_acompte ) );
+        }
+        // Un document à régler porte le lien de paiement, figé avec lui ; le PDF réglé ne le porte plus.
+        // Jamais ajouté après coup : un PDF reconstitué ne le reçoit pas.
+        if ( $avec_lien && $this->a_regler( $document ) ) {
+            $document['paiement_cb'] = $this->liens?->document( (int) $document['sejour_id'], 'SOLDE' );
         }
         return $this->pdf_service->generer(
             $document,
@@ -853,10 +880,20 @@ class FactureService {
 
     /** Envoie le document si demandé ; `email_envoye` dit si l'envoi a abouti. */
     private function envoyer( array $facture, string $pdf_content, bool $envoyer_email ): array {
-        $facture['email_envoye'] = $envoyer_email
-            && ! empty( $facture['locataire_email_snapshot'] )
-            && $this->email_service->envoyer_facture( $facture, $pdf_content, $facture['numero'] );
+        $facture['email_envoye'] = false;
+        if ( $envoyer_email && ! empty( $facture['locataire_email_snapshot'] ) ) {
+            $lien = $this->a_regler( $facture ) ? $this->liens?->document( (int) $facture['sejour_id'], 'SOLDE' ) : null;
+            $facture['email_envoye'] = $this->email_service->envoyer_facture(
+                $lien ? $facture + [ 'lien_paiement' => $lien['url'] ] : $facture, $pdf_content, $facture['numero']
+            );
+        }
         return $facture;
+    }
+
+    private function a_regler( array $document ): bool {
+        // Le lien paie le solde du séjour : jamais sur une facture d'acompte, d'un autre montant.
+        return ( $document['statut'] ?? '' ) !== 'PAYEE' && ! in_array( $document['type'] ?? 'FACTURE', [ 'AVOIR', 'ACOMPTE' ], true )
+            && ! empty( $document['sejour_id'] );
     }
 
     /**
@@ -969,10 +1006,10 @@ class FactureService {
                     ? array_values( array_filter( $paiements, fn( $p ) => (int) $p['id'] <= (int) $facture['paiement_anterieur_id'] ) )
                     : [];
             }
-            $pdf_content = $this->pdf( $facture, $paiements );
+            $pdf_content = $this->pdf( $facture, $paiements, avec_lien: false );
         }
 
-        $this->email_service->envoyer_facture( $facture, $pdf_content, $facture['numero'] );
+        $this->envoyer( $facture, $pdf_content, true );
     }
 
     public function get_by_sejour( int $sejour_id ): array {

@@ -5,6 +5,8 @@
 - [ ] Payer un lien avec une carte de test : un checkout est créé (l'adresse `/v5` du bac à sable est à vérifier), le paiement apparaît « Paiement CB » sur la facture.
 - [ ] Ouvrir la même adresse HelloAsso après paiement : peut-on payer deux fois ?
 - [ ] Page de paiement sur téléphone : lisible à 320 px, utilisable au clavier.
+- [ ] Gardien : montant partiel, QR code scanné par un autre téléphone, envoi par e-mail, « Vérifier le paiement ».
+- [ ] Resp. location : acompte par carte ; QR code et lien lisibles sur le bon de réservation et la facture PDF imprimés.
 
 Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).
 

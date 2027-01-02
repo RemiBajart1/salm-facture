@@ -3,7 +3,8 @@ import { ChampNombre } from '../common/ChampNombre'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
-import { messageRefus, sejourApi } from '../../services/api'
+import { messageRefus, paiementCarteApi, sejourApi } from '../../services/api'
+import { PaiementCarte } from '../common/PaiementCarte'
 import { SelectionPhotos } from '../common/SelectionPhotos'
 import { usePhotosEnAttente } from '../../hooks/usePhotosEnAttente'
 import { formatEuros } from '../../utils/calcul'
@@ -25,6 +26,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
   const [mode, setMode] = useState<ModePaiement>('CHEQUE')
   const [numeroCheque, setNumeroCheque] = useState('')
   const selection = usePhotosEnAttente()
+  const [carte, setCarte] = useState(false)
   const [saving, setSaving] = useState(false)
   const [chargementKo, setChargementKo] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -40,7 +42,25 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         setChargementKo(true)
       })
       .finally(() => setLoading(false))
+    paiementCarteApi.etat(sejour.id)
+      .then((etat) => setCarte(etat.disponible))
+      .catch(() => setCarte(false))
   }, [sejour])
+
+  const paiementCarteRecu = async () => {
+    if (!sejour) return
+    const facture = await sejourApi.getFacture(sejour.id).catch(() => null)
+    if (!facture) {
+      setSaveError('Impossible de relire la facture. Vérifiez la connexion avant tout nouvel encaissement.')
+      return
+    }
+    if (facture.solde > 0.005) {
+      setSolde(facture.solde)
+      return
+    }
+    onReglee?.(facture)
+    onNavigate('succes')
+  }
 
   const photoManquante = mode === 'CHEQUE' && selection.photos.length === 0
 
@@ -98,10 +118,18 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
             <span className={styles.payIcon} aria-hidden="true">💶</span>
             <span className={styles.payLabel}>Espèces</span>
           </label>
-          <button type="button" className={`${styles.payChip} ${styles.payChipDisabled}`} disabled>
-            <span className={styles.payIcon} aria-hidden="true">💳</span>
-            <span className={styles.payLabel}>Carte — bientôt</span>
-          </button>
+          {carte ? (
+            <label className={`${styles.payChip} ${mode === 'CB' ? styles.payChipSelected : ''}`} style={{ gridColumn: '1 / -1' }}>
+              <input type="radio" className="sr-only" name="mode-paiement" checked={mode === 'CB'} onChange={() => setMode('CB')} />
+              <span className={styles.payIcon} aria-hidden="true">💳</span>
+              <span className={styles.payLabel}>Carte</span>
+            </label>
+          ) : (
+            <button type="button" className={`${styles.payChip} ${styles.payChipDisabled}`} disabled>
+              <span className={styles.payIcon} aria-hidden="true">💳</span>
+              <span className={styles.payLabel}>Carte — indisponible</span>
+            </button>
+          )}
         </fieldset>
 
         {/* Détails chèque */}
@@ -124,13 +152,20 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
           </div>
         )}
 
+        {mode === 'CB' && sejour && (
+          <div className={styles.card}>
+            <PaiementCarte sejourId={sejour.id} objet="SOLDE" peutProposer onPaiement={paiementCarteRecu} />
+          </div>
+        )}
+
         <div className={styles.infoBox}>
           <span aria-hidden="true">🏦</span>
           <span>Paiement par virement : rien à saisir ici, le trésorier confirmera la réception.</span>
         </div>
       </div>
 
-      <div className={styles.bottomBar}>
+      {/* Par carte, seul HelloAsso confirme : rien à valider ici. */}
+      {mode !== 'CB' && <div className={styles.bottomBar}>
         <button
           className="btn-primary"
           onClick={handleConfirmer}
@@ -138,7 +173,7 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
         >
           {saving ? 'Confirmation...' : photoManquante ? 'Ajoutez la photo du chèque' : <>Confirmer l'encaissement <span aria-hidden="true">✓</span></>}
         </button>
-      </div>
+      </div>}
     </>
   )
 }

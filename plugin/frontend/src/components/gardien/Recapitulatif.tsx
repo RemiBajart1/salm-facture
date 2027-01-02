@@ -283,7 +283,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             </div>
             {aRegler && (
               <button className="btn-primary" onClick={() => onNavigate('encaissement')} disabled={sending}>
-                Encaisser (chèque ou espèces)
+                Encaisser le paiement
               </button>
             )}
             {verrouillee && (facture?.statut === 'EMISE' || estTresorier) && (

@@ -164,10 +164,23 @@ class FactureServiceTest extends LocagestUnitTestCase {
         $this->service->generer( 1 );
     }
 
+    public function test_seuls_les_documents_a_regler_du_sejour_portent_le_lien_de_paiement(): void {
+        $a_regler = new \ReflectionMethod( $this->service, 'a_regler' );
+        $porte    = fn( string $type, string $statut = 'EMISE' ) => $a_regler->invoke( $this->service, [ 'type' => $type, 'statut' => $statut, 'sejour_id' => 1 ] );
+
+        $this->assertTrue( $porte( 'FACTURE' ) );
+        $this->assertTrue( $porte( 'COMPLEMENT' ) );
+        $this->assertFalse( $porte( 'ACOMPTE' ) );
+        $this->assertFalse( $porte( 'AVOIR' ) );
+        $this->assertFalse( $porte( 'FACTURE', 'PAYEE' ) );
+    }
+
     public function test_annuler_une_journee_sur_base_forfaitaire_est_refuse(): void {
         $this->sejour_service->shouldReceive( 'get_detail' )->andReturn( [ 'nb_nuits' => 0, 'statut' => 'PLANIFIE' ] + $this->sejour_detail() );
         $this->config_repo->shouldReceive( 'get_all' )->andReturn( $this->config() );
         $this->facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
+        $this->facture_repo->shouldReceive( 'find_documents' )->andReturn( [] );
+        $this->paiement_repo->shouldReceive( 'find_by_sejour' )->andReturn( [] );
         $this->ligne_repo->shouldNotReceive( 'delete_calculated_lines' );
 
         $this->expectExceptionMessage( 'seul l\'acompte' );

@@ -30,7 +30,9 @@
 | `GET` | `/api/v1/sejours/{id}/factures` | tous (gardien : séjour confirmé, non annulé) | Historique : factures d'acompte, factures, remplacées (`remplacee_par`), avoirs |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
-| `POST` | `/api/v1/sejours/{id}/paiements-cb` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` → `{objet, montant, lien}` ; même lien tant que le même montant attend ; `409` sans configuration ou sans reste dû |
+| `GET` | `/api/v1/sejours/{id}/paiements-cb` | gardien, resp, trésorier | `{disponible, reste_acompte, reste_solde}` |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb/envoyer` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` ; envoie le lien au locataire (`409` sans adresse) |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` → `{objet, montant, lien, qr}` ; même lien tant que le même montant attend ; `409` sans configuration ou sans reste dû |
 | `POST` | `/api/v1/sejours/{id}/paiements-cb/verifier` | gardien, resp, trésorier | Interroge HelloAsso → `{nouveaux}` |
 | `POST` | `/api/v1/helloasso/notification` | publique | Webhook HelloAsso, à déclarer dans « Intégrations et API ». Le paiement est revérifié par l'API ; `502` si HelloAsso ne répond pas |
 | `GET` `POST` | `/?locagest_paiement={jeton}` | publique (jeton) | Page de paiement ; le `POST` redirige vers HelloAsso |
