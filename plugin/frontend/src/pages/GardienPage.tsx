@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { Facture } from '../types'
 import styles from './Pages.module.css'
+import { usePleineLargeur } from '../hooks/usePleineLargeur'
 import { AccueilGardien } from '../components/gardien/AccueilGardien'
 import { SaisieCoordonnees } from '../components/gardien/SaisieCoordonnees'
 import { SaisiePersonnes } from '../components/gardien/SaisiePersonnes'
@@ -58,6 +59,7 @@ const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
 
 /** Layout mobile-first du gardien avec navigation par étapes */
 export function GardienPage() {
+  usePleineLargeur()
   const [step, setStep] = useState<GardienStep>('accueil')
   const [selectedSejourId, setSelectedSejourId] = useState<string | null>(null)
 
