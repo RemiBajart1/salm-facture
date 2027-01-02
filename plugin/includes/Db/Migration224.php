@@ -10,45 +10,57 @@ namespace Locagest\Db;
  */
 class Migration224 {
 
+    private const FAITE = 'locagest_migration_224';
+
     public static function run(): void {
         global $wpdb;
         $table = $wpdb->prefix . 'locagest_checklist_item';
 
         // Une seule fois : un item supprimé ensuite par l'administrateur ne doit pas revenir.
+        if ( get_option( self::FAITE ) ) return;
+
         $colonne = $wpdb->get_row( "SHOW COLUMNS FROM {$table} LIKE 'type'" );
-        if ( str_contains( (string) ( $colonne->Type ?? '' ), "'POUBELLES_ORDURES'" ) ) return;
+        if ( ! str_contains( (string) ( $colonne->Type ?? '' ), "'POUBELLES_ORDURES'" ) ) {
+            $wpdb->query( "ALTER TABLE {$table} MODIFY COLUMN type ENUM('CASE','NOMBRE','TEXTE','LITRES','TEMPERATURE','POUBELLES','POUBELLES_ORDURES','POUBELLES_RECYCLABLE') NOT NULL DEFAULT 'CASE'" );
+        }
 
-        $wpdb->query( "ALTER TABLE {$table} MODIFY COLUMN type ENUM('CASE','NOMBRE','TEXTE','LITRES','TEMPERATURE','POUBELLES','POUBELLES_ORDURES','POUBELLES_RECYCLABLE') NOT NULL DEFAULT 'CASE'" );
-
+        // Tout ou rien, témoin compris : interrompue, la conversion se rejoue en entier.
+        $wpdb->query( 'START TRANSACTION' );
         // Les saisies existantes restent sur l'item d'origine, devenu « ordures ».
-        self::dedoubler(
+        $reussie = self::dedoubler(
             'Nombre de poubelles vidées par la collecte des déchets',
             [ "Nombre de poubelles d'ordures ménagères vidées par la collecte des déchets", 'POUBELLES_ORDURES' ],
             [ 'Nombre de poubelles de recyclable vidées par la collecte des déchets', 'POUBELLES_RECYCLABLE' ],
-        );
-        self::dedoubler(
+        ) && self::dedoubler(
             'Nombre de poubelles sorties',
             [ "Nombre de poubelles d'ordures ménagères sorties", 'POUBELLES' ],
             [ 'Nombre de poubelles de recyclable sorties', 'POUBELLES' ],
         );
+        if ( ! $reussie ) {
+            $wpdb->query( 'ROLLBACK' );
+            return;
+        }
+        update_option( self::FAITE, 1 );
+        $wpdb->query( 'COMMIT' );
     }
 
     /** @param array{string,string} $ordures @param array{string,string} $recyclable */
-    private static function dedoubler( string $libelle, array $ordures, array $recyclable ): void {
+    private static function dedoubler( string $libelle, array $ordures, array $recyclable ): bool {
         global $wpdb;
         $table = $wpdb->prefix . 'locagest_checklist_item';
 
         // Item renommé, supprimé ou retypé : rien à convertir.
         $item = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE libelle = %s AND type = 'POUBELLES' LIMIT 1", $libelle ), ARRAY_A );
-        if ( ! $item ) return;
+        if ( ! $item ) return true;
 
-        $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET ordre = ordre + 1 WHERE checklist_id = %d AND ordre > %d", $item['checklist_id'], $item['ordre'] ) );
-        $wpdb->update( $table, [ 'libelle' => $ordures[0], 'type' => $ordures[1] ], [ 'id' => $item['id'] ] );
-        $wpdb->insert( $table, [
-            'checklist_id' => $item['checklist_id'],
-            'libelle'      => $recyclable[0],
-            'type'         => $recyclable[1],
-            'ordre'        => (int) $item['ordre'] + 1,
-        ] );
+        $decales = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET ordre = ordre + 1 WHERE checklist_id = %d AND ordre > %d", $item['checklist_id'], $item['ordre'] ) );
+        return $decales !== false
+            && $wpdb->update( $table, [ 'libelle' => $ordures[0], 'type' => $ordures[1] ], [ 'id' => $item['id'] ] ) !== false
+            && $wpdb->insert( $table, [
+                'checklist_id' => $item['checklist_id'],
+                'libelle'      => $recyclable[0],
+                'type'         => $recyclable[1],
+                'ordre'        => (int) $item['ordre'] + 1,
+            ] ) !== false;
     }
 }
