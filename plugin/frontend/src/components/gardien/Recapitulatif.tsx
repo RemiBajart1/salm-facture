@@ -8,7 +8,7 @@ import { sejourApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { factureVerrouille } from '../../utils/facture'
 import { useAuth } from '../../contexts/AuthContext'
-import { DocumentsFacture } from '../common/DocumentsFacture'
+import { HistoriqueFactures } from '../common/HistoriqueFactures'
 import type { LigneSejour, Facture, MotifCorrection, Paiement } from '../../types'
 import type { GardienStep } from '../../pages/GardienPage'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
@@ -24,7 +24,6 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const { sejour } = useSejourByIdOrCurrent(sejourId)
   const [lignes, setLignes] = useState<LigneSejour[]>([])
   const [paiements, setPaiements] = useState<Paiement[]>([])
-  const encaisse = paiements.reduce((s, p) => s + p.montant, 0)
   const [facture, setFacture] = useState<Facture | null>(null)
   // null tant que rien n'a été établi ; sinon : l'envoi par e-mail était-il demandé ?
   const [etablissement, setEtablissement] = useState<{ envoi: boolean } | null>(null)
@@ -73,6 +72,12 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   )
 
   const total = lignes.reduce((s, l) => s + l.montant, 0)
+  // Acompte facturé : il est déduit en ligne, son paiement n'est donc pas recompté.
+  const lignesAcompte = lignes.filter((l) => l.typeLigne === 'ACOMPTE')
+  const totalAcompte = lignesAcompte.reduce((s, l) => s + l.montant, 0)
+  const encaisse = paiements
+    .filter((p) => lignesAcompte.length === 0 || p.type !== 'ACOMPTE')
+    .reduce((s, p) => s + p.montant, 0)
 
   const enCorrection = !!facture?.correctionOuverte
   const verrouillee = factureVerrouille(facture?.statut, enCorrection)
@@ -172,6 +177,20 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
 
         {/* Total */}
         <div className={styles.calcCard}>
+          {lignesAcompte.length > 0 && (
+            <>
+              <div className={styles.recapLine}>
+                <span>Total du séjour</span>
+                <span>{formatEuros(total - totalAcompte)}</span>
+              </div>
+              {lignesAcompte.map((l) => (
+                <div key={l.id} className={styles.recapLine}>
+                  <span>{l.designation}</span>
+                  <span>{formatEuros(l.montant)}</span>
+                </div>
+              ))}
+            </>
+          )}
           <div className={`${styles.recapLine} ${styles.recapLineTotal}`}>
             <span>TOTAL DÛ</span>
             <span>{formatEuros(total)}</span>
@@ -218,7 +237,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             </>
           )}
         </output>
-        {facture && <DocumentsFacture documents={facture.documents} />}
+        {sejour && <HistoriqueFactures sejourId={sejour.id} version={facture} titre="h2" classes={{ bloc: styles.card, titre: styles.cardTitle }} />}
 
         {corrigePayee && estTresorier && !annule && (
           <fieldset className={styles.card}>

@@ -16,7 +16,7 @@ class EmailService {
     public function envoyer_facture( array $facture, string $pdf_content, string $numero ): bool {
         $to      = $facture['locataire_email_snapshot'];
         $cc      = $this->config_repo->get( 'email_resp_location' ) ?? '';
-        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'Avoir', 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
+        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'Avoir', 'ACOMPTE' => "Facture d'acompte", 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
         $subject = "[UCJG Salm] {$type} {$numero}";
         $message = $this->build_message( $facture, $numero );
 
@@ -41,7 +41,7 @@ class EmailService {
         $total = number_format( (float) $facture['montant_total'], 2, ',', ' ' );
         $iban  = htmlspecialchars( $facture['iban_snapshot'] );
         $statut  = $facture['statut'] ?? '';
-        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'avoir', 'COMPLEMENT' => 'facture complémentaire', default => 'facture' };
+        $type    = match ( $facture['type'] ?? 'FACTURE' ) { 'AVOIR' => 'avoir', 'ACOMPTE' => "facture d'acompte", 'COMPLEMENT' => 'facture complémentaire', default => 'facture' };
         $solde   = $statut === 'PAYEE' && ( $facture['type'] ?? '' ) !== 'AVOIR' ? ' Elle est réglée, merci.' : '';
         $virement = $statut === 'PAYEE' || ( $facture['type'] ?? '' ) === 'AVOIR' ? '' : "<p>Pour le règlement par virement, l'IBAN est : <strong>$iban</strong></p>";
         return <<<HTML

@@ -261,6 +261,19 @@ export const handlers = [
   }),
 
   /* Séjour courant */
+  // Acompte
+  http.get(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({ montant_propose: 720, modifiable: true, acompte: null })),
+  http.post(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({
+    montant_propose: 720, modifiable: true, facture: 'FAC-2026-001',
+    acompte: { id: 1, type: 'ACOMPTE', montant: '720.00', mode: 'CHEQUE', date_paiement: '2026-07-01', reference: '', nb_photos: 0 },
+  })),
+  http.delete(`${BASE}/sejours/:id/acompte`, () => HttpResponse.json({ montant_propose: 720, modifiable: true, acompte: null })),
+
+  http.get(`${BASE}/sejours/:id/factures`, () => HttpResponse.json([
+    { id: 1, numero: 'FAC-2026-001', type: 'ACOMPTE', statut: 'INVALIDE', montant_total: '700.00', date_emission: '2026-01-05', remplacee_par: 'FAC-2026-002', avoirs: [], pdf_url: '#' },
+    { id: 2, numero: 'FAC-2026-002', type: 'ACOMPTE', statut: 'PAYEE', montant_total: '720.00', date_emission: '2026-01-06', remplacee_par: null, avoirs: [], pdf_url: '#' },
+  ])),
+
   // Réservation
   http.get(`${BASE}/sejours/:id/bons`, () => HttpResponse.json({ acompte_defaut: 720, acompte: 720, bons: mockBons })),
   http.post(`${BASE}/sejours/:id/bons`, async ({ request }) => {

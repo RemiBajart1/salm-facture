@@ -1,4 +1,4 @@
-import type {
+import type { Acompte, DocumentHistorique,
   Sejour,
   SejourCategorie,
   LigneSejour,
@@ -207,6 +207,7 @@ function mapFacture(f: any): Facture {
 function mapPaiement(p: any): Paiement {
   return {
     id:              String(p.id),
+    type:            p.type,
     montant:         Number(p.montant),
     mode:            p.mode,
     dateEncaissement: p.date_paiement ?? p.dateEncaissement ?? '',
@@ -511,8 +512,9 @@ export const sejourApi = {
   abandonnerCorrection: (id: string) =>
     request<void>('DELETE', `/sejours/${id}/facture/correction`),
 
-  rembourserAvoir: (id: string, avoirId: string, data: { mode: ModePaiement; reference?: string }) =>
-    request<void>('POST', `/sejours/${id}/facture/avoirs/${avoirId}/rembourser`, data),
+  rembourserAvoir: (id: string, avoirId: string, data: { mode: ModePaiement; date: string; reference?: string }) =>
+    request<void>('POST', `/sejours/${id}/facture/avoirs/${avoirId}/rembourser`,
+      { mode: data.mode, date_paiement: data.date, reference: data.reference }),
 
   addPaiement: async (id: string, data: CreatePaiementRequest) =>
     mapPaiement(await request<unknown>('POST', `/sejours/${id}/paiements`, toWPCreatePaiement(data))),
@@ -778,4 +780,54 @@ export const pieceApi = {
   renommerPiece: (id: string, nom: string) => request<void>('PUT', `/admin/pieces/${id}`, { nom }),
   retirerPiece: (id: string) => request<void>('DELETE', `/admin/pieces/${id}`),
   ordonnerPieces: (ids: string[]) => request<void>('PUT', '/admin/pieces/ordre', { ids: ids.map(Number) }),
+}
+
+// ── API Acompte ───────────────────────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapAcompte(a: any): Acompte {
+  return {
+    montantPropose: Number(a.montant_propose),
+    modifiable:     Boolean(a.modifiable),
+    facture:        a.facture ?? null,
+    emailEnvoye:    a.email_envoye,
+    acompte:        a.acompte ? mapPaiement(a.acompte) : null,
+  }
+}
+
+export const acompteApi = {
+  get: async (sejourId: string) =>
+    mapAcompte(await request<unknown>('GET', `/sejours/${sejourId}/acompte`)),
+
+  /** Confirme la réception, ou corrige la saisie précédente. */
+  enregistrer: async (sejourId: string, data: {
+    montant: number
+    mode: 'CHEQUE' | 'VIREMENT'
+    date: string
+    reference: string
+    photos: Blob[]
+    envoyerEmail: boolean
+  }) => {
+    const form = new FormData()
+    form.append('montant', String(data.montant))
+    form.append('mode', data.mode)
+    form.append('date_paiement', data.date)
+    if (data.envoyerEmail) form.append('envoyer_email', '1')
+    form.append('reference', data.reference)
+    data.photos.forEach((photo, i) => form.append('photo[]', photo, `photo-${i + 1}.jpg`))
+    return mapAcompte(await envoyer<unknown>(`/sejours/${sejourId}/acompte`, form))
+  },
+
+  /** Tous les documents émis pour le séjour, remplacés compris. */
+  historique: async (sejourId: string): Promise<DocumentHistorique[]> =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (await request<any[]>('GET', `/sejours/${sejourId}/factures`)).map((d) => ({
+      id: String(d.id), numero: d.numero, type: d.type, statut: d.statut,
+      montantTotal: Number(d.montant_total), dateEmission: d.date_emission, pdfUrl: d.pdf_url ?? null,
+      remplaceePar: d.remplacee_par ?? null, avoirs: d.avoirs ?? [],
+      remboursement: d.remboursement ?? null, annulation: !!d.annulation,
+    })),
+
+  supprimer: async (sejourId: string) =>
+    mapAcompte(await request<unknown>('DELETE', `/sejours/${sejourId}/acompte`)),
 }

@@ -34,6 +34,11 @@ class PaiementRepository {
         Transaction::verifier( $wpdb->update( $this->table, $data, [ 'id' => $id ] ) );
     }
 
+    public function delete( int $id ): void {
+        global $wpdb;
+        Transaction::verifier( $wpdb->delete( $this->table, [ 'id' => $id ] ) );
+    }
+
     /** Total encaissé pour un séjour. */
     public function total_encaisse( int $sejour_id ): float {
         global $wpdb;

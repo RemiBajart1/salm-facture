@@ -31,7 +31,7 @@ class PdfService {
         $numero     = esc( $facture['numero'] );
         $type       = $facture['type'] ?? 'FACTURE';
         $avoir      = $type === 'AVOIR';
-        $titre      = match ( $type ) { 'AVOIR' => 'Avoir', 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
+        $titre      = match ( $type ) { 'AVOIR' => 'Avoir', 'ACOMPTE' => "Facture d'acompte", 'COMPLEMENT' => 'Facture complémentaire', default => 'Facture' };
         $reference  = $this->render_reference( $facture, $type );
         $tva        = esc( $facture['mention_tva_snapshot'] ?? '' );
         $date_em    = $facture['date_emission'] ? date( 'd/m/Y', strtotime( $facture['date_emission'] ) ) : date( 'd/m/Y' );
@@ -67,7 +67,7 @@ class PdfService {
         $total = number_format( (float) $facture['montant_total'], 2, ',', ' ' );
 
         $payee         = ( $facture['statut'] ?? '' ) === 'PAYEE';
-        $libelle_total = $avoir ? 'Net à créditer' : ( $payee ? 'Total' : 'Total à régler' );
+        $libelle_total = $avoir ? 'Net à créditer' : ( $payee || $paiements ? 'Total' : 'Total à régler' );
         $reglements    = $this->render_reglements( $facture, $paiements, $iban, $date_ech );
         // Plus d'échéance à afficher sur un avoir ni sur une facture réglée.
         if ( $avoir || $payee ) $date_ech = '';
@@ -195,6 +195,7 @@ HTML;
             // Sur une facture, un remboursement se lit en négatif ; sur l'avoir, il est son objet.
             $rendu   = (float) $p['montant'] < 0;
             if ( $rendu && ! $avoir ) $mode = "Remboursement ($mode)";
+            if ( ( $p['type'] ?? '' ) === 'ACOMPTE' ) $mode = "Acompte ($mode)";
             $montant = number_format( $avoir ? abs( (float) $p['montant'] ) : (float) $p['montant'], 2, ',', ' ' );
             $total  += (float) $p['montant'];
             $lignes .= "<tr><td>$mode</td><td>$date</td><td>$ref</td><td class=\"right\">$montant €</td></tr>";

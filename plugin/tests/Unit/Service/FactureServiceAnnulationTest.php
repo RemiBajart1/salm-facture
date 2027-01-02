@@ -34,6 +34,7 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
         $facture_repo->shouldReceive( 'verrouiller_sejour' );
         $facture_repo->shouldReceive( 'find_active_by_sejour' )->andReturn( null );
         $facture_repo->shouldReceive( 'find_documents' )->andReturnUsing( fn() => $this->creee ? [ $this->creee ] : [] );
+        $facture_repo->shouldReceive( 'find_by_id' )->andReturn( null );
         $facture_repo->shouldReceive( 'next_numero_dans_transaction' )->andReturn( 'FAC-2026-001' );
         $facture_repo->shouldReceive( 'create' )->andReturnUsing( function ( $data ) {
             $this->creee = $data + [ 'id' => 9 ];
@@ -101,5 +102,45 @@ class FactureServiceAnnulationTest extends LocagestUnitTestCase {
     public function test_refuse_une_reservation_jamais_confirmee(): void {
         $this->expectException( InvalidInputException::class );
         $this->service( [ 'statut' => 'NON_CONFIRME' ] )->annuler( 1, 'ACOMPTE', false, false );
+    }
+
+    public function test_l_acompte_recu_est_deduit_et_se_fige_avec_la_facture(): void {
+        $service = $this->service( [], [ [ 'id' => 3, 'type' => 'ACOMPTE', 'montant' => '200.00' ] ] );
+        $this->assertFalse( $service->est_facture( 1 ) );
+
+        $facture = $service->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'EMISE', $facture['statut'] );
+        $this->assertSame( 3, $facture['paiement_anterieur_id'] );
+        $this->expectException( \Locagest\Utils\Exceptions\ConflictException::class );
+        $service->avant_facturation( 1, fn() => $this->fail( 'Écriture après facture.' ) );
+    }
+
+    public function test_acompte_superieur_aux_frais_un_avoir_de_la_difference(): void {
+        // Facture d'acompte de 900 € pour des frais (acompte retenu) de 720 €
+        $this->creee = [
+            'id' => 5, 'numero' => 'FAC-2026-009', 'type' => 'ACOMPTE', 'statut' => 'PAYEE', 'montant_total' => 900,
+            'date_emission' => '2026-07-01', 'locataire_nom_snapshot' => '', 'locataire_email_snapshot' => '',
+            'locataire_adresse_snapshot' => '',
+            'lignes_snapshot' => json_encode( [ [ 'type_ligne' => 'ACOMPTE', 'libelle' => 'Acompte', 'quantite' => 1, 'prix_unitaire' => 900, 'prix_total' => 900 ] ] ),
+        ];
+
+        $avoir = $this->service( [], [ [ 'id' => 1, 'type' => 'ACOMPTE', 'montant' => '900.00' ] ] )->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'AVOIR', $avoir['type'] );
+        $this->assertSame( -180.0, (float) $avoir['montant_total'] );
+        $this->assertSame( 5, $avoir['facture_origine_id'] );
+    }
+
+    public function test_l_avoir_d_un_acompte_supprime_n_empeche_pas_l_annulation(): void {
+        // Seul document du séjour : l'avoir d'une facture d'acompte saisie par erreur.
+        $this->creee = [
+            'id' => 6, 'numero' => 'AV-2026-001', 'type' => 'AVOIR', 'statut' => 'PAYEE', 'montant_total' => -300,
+            'lignes_snapshot' => json_encode( [ [ 'type_ligne' => 'ACOMPTE', 'libelle' => 'Acompte', 'quantite' => -1, 'prix_unitaire' => 300, 'prix_total' => -300 ] ] ),
+        ];
+
+        $facture = $this->service()->annuler( 1, 'ACOMPTE', false, false );
+
+        $this->assertSame( 'FACTURE', $facture['type'] );
     }
 }

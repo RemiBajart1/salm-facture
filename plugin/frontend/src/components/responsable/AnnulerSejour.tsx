@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import styles from './Desktop.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
-import { sejourApi } from '../../services/api'
+import { sejourApi, messageRefus, acompteApi } from '../../services/api'
 import { formatEuros } from '../../utils/calcul'
 import { factureVerrouille } from '../../utils/facture'
-import { useAuth } from '../../contexts/AuthContext'
 import type { Facture, Sejour } from '../../types'
 
 type Facturation = 'SANS_FRAIS' | 'ACOMPTE' | 'BASE'
@@ -38,12 +37,43 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
   const [error, setError]               = useState<string | null>(null)
 
   const annule = sejour.statut === 'ANNULE'
-  const estTresorier = useAuth().user?.roles.includes('tresorier') ?? false
   const figee = !facture?.annuleeParAvoir && factureVerrouille(facture?.statut, facture?.correctionOuverte)
-  if (sejour.statut === 'NON_CONFIRME' || sejour.annuleNonConfirme) return null
-  // Un séjour déjà facturé se réouvre avant de pouvoir être annulé.
-  if (figee && !annule) return null
-  if (facture?.statut === 'PAYEE' && !facture.annuleeParAvoir && !estTresorier) return null
+  // Rien à proposer si l'avoir d'annulation existe déjà.
+  const [avoirEtabli, setAvoirEtabli] = useState(false)
+  useEffect(() => {
+    if (!annule || facture) return
+    acompteApi.historique(sejour.id)
+      .then((documents) => setAvoirEtabli(documents.some((d) => d.annulation)))
+      .catch(() => {})
+  }, [sejour.id, annule, facture])
+
+  const annulerDemande = async () => {
+    if (!window.confirm("Annuler la demande ? Si un acompte est facturé, un avoir sera établi.")) return
+    setSaving(true)
+    setError(null)
+    try {
+      await sejourApi.annuler(sejour.id, { facturation: 'SANS_FRAIS', avecEnergie: false, envoyerEmail: false })
+      onChange()
+    } catch (err) {
+      setError(messageRefus(err, [400, 403, 409]) ?? "L'annulation n'a pas pu être enregistrée.")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  if (sejour.annuleNonConfirme || (annule && avoirEtabli)) return null
+  if (sejour.statut === 'NON_CONFIRME') {
+    return (
+      <>
+        {error && <ErrorBanner message={error} />}
+        <button type="button" className={styles.tblEdit} onClick={annulerDemande} disabled={saving}>
+          Annuler la demande
+        </button>
+      </>
+    )
+  }
+  // Facture émise : elle se réouvre avant l'annulation. Payée : un avoir sera établi.
+  if (figee && !annule && facture?.statut !== 'PAYEE') return null
 
   const reouvrir = async () => {
     if (!window.confirm(`Corriger la facture d'annulation ${facture!.numero} ? Elle reste valable jusqu'à l'établissement de la suivante.`)) return
@@ -62,8 +92,8 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
       await sejourApi.annuler(sejour.id, { facturation, avecEnergie: facturation === 'BASE' && avecEnergie, envoyerEmail })
       setOuvert(false)
       onChange()
-    } catch {
-      setError("L'annulation n'a pas pu être enregistrée.")
+    } catch (err) {
+      setError(messageRefus(err, [400, 403, 409]) ?? "L'annulation n'a pas pu être enregistrée.")
     } finally {
       setSaving(false)
     }
@@ -72,7 +102,7 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
   return (
     <>
       {error && <ErrorBanner message={error} />}
-      {figee ? (
+      {figee && annule ? (
         <button type="button" className={styles.tblEdit} onClick={reouvrir}>
           <span aria-hidden="true">🔓</span> Corriger la facture d'annulation
         </button>
@@ -88,7 +118,7 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
             {' '}Sans frais
           </label><br />
           {facturation === 'SANS_FRAIS' && encaisse > 0 && (
-            <p role="alert">Paiements déjà reçus à rembourser : {formatEuros(encaisse)}</p>
+            <p role="alert">Un avoir sera établi. Paiements reçus : {formatEuros(encaisse)}, que le trésorier remboursera.</p>
           )}
           <label>
             <input type="radio" name="facturation" autoFocus={facturation === 'ACOMPTE'} checked={facturation === 'ACOMPTE'} onChange={() => setFacturation('ACOMPTE')} />
@@ -106,10 +136,10 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
               {' '}Ajouter l'énergie
             </label><br /></>
           )}
-          {facturation !== 'SANS_FRAIS' && (
+          {(facturation !== 'SANS_FRAIS' || encaisse > 0 || !!facture) && (
             <><label>
               <input type="checkbox" checked={envoyerEmail} onChange={(e) => setEnvoyerEmail(e.target.checked)} />
-              {' '}Envoyer la facture au locataire
+              {' '}Envoyer le document au locataire
             </label><br /></>
           )}
           <button type="button" className="btn-primary" onClick={confirmer} disabled={saving}>

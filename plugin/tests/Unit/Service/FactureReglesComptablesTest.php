@@ -181,7 +181,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->assertSame( 'EMISE', $avoir['statut'] );
         $this->assertSame( 'PAYEE', $this->factures[1]['statut'] );
 
-        $this->service->rembourser( 1, $avoir['id'], [ 'mode' => 'VIREMENT', 'reference' => 'R1' ] );
+        $this->service->rembourser( 1, $avoir['id'], [ 'mode' => 'VIREMENT', 'date_paiement' => '2027-03-06', 'reference' => 'R1' ] );
 
         $this->assertSame( -25.0, $this->paiements[1]['montant'] );
         $this->assertSame( 'PAYEE', $this->factures[ $avoir['id'] ]['statut'] );
@@ -295,7 +295,7 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $avoirs = array_keys( array_filter( $this->factures, fn( $f ) => $f['type'] === 'AVOIR' && $f['statut'] === 'EMISE' ) );
         $this->assertCount( 2, $avoirs );
 
-        $this->service->rembourser( 1, $avoirs[0], [ 'mode' => 'ESPECES' ] );
+        $this->service->rembourser( 1, $avoirs[0], [ 'mode' => 'CHEQUE', 'date_paiement' => '2027-03-07' ] );
 
         $this->assertNotContains( 'EMISE', array_column( array_intersect_key( $this->factures, array_flip( $avoirs ) ), 'statut' ) );
     }
@@ -335,10 +335,12 @@ class FactureReglesComptablesTest extends LocagestUnitTestCase {
         $this->assertSame( 160.0, (float) $this->service->generer( 1, false )['montant_energie'] );
     }
 
-    public function test_annuler_un_sejour_paye_est_reserve_au_tresorier(): void {
+    public function test_annuler_un_sejour_paye_emet_l_avoir_sans_le_tresorier(): void {
         $this->facturer_et_encaisser();
 
-        $this->expectException( ForbiddenException::class );
-        $this->service->annuler( 1, 'SANS_FRAIS', false, false );
+        $avoir = $this->service->annuler( 1, 'SANS_FRAIS', false, false );
+
+        $this->assertSame( 'AVOIR', $avoir['type'] );
+        $this->assertSame( 'EMISE', $avoir['statut'], 'Reste à rembourser par le trésorier.' );
     }
 }
