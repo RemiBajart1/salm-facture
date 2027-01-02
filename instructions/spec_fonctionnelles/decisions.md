@@ -51,7 +51,7 @@ Journal des arbitrages rendus. La spec du module concerné fait foi et reprend c
 | Règles de sélection des dates ? | 1 à 40 jours, 3 ans ; le jour même est refusé au public (resp. location seulement). |
 | Heure d'arrivée ? | Par demi-heure (`:00` ou `:30`). |
 | Reprise : tarifs et effectifs ? | Modifiables par le resp. location avant enregistrement. |
-| Les séjours passés repris sont-ils à facturer ? | Non : facturés séparément. |
+| Les séjours passés repris sont-ils à facturer ? | Non par défaut (facturés séparément) ; le resp. location peut décocher « Déjà facturé hors LocaGest » à la reprise. |
 | Saisies publiques ? | Neutralisées par défaut (injections, liens), envois limités par IP et par email. |
 | Conservation des demandes refusées ? | 1 an ; resp. location prévenu une semaine avant la suppression. |
 | Email d'annulation ? | Automatique. |
