@@ -63,8 +63,8 @@ describe('bouton « précédent » du navigateur', () => {
     expect(await titre('Mes séjours')).toBeTruthy()
   })
 
-  it("revient à l'onglet précédent", async () => {
-    ouvrir(['locagest_tresorier'])
+  it.each([false, true])("revient à l'onglet précédent (page du site : %s)", async (embarque) => {
+    ouvrir(['locagest_tresorier'], embarque)
     await userEvent.click(await screen.findByRole('button', { name: /Configuration site/ }))
 
     precedent()
