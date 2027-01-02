@@ -13,6 +13,7 @@ use Locagest\Repository\SejourRepository;
 use Locagest\Repository\SejourCategorieRepository;
 use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
+use Locagest\Utils\Coordonnees;
 use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ImmuabiliteFactureException;
@@ -37,7 +38,7 @@ class SejourService {
      * Crée un séjour avec ses catégories (snapshots inclus).
      *
      * @param array $data {
-     *   locataire: {nom, email, telephone?, adresse?},
+     *   locataire: {nom, email, telephone?, adresse?, code_postal?, ville?},
      *   date_debut: 'YYYY-MM-DD',
      *   date_fin:   'YYYY-MM-DD',
      *   categories: [{tarif_personne_id, nb_previsionnel}],
@@ -76,8 +77,7 @@ class SejourService {
             $locataire_id = $this->locataire_repo->upsert_by_email(
                 $loc['nom'] ?? '',
                 $loc['email'],
-                $loc['telephone'] ?? '',
-                $loc['adresse'] ?? ''
+                Coordonnees::nettoyer( $loc )
             );
         }
 
@@ -186,8 +186,7 @@ class SejourService {
             $locataire_id = $this->locataire_repo->upsert_by_email(
                 $loc['nom'] ?? '',
                 $loc['email'] ?? '',
-                $loc['telephone'] ?? '',
-                $loc['adresse'] ?? ''
+                Coordonnees::nettoyer( $loc )
             );
             $update['locataire_id'] = $locataire_id;
         }
@@ -351,18 +350,17 @@ class SejourService {
         return array_intersect_key( $sejour, array_flip( $visibles ) ) + [ 'categories' => [] ];
     }
 
-    /** Adresse de facturation du locataire, saisie avant d'établir la facture. */
+    /** Coordonnées de facturation du locataire, saisies avant d'établir la facture. */
     public function update_coordonnees( int $sejour_id, array $data ): array {
         $sejour = $this->find_or_fail( $sejour_id );
         $this->check_facture_not_locked( $sejour_id );
         if ( ! is_string( $data['adresse'] ?? null ) ) throw new InvalidInputException( "L'adresse doit être un texte." );
         // Vide accepté : la facture montre ce que le gardien voit à l'écran.
-        $adresse = trim( $data['adresse'] );
-        if ( mb_strlen( $adresse ) > 500 ) throw new InvalidInputException( "L'adresse est trop longue (500 caractères au plus)." );
+        $coordonnees = Coordonnees::nettoyer( $data );
         if ( empty( $sejour['locataire_id'] ) ) {
             throw new InvalidInputException( 'Aucun locataire enregistré pour ce séjour : prévenez le responsable location.' );
         }
-        $this->locataire_repo->update( (int) $sejour['locataire_id'], [ 'adresse' => $adresse ] );
+        $this->locataire_repo->update( (int) $sejour['locataire_id'], $coordonnees );
         return $this->get_detail( $sejour_id );
     }
 

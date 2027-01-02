@@ -1,4 +1,5 @@
 import { libelleProposition, libellesManques } from '../../utils/garde'
+import { adresseComplete } from '../../utils/adresse'
 import { messageRefus } from '../../services/api'
 import { ChampNombre } from '../common/ChampNombre'
 import { formatDuree } from '../../utils/calcul'
@@ -645,10 +646,10 @@ export function SejoursFactures() {
                           <span>{detail.telephoneLocataire}</span>
                         </>
                       )}
-                      {detail.adresseLocataire && (
+                      {adresseComplete(detail.adresseLocataire, detail.codePostalLocataire, detail.villeLocataire) && (
                         <>
                           <span style={{ color: 'var(--text-muted)' }}>Adresse</span>
-                          <span>{detail.adresseLocataire}</span>
+                          <span style={{ whiteSpace: 'pre-wrap' }}>{adresseComplete(detail.adresseLocataire, detail.codePostalLocataire, detail.villeLocataire)}</span>
                         </>
                       )}
                       {detail.heureArriveePrevue && (

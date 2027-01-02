@@ -257,7 +257,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
             </label>
             <label className={styles.formLabel}>
               Adresse
-              <input className={styles.formInput} value={adresse} onChange={(e) => setAdresse(e.target.value)} />
+              <textarea className={styles.formInput} rows={3} maxLength={500} value={adresse} onChange={(e) => setAdresse(e.target.value)} />
             </label>
           </fieldset>
         )}

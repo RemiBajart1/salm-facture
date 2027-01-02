@@ -28,7 +28,7 @@ La liste doit comporter :
 
 Un fil d'Ariane nomme les quatre étapes : **Coordonnées**, **Participants**, **Suppléments**, **Récapitulatif**. On revient sur une étape passée en touchant son nom.
 
-À l'étape Coordonnées, le gardien (comme le resp. location et le trésorier) saisit ou corrige l'**adresse de facturation** avant d'établir la facture ; le nom et l'e-mail sont en lecture seule. L'adresse est enregistrée sur la fiche du locataire, donc partagée par ses séjours ; les factures déjà établies ne changent pas. Une adresse vide est signalée sans bloquer.
+À l'étape Coordonnées, le gardien (comme le resp. location et le trésorier) saisit ou corrige l'**adresse de facturation**, le **code postal**, la **ville** et le **téléphone** avant d'établir la facture ; le nom et l'e-mail sont en lecture seule. Ces coordonnées sont enregistrées sur la fiche du locataire, donc partagées par ses séjours ; les factures déjà établies ne changent pas. Une adresse vide est signalée sans bloquer. La facture imprime la rue puis « code postal ville » à la ligne. Les adresses saisies avant l'ajout du code postal et de la ville ne sont pas découpées. Une adresse corrigée sur une facture (erreur administrative) se saisit en entier et vide le code postal et la ville de la fiche.
 
 
 ## Carte d'un séjour dans la liste

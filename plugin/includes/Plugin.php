@@ -41,6 +41,7 @@ use Locagest\Db\Migration217;
 use Locagest\Db\Migration219;
 use Locagest\Db\Migration220;
 use Locagest\Db\Migration221;
+use Locagest\Db\Migration222;
 use Locagest\Api\ReservationGardeController;
 use Locagest\Repository\ReservationGardeRepository;
 use Locagest\Service\ReservationGardeService;
@@ -95,7 +96,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.21.0';
+    private const DB_VERSION        = '1.22.0';
     private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
@@ -216,6 +217,7 @@ class Plugin {
         Migration219::run();
         Migration220::run();
         Migration221::run();
+        Migration222::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -257,6 +259,7 @@ class Plugin {
             Migration219::run();
             Migration220::run();
             Migration221::run();
+            Migration222::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }

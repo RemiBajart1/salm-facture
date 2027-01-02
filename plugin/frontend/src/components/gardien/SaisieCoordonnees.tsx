@@ -2,27 +2,38 @@ import { useEffect, useState } from 'react'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
+import { ChampNombre } from '../common/ChampNombre'
 import { messageRefus, sejourApi } from '../../services/api'
 import { factureVerrouille } from '../../utils/facture'
 import { useSejourByIdOrCurrent } from '../../hooks/useSejour'
 import type { GardienStep } from '../../pages/GardienPage'
+import type { CoordonneesLocataire, Sejour } from '../../types'
+
+const VIDE: CoordonneesLocataire = { adresse: '', codePostal: '', ville: '', telephone: '' }
+
+const depuis = (s: Sejour): CoordonneesLocataire => ({
+  adresse: s.adresseLocataire ?? '',
+  codePostal: s.codePostalLocataire ?? '',
+  ville: s.villeLocataire ?? '',
+  telephone: s.telephoneLocataire ?? '',
+})
 
 interface Props {
   onNavigate: (step: GardienStep) => void
   sejourId?: string
 }
 
-/** G1 — Vérification de l'adresse de facturation avant la saisie */
+/** G1 — Vérification des coordonnées de facturation avant la saisie */
 export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
   const { sejour, loading, error } = useSejourByIdOrCurrent(sejourId)
-  const [adresse, setAdresse] = useState('')
+  const [saisie, setSaisie] = useState<CoordonneesLocataire>(VIDE)
   const [locked, setLocked] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
   useEffect(() => {
     if (!sejour) return
-    setAdresse(sejour.adresseLocataire ?? '')
+    setSaisie(depuis(sejour))
     sejourApi.getFacture(sejour.id)
       .then((f) => setLocked(factureVerrouille(f.statut, f.correctionOuverte)))
       .catch(() => setLocked(false))
@@ -33,18 +44,25 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
   if (error) return <ErrorBanner message={error} />
   if (!sejour) return null
 
+  const modifier = (champ: keyof CoordonneesLocataire) => (valeur: string) =>
+    setSaisie((prec) => ({ ...prec, [champ]: valeur }))
+
   const suivant = async () => {
-    const saisie = adresse.trim()
-    // Rien à enregistrer si la facture est établie ou l'adresse inchangée.
-    if (locked || saisie === (sejour.adresseLocataire ?? '')) return onNavigate('personnes')
+    const envoi = Object.fromEntries(
+      Object.entries(saisie).map(([champ, valeur]) => [champ, valeur.trim()]),
+    ) as unknown as CoordonneesLocataire
+    const initiales = depuis(sejour)
+    const inchangees = (Object.keys(envoi) as (keyof CoordonneesLocataire)[]).every((c) => envoi[c] === initiales[c])
+    // Rien à enregistrer si la facture est établie ou les coordonnées inchangées.
+    if (locked || inchangees) return onNavigate('personnes')
     setSaving(true)
     setSaveError(null)
     try {
-      await sejourApi.patchCoordonnees(sejour.id, saisie)
+      await sejourApi.patchCoordonnees(sejour.id, envoi)
       onNavigate('personnes')
     } catch (err) {
-      console.error('Erreur sauvegarde adresse:', err)
-      setSaveError(messageRefus(err, [400, 403, 409]) ?? "L'adresse n'a pas été enregistrée, veuillez réessayer.")
+      console.error('Erreur sauvegarde coordonnées:', err)
+      setSaveError(messageRefus(err, [400, 403, 409]) ?? "Les coordonnées n'ont pas été enregistrées, veuillez réessayer.")
     } finally {
       setSaving(false)
     }
@@ -63,12 +81,51 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
             <textarea
               id="adresse-facturation"
               className={styles.formInput}
-              rows={3}
+              rows={2}
               maxLength={500}
               autoComplete="street-address"
-              value={adresse}
+              value={saisie.adresse}
               readOnly={locked}
-              onChange={(e) => setAdresse(e.target.value)}
+              onChange={(e) => modifier('adresse')(e.target.value)}
+            />
+          </div>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="code-postal">Code postal</label>
+            <input
+              id="code-postal"
+              className={styles.formInput}
+              type="text"
+              maxLength={10}
+              autoComplete="postal-code"
+              value={saisie.codePostal}
+              readOnly={locked}
+              onChange={(e) => modifier('codePostal')(e.target.value)}
+            />
+          </div>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="ville">Ville</label>
+            <input
+              id="ville"
+              className={styles.formInput}
+              type="text"
+              maxLength={100}
+              autoComplete="address-level2"
+              value={saisie.ville}
+              readOnly={locked}
+              onChange={(e) => modifier('ville')(e.target.value)}
+            />
+          </div>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="telephone">Téléphone</label>
+            <ChampNombre
+              format="telephone"
+              id="telephone"
+              className={styles.formInput}
+              maxLength={50}
+              autoComplete="tel"
+              value={saisie.telephone}
+              readOnly={locked}
+              onChange={modifier('telephone')}
             />
           </div>
           <p>Le nom ou l'e-mail sont faux ? Prévenez le responsable location.</p>
@@ -76,10 +133,10 @@ export function SaisieCoordonnees({ onNavigate, sejourId }: Props) {
         {locked && (
           <div className={styles.infoBox}>
             <span aria-hidden="true">🔒</span>
-            <span>La facture est établie : l'adresse n'est plus modifiable.</span>
+            <span>La facture est établie : les coordonnées ne sont plus modifiables.</span>
           </div>
         )}
-        {!adresse.trim() && !locked && (
+        {!saisie.adresse.trim() && !locked && (
           <div className={styles.warnBox}>
             <span aria-hidden="true">⚠️</span>
             <span>Une facture doit porter une adresse : demandez-la au locataire.</span>
