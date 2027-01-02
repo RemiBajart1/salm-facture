@@ -60,6 +60,7 @@ const STEP_BACK: Partial<Record<GardienStep, GardienStep>> = {
 }
 
 interface Ecran { step: GardienStep; sejourId: string | null }
+const REGLE = 'locagest.sejourRegle'
 const ACCUEIL: Ecran = { step: 'accueil', sejourId: null }
 
 /** Layout mobile-first du gardien avec navigation par étapes */
@@ -82,7 +83,7 @@ export function GardienPage() {
   const [confirmeId, setConfirmeId] = useState<string | null>(null)
 
   /** Séjour qui vient d'être réglé : « précédent » ne doit pas rouvrir sa saisie. */
-  const regleId = useRef<string | null>(null)
+  const regleId = useRef(sessionStorage.getItem(REGLE))
   useEffect(() => {
     if (step !== 'succes' && selectedSejourId !== null && regleId.current === selectedSejourId) setEcran(ACCUEIL)
   }, [step, selectedSejourId, setEcran])
@@ -96,6 +97,7 @@ export function GardienPage() {
 
   const ouvrir = (newStep: GardienStep) => (sejourId: string) => {
     regleId.current = null
+    sessionStorage.removeItem(REGLE)
     setEcran({ step: newStep, sejourId })
   }
 
@@ -145,7 +147,7 @@ export function GardienPage() {
         {step === 'personnes'     && avecConfirmation(<SaisiePersonnes onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}
         {step === 'supplements'   && avecConfirmation(<SaisieSupplements onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />)}
         {step === 'recapitulatif' && <Recapitulatif onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} />}
-        {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} onReglee={(facture) => { regleId.current = selectedSejourId; setFactureReglee(facture) }} />}
+        {step === 'encaissement'  && <Encaissement onNavigate={handleNavigate} sejourId={selectedSejourId ?? undefined} onReglee={(facture) => { regleId.current = selectedSejourId; sessionStorage.setItem(REGLE, selectedSejourId ?? ''); setFactureReglee(facture) }} />}
         {step === 'succes'        && <SuccesPage onNavigate={handleNavigate} facture={factureReglee} />}
       </div>
 

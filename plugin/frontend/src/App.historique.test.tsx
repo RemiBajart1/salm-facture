@@ -82,4 +82,53 @@ describe('bouton « précédent » du navigateur', () => {
 
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Signaler un problème' })).toBeNull())
   })
+
+  const sansTravaux = () => server.use(
+    http.get('/wp-json/locagest/v1/travaux', () => HttpResponse.json([])),
+    http.get('/wp-json/locagest/v1/sejours', () => HttpResponse.json({ items: [], total: 0, page: 0, size: 100 })),
+  )
+
+  it("garde l'écran quand une ancre du thème ajoute une entrée", async () => {
+    sansTravaux()
+    ouvrir(['locagest_gardien'], true)
+    await userEvent.click(await screen.findByRole('button', { name: /Travaux/ }))
+
+    window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+
+    expect(await titre('Travaux')).toBeTruthy()
+  })
+
+  it("répond encore au retour de l'application après un clic sur le rôle actif", async () => {
+    sansTravaux()
+    window.location.hash = '#/gardien'
+    ouvrir(['locagest_gardien', 'locagest_tresorier'])
+    await userEvent.click(await screen.findByRole('button', { name: /Travaux/ }))
+    // Ce que fait le routeur : l'entrée courante est réécrite sans notre marque.
+    window.history.replaceState({ usr: null, key: 'x', idx: 0 }, '')
+
+    await userEvent.click(screen.getByRole('button', { name: /Accueil/ }))
+
+    expect(await titre('Mes séjours')).toBeTruthy()
+  })
+
+  it.each([false, true])("ne rouvre pas les nouveautés après leur retour (page du site : %s)", async (embarque) => {
+    sansTravaux()
+    ouvrir(['locagest_gardien'], embarque)
+    await userEvent.click(await screen.findByRole('link', { name: /Nouveautés/ }))
+    await userEvent.click(await screen.findByRole('link', { name: /Retour à l'accueil/ }))
+
+    await titre('Mes séjours')
+    await waitFor(() => expect(window.history.state?.locagest?.valeurs.route).not.toBe('/nouveautes'))
+  })
+
+  it('masque le planning des gardes', async () => {
+    sansTravaux()
+    ouvrir(['locagest_gardien'])
+    await userEvent.click(await screen.findByRole('button', { name: /Réserver une date de garde/ }))
+    await screen.findByRole('button', { name: /Masquer les réservations/ })
+
+    precedent()
+
+    expect(await screen.findByRole('button', { name: /Réserver une date de garde/ })).toBeTruthy()
+  })
 })

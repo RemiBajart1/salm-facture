@@ -8,7 +8,7 @@ export function LienNouveautes() {
 
   return (
     <footer className={styles.pied}>
-      <Link to="/nouveautes" className={styles.lien}>
+      <Link to="/nouveautes" state={{ depuisApp: true }} className={styles.lien}>
         Nouveautés{courante && ` (version ${courante.version})`}
       </Link>
     </footer>

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Principal } from '../components/common/Principal'
 import { VERSIONS } from '../data/versions'
 import { usePleineLargeur } from '../hooks/usePleineLargeur'
@@ -13,12 +13,16 @@ const enFrancais = (date: string) =>
 /** Historique des versions, pour tous les rôles. */
 export function NouveautesPage() {
   usePleineLargeur()
+  const depuisApp = useLocation().state?.depuisApp === true
   const titreRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => titreRef.current?.focus(), [])
 
   return (
     <Principal className={styles.page}>
-      <Link to="/" className={styles.lien}>
+      <Link to="/" className={styles.lien} onClick={(e) => {
+        // Venu de l'application : on recule, pour que « précédent » ne rouvre pas cette page.
+        if (depuisApp) { e.preventDefault(); window.history.back() }
+      }}>
         <span aria-hidden="true">← </span>Retour à l'accueil
       </Link>
       <h1 ref={titreRef} tabIndex={-1}>Nouveautés</h1>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useEtatHistorique } from '../../hooks/useEtatHistorique'
 import styles from '../gardien/Gardien.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -19,6 +19,12 @@ export function Travaux() {
   /** null : la liste ; 'nouveau' : le formulaire ; sinon l'identifiant de la fiche ouverte */
   const [ouvert, setOuvert] = useEtatHistorique<string | null>('travail', null)
   const [statut, setStatut] = useState('A_TRAITER')
+  /** Écran courant, lu à la fin d'un envoi ; null si les travaux ont été quittés. */
+  const courant = useRef<{ ouvert: string | null } | null>(null)
+  useEffect(() => {
+    courant.current = { ouvert }
+    return () => { courant.current = null }
+  }, [ouvert])
   const [filtreLieu, setFiltreLieu] = useState('')
   const [urgentsSeuls, setUrgentsSeuls] = useState(false)
   const [page, setPage] = useState(0)
@@ -50,7 +56,7 @@ export function Travaux() {
               const { id, nonEnvoyees } = await travailApi.creer(saisie, photos, suivi)
               setAvertissement(messagePhotos(nonEnvoyees))
               // La fiche remplace le formulaire : « précédent » ne doit pas proposer de signaler à nouveau.
-              setOuvert(id, { remplacer: true })
+              if (courant.current) setOuvert(id, { remplacer: courant.current.ouvert === 'nouveau' })
             }}
             onEnvoi={setEnvoi}
           />
