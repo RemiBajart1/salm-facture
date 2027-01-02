@@ -156,6 +156,18 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Que doit-on enregistrer comme statut du séjour ? | La réservation seulement : `NON_CONFIRME`, `PLANIFIE` (confirmée), `ANNULE`. « À venir / En cours / Terminé » se calculent d'après les dates. |
 | Peut-on saisir hors des dates du séjour ? | Oui, après un avertissement « vous modifiez un séjour futur/passé » à confirmer. Pas de bouton « marquer en cours ». |
 
+## Rôles
+
+| Question | Réponse |
+|---|---|
+| Peut-on cumuler plusieurs rôles ? | Oui : le trésorier et le responsable location peuvent aussi être gardiens. Les rôles WordPress standards se cumulent aussi. |
+
+## Vue gardien dans une page du site
+
+| Question | Réponse |
+|---|---|
+| La vue gardien doit-elle être utilisable hors de l'administration WordPress ? | Oui, dans une page du site. |
+
 ## Écarts connus entre code et specs
 
 - « Présence journée » est reconnue au début du nom du tarif : la renommer dans la configuration réintroduirait la taxe de séjour dans l'estimation.

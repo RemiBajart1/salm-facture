@@ -471,6 +471,7 @@ class FactureService {
 
     /** Une correction garde les tarifs d'énergie et de taxe de la facture, même s'ils ont changé depuis. */
     private static function tarifs_figes( array $config, ?array $facture ): array {
+        $periode = json_decode( (string) ( $facture['periode_snapshot'] ?? '' ), true );
         foreach ( self::lignes_figees( $facture ?? [] ) as $l ) {
             $cle = match ( true ) {
                 $l['type_ligne'] === 'ENERGIE' => 'energie_prix_nuit',
@@ -479,7 +480,6 @@ class FactureService {
             };
             if ( $cle ) $config[ $cle ] = (float) $l['prix_unitaire'];
             // Forfait énergie plafonné à l'émission : le plafond est figé lui aussi.
-            $periode = json_decode( (string) ( $facture['periode_snapshot'] ?? '' ), true );
             if ( $l['type_ligne'] === 'ENERGIE' && (float) $l['quantite'] < (int) ( $periode['nb_nuits'] ?? 0 ) ) {
                 $config['energie_nb_nuits'] = (int) $l['quantite'];
             }

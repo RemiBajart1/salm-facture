@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useOnglet } from '../hooks/useOnglet'
 import styles from './Pages.module.css'
 import { Principal } from '../components/common/Principal'
 import { Icone } from '../components/common/Icone'
@@ -8,11 +8,11 @@ import { ConfigSite } from '../components/tresorier/ConfigSite'
 import { Dashboard } from '../components/tresorier/Dashboard'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
 
-type TresorierTab = 'tarifs' | 'items' | 'config' | 'dashboard' | 'sejours'
+const ONGLETS = ['tarifs', 'items', 'config', 'dashboard', 'sejours'] as const
 
 /** Layout trésorier */
 export function TresorierPage() {
-  const [tab, setTab] = useState<TresorierTab>('tarifs')
+  const [tab, setTab] = useOnglet(ONGLETS)
 
   return (
     <div className={styles.desktopPage}>

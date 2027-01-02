@@ -35,8 +35,8 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const [nom, setNom] = useState('')
   const [adresse, setAdresse] = useState('')
   const [version, setVersion] = useState(0)
-  const role = useAuth().user?.role
-  const estTresorier = role === 'tresorier'
+  const roles = useAuth().user?.roles ?? []
+  const estTresorier = roles.includes('tresorier')
 
   useEffect(() => {
     if (!sejour) return
@@ -75,7 +75,7 @@ export function Recapitulatif({ onNavigate, onFactureGenerated, sejourId }: Reca
   const annule = sejour?.statut === 'ANNULE'
   // Les montants d'une annulation se refont depuis « Annuler la réservation » : ici, le destinataire seul.
   const motif = annule ? 'ADMINISTRATIF' : motifChoisi
-  const corrigeDestinataire = enCorrection && (estTresorier || role === 'resp_location') && (!corrigePayee || motif === 'ADMINISTRATIF')
+  const corrigeDestinataire = enCorrection && (estTresorier || roles.includes('resp_location')) && (!corrigePayee || motif === 'ADMINISTRATIF')
   const aRegler = !!facture && !enCorrection && facture.solde > 0.005
 
   const executer = async (action: () => Promise<void>, echec: string) => {

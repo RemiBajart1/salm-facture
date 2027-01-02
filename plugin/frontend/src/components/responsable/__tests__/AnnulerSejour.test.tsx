@@ -7,7 +7,7 @@ import { AnnulerSejour } from '../AnnulerSejour'
 import type { Facture, Sejour } from '../../../types'
 
 const role = { courant: 'resp_location' }
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: role.courant }, loading: false }) }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles: [role.courant] }, loading: false }) }))
 
 const sejour = { id: '1', statut: 'PLANIFIE', dateArrivee: '2000-01-01' } as Sejour
 

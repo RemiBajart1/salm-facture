@@ -96,6 +96,12 @@ Un utilisateur WordPress peut avoir plusieurs rôles LocaGest (ex: trésorier + 
 
 ---
 
+### Points de montage de l'application React
+
+- Administration : menu « LocaGest » (`HashRouter`).
+- Page du site : shortcode `[locagest_gardien]` (`MemoryRouter`, pour que les ancres du thème ne changent pas d'écran). La page porte un JWT personnel : `DONOTCACHEPAGE` et `nocache_headers()`. Le shortcode doit être placé dans le contenu de la page (pas un widget), une seule fois.
+- Le jeton de cette page est limité au rôle gardien (`require_auth` retient les rôles communs au jeton et au compte). Les styles globaux sont limités à `#locagest-root` pour ne pas modifier le thème. Le thème peut en revanche influer sur l'application : à vérifier sur le site de test.
+
 ## Structure du projet (plugin WordPress)
 
 ```

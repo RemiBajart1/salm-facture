@@ -28,6 +28,12 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Saisie sur téléphone** : boutons − / + et saisie directe au clavier ; bornes 0 et 40 000 L
 - [ ] **Mise à jour d'une base existante** : le relevé apparaît dans les listes d'ouverture et de fermeture, une seule fois
 
+## Rôles cumulés
+- [ ] **Compte avec plusieurs rôles LocaGest** dans WordPress : la barre propose un écran par rôle, l'accueil suit la priorité trésorier, responsable location, gardien, administrateur
+- [ ] **Trésorier aussi responsable location** : confirmation et bons de réservation disponibles depuis « Séjours & factures »
+- [ ] **Compte avec un seul rôle** : aucune barre
+- [ ] **Accessibilité** de la barre sur mobile et ordinateur : clavier, focus visible, zoom 200 %, largeur 320 px
+
 ## Autres modules
 - [ ] **Journée sans nuitée** : création (10 €, minimum proposé à 40, option chauffage), bon de réservation, saisie gardien, facture PDF, annulation à l'acompte
 - [ ] **Effectifs par nuit** : saisie gardien sur mobile, aperçu, facture PDF (une ligne par nuit), bon de réservation, puis changement de dates d'un séjour déjà saisi
@@ -51,3 +57,12 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
   - Voir specs : `facturation.md §4.5`, `configuration.md`
 - [ ] **Upload photo chèque** : ajouter `POST /sejours/{id}/paiements/{pid}/photo` qui reçoit un `multipart/form-data`. La version sur mobile/tablette doit permettre de prendre une photo
 
+
+## Vue gardien dans une page du site
+
+- [ ] Créer une page contenant `[locagest_gardien]` : en gardien, saisir un séjour complet sur téléphone et ordinateur.
+- [ ] Vérifier que l'en-tête, le menu et le pied de page du thème sont inchangés, et que l'application reste lisible.
+- [ ] Vérifier que la page LocaGest de l'administration reste correcte (marges et fond).
+- [ ] Avec le thème réel : boutons, champs et titres gardent leurs marges et dimensions (le thème peut l'emporter sur la réinitialisation).
+- [ ] Pas de grand défilement vide sous l'en-tête du thème (la vue occupe au moins la hauteur de l'écran).
+- [ ] Visiteur non connecté : le lien de connexion ramène sur la page.

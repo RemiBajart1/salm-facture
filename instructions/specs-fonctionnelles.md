@@ -16,6 +16,22 @@ Les rôles sont positifs ("ALLOW_FIRST") : ils donnent accès à des fonctionnal
 
 Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le menu LocaGest voit un message d'erreur qui liste les rôles à demander à un administrateur du site. L'application n'est pas chargée.
 
+Le trésorier et le responsable location peuvent aussi être gardiens. Les rôles LocaGest se cumulent avec les rôles WordPress standards, qui sont ignorés par l'application. Quand plusieurs rôles LocaGest sont cumulés, une barre permet de passer d'un écran à l'autre ; l'écran d'accueil suit la priorité trésorier, responsable location, gardien, administrateur.
+
+Dans l'administration WordPress, LocaGest est accessible par le menu de gauche et par la barre du haut, pour les comptes ayant un rôle LocaGest.
+
+Pour le responsable location, le trésorier et l'administrateur, le bouton de la barre du haut déroule un accès direct aux pages de leurs rôles (les comptes multi-rôles voient toutes leurs pages, dont « Mes séjours » s'ils sont aussi gardiens). Le gardien seul a un simple lien.
+
+> **Règle pour toute évolution :** chaque nouvelle page ou nouvel onglet (ajout, renommage, suppression, changement de droits) doit être répercuté dans ce menu (`Plugin::PAGES_PAR_ROLE`).
+
+#### Vue gardien dans une page du site
+
+En plus du menu d'administration, la vue gardien s'affiche dans toute page du site contenant le shortcode `[locagest_gardien]`.
+
+- Visiteur non connecté : lien de connexion, qui ramène sur la page.
+- Compte sans rôle gardien : message indiquant le rôle à demander, application non chargée.
+- Compte avec le rôle gardien : vue gardien uniquement, avec les seuls droits du gardien, même s'il possède d'autres rôles. Cette limite vaut pour la page, pas pour le compte : ses autres rôles restent utilisables dans l'administration.
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

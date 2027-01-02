@@ -18,16 +18,23 @@ class Auth {
         return array_values( array_intersect( (array) $user->roles, $locagest_roles ) );
     }
 
-    /** Génère un JWT pour un utilisateur WP. */
-    public static function generate_token( \WP_User $user ): array {
+    /** Génère un JWT pour un utilisateur WP, éventuellement limité à certains de ses rôles. */
+    public static function generate_token( \WP_User $user, ?array $limite = null ): array {
+        $roles   = self::locagest_roles( $user );
+        if ( $limite !== null ) {
+            $roles = array_values( array_intersect( $roles, $limite ) );
+        }
         $now     = time();
         $payload = [
             'iss'      => home_url(),
             'iat'      => $now,
             'exp'      => $now + self::TTL_SEC,
             'user_id'  => $user->ID,
-            'roles'    => self::locagest_roles( $user ),
+            'roles'    => $roles,
         ];
+        if ( $limite !== null ) {
+            $payload['limite'] = $limite;
+        }
         return [
             'token'      => JWT::encode( $payload, LOCAGEST_JWT_SECRET, self::ALGO ),
             'user_id'    => $user->ID,
@@ -49,7 +56,11 @@ class Auth {
             $decoded = JWT::decode( substr( $header, 7 ), new Key( LOCAGEST_JWT_SECRET, self::ALGO ) );
             // Rôles relus en base : un compte supprimé ou déclassé perd l'accès sans attendre l'expiration.
             $user  = get_userdata( (int) $decoded->user_id );
+            // Le jeton peut être limité à une partie des rôles du compte.
             $roles = $user ? self::locagest_roles( $user ) : [];
+            if ( isset( $decoded->limite ) ) {
+                $roles = array_values( array_intersect( $roles, (array) $decoded->limite ) );
+            }
             if ( ! $roles ) {
                 return new \WP_Error( 'rest_unauthorized', 'Compte désactivé.', [ 'status' => 401 ] );
             }

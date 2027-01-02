@@ -38,7 +38,7 @@ export function AnnulerSejour({ sejour, facture, encaisse = 0, onChange }: Props
   const [error, setError]               = useState<string | null>(null)
 
   const annule = sejour.statut === 'ANNULE'
-  const estTresorier = useAuth().user?.role === 'tresorier'
+  const estTresorier = useAuth().user?.roles.includes('tresorier') ?? false
   const figee = !facture?.annuleeParAvoir && factureVerrouille(facture?.statut, facture?.correctionOuverte)
   if (sejour.statut === 'NON_CONFIRME' || sejour.annuleNonConfirme) return null
   // Un séjour déjà facturé se réouvre avant de pouvoir être annulé.

@@ -16,7 +16,7 @@ interface Props {
 
 /** Un séjour passé ou facturé se modifie par une réouverture explicite. */
 export function ModifierSejour({ sejour, facture, onModifier }: Props) {
-  const estTresorier = useAuth().user?.role === 'tresorier'
+  const estTresorier = useAuth().user?.roles.includes('tresorier') ?? false
   const [error, setError] = useState<string | null>(null)
   const figee = factureVerrouille(facture?.statut, facture?.correctionOuverte)
   const reouverture = figee || phaseSejour(sejour) === 'PASSE'

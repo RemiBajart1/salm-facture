@@ -1,13 +1,14 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { HashRouter } from 'react-router'
 import { App } from './App'
 import { AuthProvider } from './contexts/AuthContext'
+import { choisirRouteur } from './utils/routeur'
 import './styles/globals.css'
 
 // En mode dev, simule l'injection WordPress si absent
 // Changer roles pour tester un autre rôle :
 //   ['locagest_resp_location'] | ['locagest_tresorier']
+// Rôles cumulés : ['locagest_gardien', 'locagest_tresorier']
 if (import.meta.env.DEV && !window.locagestConfig) {
   window.locagestConfig = {
     apiBase: '/wp-json/locagest/v1',
@@ -26,13 +27,14 @@ async function enableMocking() {
 }
 
 enableMocking().then(() => {
-  ReactDOM.createRoot(document.getElementById('root')!).render(
+  const Router = choisirRouteur(window.locagestConfig?.embarque)
+  ReactDOM.createRoot(document.getElementById('locagest-root')!).render(
     <React.StrictMode>
-      <HashRouter>
+      <Router>
         <AuthProvider>
           <App />
         </AuthProvider>
-      </HashRouter>
+      </Router>
     </React.StrictMode>,
   )
 })

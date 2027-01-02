@@ -6,7 +6,7 @@ import { server } from '../../../test/server'
 import { Recapitulatif } from '../Recapitulatif'
 
 const role = { courant: 'resp_location' }
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: role.courant }, loading: false }) }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles: [role.courant] }, loading: false }) }))
 
 const BASE = '/wp-json/locagest/v1/sejours/1'
 

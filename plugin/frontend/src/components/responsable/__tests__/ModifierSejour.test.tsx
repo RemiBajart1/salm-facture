@@ -7,7 +7,7 @@ import { ModifierSejour } from '../ModifierSejour'
 import type { Facture, Sejour } from '../../../types'
 
 const role = { courant: 'resp_location' }
-vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: role.courant }, loading: false }) }))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { roles: [role.courant] }, loading: false }) }))
 
 const sejour = { id: '1', statut: 'PLANIFIE', dateDepart: '2999-01-01' } as Sejour
 const facture = { numero: 'FAC-2026-001', statut: 'PAYEE' } as Facture

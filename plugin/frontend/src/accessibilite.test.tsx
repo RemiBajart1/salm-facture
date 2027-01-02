@@ -2,7 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
+import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
+import { RoleSwitcher } from './components/common/RoleSwitcher'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
 import { AdministrateurPage } from './pages/AdministrateurPage'
@@ -15,7 +17,8 @@ const ARIA_ADMIS = ['aria-hidden', 'aria-current', 'aria-sort', 'aria-invalid', 
 
 const sources = import.meta.glob<string>(['./**/*.tsx', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 
-vi.mock('./contexts/AuthContext', () => ({ useAuth: () => ({ user: { role: 'resp_location' } }) }))
+const auth = vi.hoisted(() => ({ user: { roles: ['resp_location'] } }))
+vi.mock('./contexts/AuthContext', () => ({ useAuth: () => auth }))
 
 /** Règles axe vérifiables sous jsdom : contrastes et mise en page se contrôlent dans un navigateur. */
 async function violations() {
@@ -45,9 +48,17 @@ describe('accessibilité des écrans', () => {
 
   const avecDonnees = () => server.use(...handlers)
 
+  it('rôles cumulés : barre de changement d’écran', async () => {
+    auth.user.roles = ['tresorier', 'gardien']
+    render(<MemoryRouter initialEntries={['/admin']}><RoleSwitcher /></MemoryRouter>)
+    expect(screen.getByRole('link', { name: 'Trésorier' })).toHaveAttribute('aria-current', 'page')
+    expect(await violations()).toEqual([])
+    auth.user.roles = ['resp_location']
+  })
+
   it('responsable location : les trois rubriques et le détail d’un séjour', async () => {
     avecDonnees()
-    render(<ResponsablePage />)
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
@@ -74,7 +85,7 @@ describe('accessibilité des écrans', () => {
 
   it('trésorier : chaque rubrique', async () => {
     avecDonnees()
-    render(<TresorierPage />)
+    render(<TresorierPage />, { wrapper: MemoryRouter })
     await screen.findByRole('table')
     expect(await violations()).toEqual([])
 
@@ -87,7 +98,7 @@ describe('accessibilité des écrans', () => {
 
   it('trésorier : le focus revient sur « Modifier », jamais sur « Supprimer »', async () => {
     avecDonnees()
-    render(<TresorierPage />)
+    render(<TresorierPage />, { wrapper: MemoryRouter })
     for (const rubrique of [/Tarifs/, /Items suppléments/]) {
       await cliquer(rubrique)
       const modifier = (await screen.findAllByRole('button', { name: /^Modifier/ }))[0]!
@@ -140,7 +151,7 @@ describe('accessibilité des écrans', () => {
     expect(await violations()).toEqual([])
     gardien.unmount()
 
-    render(<ResponsablePage />)
+    render(<ResponsablePage />, { wrapper: MemoryRouter })
     await cliquer(/Séjours & factures/)
     await cliquer(/Compte-rendu/)
     await screen.findByRole('heading', { name: 'Photos' })
