@@ -37,6 +37,7 @@ abstract class LocagestIntegrationTestCase extends TestCase {
             'locagest_garde',
             'locagest_reservation_garde',
             'locagest_paiement',
+            'locagest_periode_indisponible',
             'locagest_demande_cb',
             'locagest_checkout_cb',
             'locagest_ligne_sejour',

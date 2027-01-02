@@ -889,3 +889,11 @@
   outline-offset: -3px;
   box-shadow: none;
 }
+
+.periodes {
+  padding: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.periodes h2 { font-size: 16px; margin-bottom: 8px; }
+.periodes ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }

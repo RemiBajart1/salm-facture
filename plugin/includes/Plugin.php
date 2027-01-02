@@ -13,6 +13,7 @@ use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\CompteRenduController;
 use Locagest\Api\GardeController;
+use Locagest\Api\DisponibiliteController;
 use Locagest\Api\PagePaiement;
 use Locagest\Api\PaiementCbController;
 use Locagest\Api\LocataireController;
@@ -79,6 +80,9 @@ use Locagest\Repository\PaiementCbRepository;
 use Locagest\Service\HelloAssoClient;
 use Locagest\Service\PaiementCbService;
 use Locagest\Db\Migration218;
+use Locagest\Db\Migration221;
+use Locagest\Repository\PeriodeIndisponibleRepository;
+use Locagest\Service\DisponibiliteService;
 use Locagest\Service\PaiementService;
 use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
@@ -94,7 +98,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.20.0';
+    private const DB_VERSION        = '1.21.0';
     private const TACHE_RAPPELS     = 'locagest_rappels_garde';
 
     /**
@@ -107,6 +111,7 @@ class Plugin {
             '/responsable?onglet=confirmer' => 'À confirmer',
             '/responsable?onglet=sejours'   => 'Séjours & factures',
             '/responsable?onglet=planning'  => 'Planning des gardes',
+            '/responsable?onglet=indisponibilites' => 'Dates indisponibles',
         ] ],
         'locagest_tresorier' => [ 'Trésorerie', [
             '/admin?onglet=dashboard' => 'Tableau de bord',
@@ -159,6 +164,7 @@ class Plugin {
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
         add_action( 'admin_bar_menu',        [ $instance, 'ajouter_lien_barre_admin' ], 80 );
         add_shortcode( 'locagest_gardien',   [ $instance, 'render_shortcode_gardien' ] );
+        add_shortcode( 'locagest_disponibilites', [ $instance, 'render_shortcode_disponibilites' ] );
         add_action( 'template_redirect',     [ $instance, 'interdire_cache_page_gardien' ] );
         add_action( 'template_redirect',     [ new PagePaiement( $instance->build_paiement_cb_service() ), 'afficher_si_demandee' ], 1 );
         add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
@@ -215,6 +221,7 @@ class Plugin {
         Migration218::run();
         Migration219::run();
         Migration220::run();
+        Migration221::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -255,6 +262,7 @@ class Plugin {
             Migration218::run();
             Migration219::run();
             Migration220::run();
+            Migration221::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -300,6 +308,7 @@ class Plugin {
             $photo_service,
         ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
+        ( new DisponibiliteController( new DisponibiliteService( new PeriodeIndisponibleRepository(), $sejour_repo ) ) )->register_routes();
         ( new SignalementController( SignalementService::depuis_config() ) )->register_routes();
     }
 
@@ -453,37 +462,18 @@ class Plugin {
         }
     }
 
+    /**
+     * Shortcode [locagest_disponibilites] : calendrier public en consultation.
+     * Aucun jeton : la page reste la même pour tous et peut être mise en cache.
+     */
+    public function render_shortcode_disponibilites(): string {
+        $this->charger_entree( 'locagest-public', 'src/public.tsx' );
+        return '<div class="locagest-public" data-api="' . esc_url( rest_url( 'locagest/v1' ) ) . '"></div>';
+    }
+
     /** Charge l'application React et sa configuration pour l'utilisateur courant. */
     private function charger_application( ?array $roles_affiches = null ): void {
-        $build_dir = plugin_dir_path( __DIR__ ) . 'frontend/build';
-        $build_url = plugin_dir_url( __DIR__ ) . 'frontend/build';
-
-        // Le manifest Vite se trouve dans build/.vite/manifest.json
-        $manifest_path = $build_dir . '/.vite/manifest.json';
-        if ( ! file_exists( $manifest_path ) ) {
-            // Fallback : manifest à la racine du build (ancienne version Vite)
-            $manifest_path = $build_dir . '/manifest.json';
-        }
-
-        if ( file_exists( $manifest_path ) ) {
-            $manifest = json_decode( (string) file_get_contents( $manifest_path ), true );
-            $entry    = $manifest['src/main.tsx'] ?? $manifest['index.html'] ?? null;
-            if ( $entry ) {
-                wp_enqueue_script(
-                    'locagest-app',
-                    $build_url . '/' . $entry['file'],
-                    [],
-                    null,
-                    true,
-                );
-                // Vite produit un module ES : ses variables ne doivent pas devenir des globales de l'admin WP.
-                add_filter( 'script_loader_tag', static fn( string $tag, string $handle ): string =>
-                    $handle === 'locagest-app' ? self::en_module( $tag ) : $tag, 10, 2 );
-                foreach ( $entry['css'] ?? [] as $css_file ) {
-                    wp_enqueue_style( 'locagest-app', $build_url . '/' . $css_file, [], null );
-                }
-            }
-        }
+        $this->charger_entree( 'locagest-app', 'index.html' );
 
         // Génère un JWT pour l'utilisateur WP courant s'il possède un rôle LocaGest
         $token = null;
@@ -509,6 +499,47 @@ class Plugin {
             'username'  => $wp_user->user_login ?? null,
             'signalement' => SignalementService::depuis_config()->est_configure(),
         ] );
+    }
+
+    /** Charge un point d'entrée compilé par Vite, avec les styles des fragments qu'il importe. */
+    private function charger_entree( string $handle, string $source ): void {
+        $build_dir = plugin_dir_path( __DIR__ ) . 'frontend/build';
+        $build_url = plugin_dir_url( __DIR__ ) . 'frontend/build';
+
+        // Le manifest Vite se trouve dans build/.vite/manifest.json
+        $manifest_path = $build_dir . '/.vite/manifest.json';
+        if ( ! file_exists( $manifest_path ) ) {
+            // Fallback : manifest à la racine du build (ancienne version Vite)
+            $manifest_path = $build_dir . '/manifest.json';
+        }
+        if ( ! file_exists( $manifest_path ) ) {
+            return;
+        }
+        $manifest = json_decode( (string) file_get_contents( $manifest_path ), true );
+        if ( ! isset( $manifest[ $source ]['file'] ) ) {
+            return;
+        }
+
+        wp_enqueue_script( $handle, $build_url . '/' . $manifest[ $source ]['file'], [], null, true );
+        // Vite produit un module ES : ses variables ne doivent pas devenir des globales de WordPress.
+        add_filter( 'script_loader_tag', static fn( string $tag, string $courant ): string =>
+            $courant === $handle ? self::en_module( $tag ) : $tag, 10, 2 );
+        foreach ( self::styles( $manifest, $source ) as $i => $css ) {
+            wp_enqueue_style( $i ? "$handle-$i" : $handle, $build_url . '/' . $css, [], null );
+        }
+    }
+
+    /** Feuilles de style d'une entrée et de ses imports, sans doublon. */
+    private static function styles( array $manifest, string $cle, array &$vus = [] ): array {
+        if ( isset( $vus[ $cle ] ) ) {
+            return [];
+        }
+        $vus[ $cle ] = true;
+        $css = [];
+        foreach ( $manifest[ $cle ]['imports'] ?? [] as $import ) {
+            $css = array_merge( $css, self::styles( $manifest, $import, $vus ) );
+        }
+        return array_values( array_unique( array_merge( $css, $manifest[ $cle ]['css'] ?? [] ) ) );
     }
 
     /** Passe en module la balise du fichier, quel que soit le format écrit par WordPress pour le thème. */

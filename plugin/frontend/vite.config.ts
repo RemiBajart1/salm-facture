@@ -7,6 +7,8 @@ export default defineConfig({
     outDir: './build',
     emptyOutDir: true,
     manifest: true,
+    // `index.html` : l'application ; `public.tsx` : le calendrier des pages du site.
+    rolldownOptions: { input: { main: 'index.html', public: 'src/public.tsx' } },
   },
   test: {
     globals: true,

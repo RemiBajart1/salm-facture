@@ -7,8 +7,9 @@ import { NouveauSejour } from '../components/responsable/NouveauSejour'
 import { LignesLibres } from '../components/responsable/LignesLibres'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
 import { PlanningGardes } from '../components/responsable/PlanningGardes'
+import { DatesIndisponibles } from '../components/responsable/DatesIndisponibles'
 
-const ONGLETS = ['nouveau', 'confirmer', 'sejours', 'planning'] as const
+const ONGLETS = ['nouveau', 'confirmer', 'sejours', 'planning', 'indisponibilites'] as const
 
 /** Layout responsable location */
 export function ResponsablePage() {
@@ -51,12 +52,21 @@ export function ResponsablePage() {
           >
             <Icone>🗓️</Icone> Planning des gardes
           </button>
+          <button
+            type="button"
+            className={`${styles.dtab} ${tab === 'indisponibilites' ? styles.dtabActive : ''}`}
+            onClick={() => setTab('indisponibilites')}
+            aria-current={tab === 'indisponibilites' ? 'page' : undefined}
+          >
+            <Icone>🚫</Icone> Dates indisponibles
+          </button>
         </nav>
 
         {tab === 'nouveau'   && <NouveauSejour />}
         {tab === 'confirmer' && <LignesLibres />}
         {tab === 'sejours'   && <SejoursFactures />}
         {tab === 'planning'  && <PlanningGardes />}
+        {tab === 'indisponibilites' && <DatesIndisponibles />}
         <LienNouveautes />
       </Principal>
     </div>

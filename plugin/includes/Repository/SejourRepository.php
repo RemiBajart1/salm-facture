@@ -183,6 +183,25 @@ class SejourRepository {
         ) ?: [];
     }
 
+    /** Dates et statut des séjours non annulés qui ne sont pas terminés : rien sur le locataire. */
+    public function find_occupations( string $jour ): array {
+        global $wpdb;
+        return $wpdb->get_results( $wpdb->prepare(
+            "SELECT date_debut, date_fin, statut FROM {$this->table}
+             WHERE statut <> 'ANNULE' AND date_fin >= %s ORDER BY date_debut, id",
+            $jour
+        ), ARRAY_A ) ?: [];
+    }
+
+    /** Nombre de séjours non annulés touchant la période, bornes comprises. */
+    public function compter_entre( string $debut, string $fin ): int {
+        global $wpdb;
+        return (int) $wpdb->get_var( $wpdb->prepare(
+            "SELECT COUNT(*) FROM {$this->table} WHERE statut <> 'ANNULE' AND date_debut <= %s AND date_fin >= %s",
+            $fin, $debut
+        ) );
+    }
+
     /**
      * Séjours non annulés occupant ces dates. Un départ le jour d'une arrivée n'est pas un chevauchement ;
      * deux journées à la même date en sont un.

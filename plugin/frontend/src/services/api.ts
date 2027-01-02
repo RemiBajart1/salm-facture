@@ -31,7 +31,7 @@ import type { Acompte, DocumentHistorique,
   SaisieTravail,
   StatutReponse,
   Travail,
-  TravailDetail, MotifCorrection, EtatPaiementCarte, LienPaiementCarte, ObjetPaiementCarte } from '../types'
+  TravailDetail, PeriodeIndisponible, MotifCorrection, EtatPaiementCarte, LienPaiementCarte, ObjetPaiementCarte } from '../types'
 
 function apiBase(): string {
   return window.locagestConfig?.apiBase ?? '/wp-json/locagest/v1'
@@ -811,6 +811,26 @@ export const travailApi = {
 
   modifierReponse: (id: string, reponseId: string, statut: StatutReponse, commentaire: string) =>
     request<void>('PUT', `/travaux/${id}/reponses/${reponseId}`, { statut, commentaire }),
+}
+
+export const indisponibiliteApi = {
+  lister: async (): Promise<PeriodeIndisponible[]> =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (await request<any[]>('GET', '/indisponibilites')).map((p) => ({
+      id: Number(p.id), dateDebut: p.date_debut, dateFin: p.date_fin, motif: p.motif,
+    })),
+
+  /** `id` nul : nouvelle période. */
+  enregistrer: async (id: number | null, p: Omit<PeriodeIndisponible, 'id'>): Promise<{ sejoursConcernes: number }> => {
+    const reponse = await request<{ sejours_concernes: number }>(
+      id === null ? 'POST' : 'PUT',
+      id === null ? '/indisponibilites' : `/indisponibilites/${id}`,
+      { date_debut: p.dateDebut, date_fin: p.dateFin, motif: p.motif },
+    )
+    return { sejoursConcernes: reponse.sejours_concernes }
+  },
+
+  supprimer: (id: number) => request<void>('DELETE', `/indisponibilites/${id}`),
 }
 
 export const pieceApi = {
