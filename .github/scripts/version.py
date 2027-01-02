@@ -18,6 +18,7 @@ COMMENTAIRE = re.compile(r"<!--.*?-->", re.DOTALL)
 SECTION_PR = "Note de version"  # dans la description d'une PR
 SECTION_RELEASE = "En bref"     # dans les notes d'une release GitHub
 SANS_CHANGEMENT_VISIBLE = "Améliorations techniques, sans changement visible."
+SIGNATURE = "🤖 Generated with"  # mention de fin d'une PR, qui n'est pas une note
 
 
 def analyser(pr):
@@ -75,7 +76,7 @@ def lignes_section(texte, titre):
         m = re.match(r"(#{1,6})\s+(.*)", ligne)
         if m and len(m[1]) <= 2:
             dedans = m[2].strip().lower() == titre.lower()
-        elif dedans and not m and ligne.strip():  # les sous-titres ne sont pas repris
+        elif dedans and not m and ligne.strip() and not ligne.startswith(SIGNATURE):  # les sous-titres ne sont pas repris
             lignes.append(re.sub(r"^\s*[-*+]\s+", "", ligne).strip())
     return lignes
 
@@ -103,6 +104,17 @@ def historique(releases, version, date, lignes):
     versions.setdefault(tuple(map(int, version.split("."))),
                         {"version": version, "date": date, "lignes": lignes})
     return [versions[cle] for cle in sorted(versions, reverse=True)]
+
+
+def derniere_pre_version(version, tags):
+    numero = numero_rc(version, tags) - 1
+    return f"v{version}-rc.{numero}" if numero else None
+
+
+def texte_release(reference, prs):
+    """Corps d'une release : « En bref » puis le détail par pull request."""
+    bref = "".join(f"- {ligne}\n" for ligne in en_bref(reference, prs))
+    return f"## {SECTION_RELEASE}\n\n{bref}\n{notes(reference, prs)}"
 
 
 def commande(*args):
@@ -137,16 +149,22 @@ def calculer():
     # Rien de neuf depuis la production : on redéploie la même version, sans pré-version.
     inchangee = precedente is not None and not commits
     version_test = version if inchangee else f"{version}-rc.{numero_rc(version, tags)}"
-    texte = "Aucun changement depuis la dernière mise en production.\n" if inchangee else notes(precedente, prs)
-
     lignes = en_bref(precedente, prs)
-    bref = "".join(f"- {ligne}\n" for ligne in lignes)
-    texte = f"## {SECTION_RELEASE}\n\n{bref}\n{texte}"
+    texte = texte_release(precedente, prs)
+    if inchangee:
+        texte = texte.replace(notes(precedente, prs), "Aucun changement depuis la dernière mise en production.\n")
+    # Avant la première mise en production, une pré-version décrit ce qui a changé depuis la précédente.
+    texte_test = texte
+    reference_test = derniere_pre_version(version, tags)
+    if precedente is None and reference_test:
+        commits_test = commande("git", "rev-list", f"{reference_test}..HEAD").split()
+        texte_test = texte_release(reference_test, prs_fusionnees(depot, commits_test))
     # Une seule ligne de JSON : les textes des PR ne peuvent pas refermer le bloc de sortie.
     versions = json.dumps(historique(releases_publiees(depot), version, datetime.date.today().isoformat(), lignes))
 
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as sortie:
-        sortie.write(f"version={version}\nversion_test={version_test}\nhistorique={versions}\nnotes<<FIN_DES_NOTES\n{texte}FIN_DES_NOTES\n")
+        sortie.write(f"version={version}\nversion_test={version_test}\nhistorique={versions}\nnotes<<FIN_DES_NOTES\n{texte}FIN_DES_NOTES\n"
+                     f"notes_test<<FIN_DES_NOTES\n{texte_test}FIN_DES_NOTES\n")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as resume:
         resume.write(f"# Version {version} (test : {version_test})\n\n{texte}")
 

@@ -23,17 +23,6 @@ class LigneSejourRepository {
         ) ?: [];
     }
 
-    public function find_lignes_libres_en_attente(): array {
-        global $wpdb;
-        return $wpdb->get_results(
-            "SELECT l.*, s.date_debut, s.date_fin FROM {$this->table} l
-             JOIN {$wpdb->prefix}locagest_sejour s ON s.id = l.sejour_id
-             WHERE l.type_ligne = 'LIBRE' AND l.statut = 'BROUILLON'
-             ORDER BY l.created_at DESC",
-            ARRAY_A
-        ) ?: [];
-    }
-
     public function find_by_id( int $id ): ?array {
         global $wpdb;
         return $wpdb->get_row(
@@ -88,15 +77,5 @@ class LigneSejourRepository {
             ),
             ARRAY_A
         ) ?: null;
-    }
-
-    /** Promeut une ligne LIBRE en SUPPLEMENT avec un config_item_id. */
-    public function promouvoir( int $ligne_id, int $config_item_id, array $montants = [] ): void {
-        global $wpdb;
-        Transaction::verifier( $wpdb->update( $this->table, [
-            'type_ligne'     => 'SUPPLEMENT',
-            'config_item_id' => $config_item_id,
-            'statut'         => 'CONFIRME',
-        ] + $montants, [ 'id' => $ligne_id ] ) );
     }
 }

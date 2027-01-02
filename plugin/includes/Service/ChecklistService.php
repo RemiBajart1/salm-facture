@@ -13,9 +13,13 @@ use Locagest\Utils\Ordre;
 
 class ChecklistService {
 
-    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES' ];
-    /** Bornes d'un relevé de cuve, en litres : 0 à LITRES_MAX. */
-    private const LITRES_MAX = 40000;
+    private const TYPES = [ 'CASE', 'NOMBRE', 'TEXTE', 'LITRES', 'TEMPERATURE', 'POUBELLES' ];
+    /** Relevés entiers bornés (0 à max) et message de refus. */
+    private const BORNES = [
+        'LITRES'      => [ 40000, 'Un nombre de litres entre 0 et 40 000 est attendu.' ],
+        'TEMPERATURE' => [ 99, 'Une température entière entre 0 et 99 °C est attendue.' ],
+        'POUBELLES'   => [ 10, 'Un nombre de poubelles entre 0 et 10 est attendu.' ],
+    ];
 
     public function __construct(
         private readonly ChecklistRepository $repo,
@@ -77,8 +81,9 @@ class ChecklistService {
                 throw new InvalidInputException( 'Un nombre positif est attendu.' );
             }
         }
-        if ( $item['type'] === 'LITRES' && ( ! ctype_digit( $valeur ) || (int) $valeur > self::LITRES_MAX ) ) {
-            throw new InvalidInputException( 'Un nombre de litres entre 0 et 40 000 est attendu.' );
+        [ $max, $refus ] = self::BORNES[ $item['type'] ] ?? [ null, '' ];
+        if ( $max !== null && ( ! ctype_digit( $valeur ) || (int) $valeur > $max ) ) {
+            throw new InvalidInputException( $refus );
         }
         $this->repo->save_saisie( $sejour_id, $item_id, mb_substr( $valeur, 0, 500 ), $user_id );
     }
@@ -104,13 +109,19 @@ class ChecklistService {
         return $this->repo->create_item( $checklist_id, $this->requis( $libelle, 'Le libellé', 500 ), $type );
     }
 
-    public function modifier_item( int $id, string $libelle, string $type ): void {
+    /** @param ?string $aide null : aide inchangée ; vide : aide retirée */
+    public function modifier_item( int $id, string $libelle, string $type, ?string $aide = null ): void {
         $item = $this->find_item_or_fail( $id );
         $this->valider_type( $type );
         if ( $type !== $item['type'] && $this->repo->count_saisies_item( $id ) > 0 ) {
             throw new ConflictException( 'Le type ne peut plus changer : des saisies existent pour cet item.' );
         }
-        $this->repo->update_item( $id, [ 'libelle' => $this->requis( $libelle, 'Le libellé', 500 ), 'type' => $type ] );
+        $champs = [ 'libelle' => $this->requis( $libelle, 'Le libellé', 500 ), 'type' => $type ];
+        if ( $aide !== null ) {
+            if ( mb_strlen( $aide ) > 500 ) throw new InvalidInputException( "L'aide dépasse 500 caractères." );
+            $champs['aide'] = trim( $aide );
+        }
+        $this->repo->update_item( $id, $champs );
     }
 
     public function supprimer_item( int $id, bool $force ): void {

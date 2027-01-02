@@ -47,6 +47,11 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] **Saisie sur téléphone** : boutons − / + et saisie directe au clavier ; bornes 0 et 40 000 L
 - [ ] **Mise à jour d'une base existante** : le relevé apparaît dans les listes d'ouverture et de fermeture, une seule fois
 
+## Checklist : températures, poubelles, aide, repliage
+- [ ] **Mise à jour d'une base existante** : les deux températures de chauffe-eau et les compteurs de poubelles apparaissent ; les anciennes saisies sont conservées
+- [ ] Aide (?) : saisie par l'administrateur, dépliée par le gardien sur téléphone
+- [ ] Listes repliables : au doigt et au clavier, à 320 px
+
 ## Rôles cumulés
 - [ ] **Compte avec plusieurs rôles LocaGest** dans WordPress : la barre propose un écran par rôle, l'accueil suit la priorité trésorier, responsable location, gardien, administrateur
 - [ ] **Trésorier aussi responsable location** : confirmation et bons de réservation disponibles depuis « Séjours & factures »
@@ -61,7 +66,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Sur ordinateur **et** sur téléphone : taper « -5 », « 1e3 », des lettres dans un effectif, un supplément libre, un acompte, un prix du catalogue ; vérifier que le caractère est ignoré et que le message est lisible.
 - [ ] Le message sous un sélecteur − / + ne décale pas la ligne de façon gênante (zoom 200 %, écran de 320 px).
 - [ ] Le clavier numérique s'affiche sur téléphone.
-- [ ] Saisie libre (responsable) : « Valider » avec un autre montant avant facture ; le récapitulatif le reprend. Après facture, le champ est grisé et « Valider » fonctionne.
+- [ ] Saisie libre (gardien) : elle apparaît au récapitulatif sans mention « À confirmer » ; l'administrateur et le trésorier reçoivent l'e-mail « Un item facturable a été ajouté ». Un item du catalogue n'en envoie pas.
 - [ ] Supplément libre avec montant sans description : le message bloque le passage au récapitulatif.
 
 ## Autres modules

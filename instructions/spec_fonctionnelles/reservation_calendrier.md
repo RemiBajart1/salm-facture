@@ -103,7 +103,8 @@ Le bon de réservation reste généré à la main par le resp. location.
 | Organisation | `nom_groupe` |
 | Prénom + Nom | `locataire.nom` |
 | Email, téléphone | `locataire.email`, `.telephone` |
-| Adresse, CP, ville, pays | `locataire.adresse` |
+| Adresse, pays | `locataire.adresse` |
+| CP, ville | `locataire.code_postal`, `locataire.ville` |
 | Objet | `objet_sejour` (200 caractères, texte complet dans `notes`) |
 | Nombre de personnes | `nb_previsionnel` sur « Extérieur » (journée : voir [ci-dessous](#réservation-à-la-journée-0-nuit)) |
 | Type de groupe, message, acceptation | `notes` ; le type de groupe n'entraîne aucun tarif |

@@ -4,7 +4,7 @@
 |-----------------------------------|--------------------------------|
 |**Gardien**| 👁 Voir les items au catalogue |
 | **Gardien**                       | ✏️ Saisir les items pour un séjour donné |
-| **Trésorier**, **Administrateur** | ✏️ Gestion du catalogue + promotion des saisies libres |
+| **Trésorier**, **Administrateur** | ✏️ Gestion du catalogue |
 
 ## Description
 
@@ -25,10 +25,10 @@ Un supplément "séjour" a donc forcément une unité de 1 (indiqué comme "séj
 
 Deux types de lignes coexistent :
 
-| Type | Origine | Confirmation |
+| Type | Origine | Alerte |
 |---|---|---|
-| `SUPPLEMENT` | Item du catalogue, choisi par le gardien | Automatiquement confirmé |
-| `LIBRE` | Saisie libre du gardien (nom + montant libres) | Visible resp./trésorier, à promouvoir si récurrent |
+| `SUPPLEMENT` | Item du catalogue, choisi par le gardien | Aucune |
+| `LIBRE` | Saisie libre du gardien (nom + montant libres) | E-mail à l'administrateur et au trésorier |
 
 ---
 
@@ -75,23 +75,17 @@ Au moment de la génération de la facture, le nom et le prix de chaque item son
 
 ---
 
-## Promotion d'une saisie libre → catalogue
+## Saisie libre : alerte, sans validation
 
-Pas de workflow validate/reject. Un appel unique :
+Aucun item n'est soumis à validation : il est facturable dès sa saisie.
 
-```
-POST /admin/lignes-libres/{ligneId}/promouvoir
-{ "categorieItem": "CASSE", "unite": "UNITE", "nomCatalogue": "Drap taché", "montant": 8.50 }
-```
+À chaque saisie libre, un e-mail « Un item facturable a été ajouté » (libellé, montant, dates du séjour) est envoyé
+à tous les utilisateurs des rôles **administrateur** et **trésorier**. Les items du catalogue n'en envoient pas.
+Un échec d'envoi ne bloque pas la saisie.
 
-Effet atomique :
-1. Crée un `ConfigItem` dans le catalogue (actif immédiatement)
-2. Met à jour la ligne : `type_ligne = SUPPLEMENT`, `config_item_id = nouveau`, `statut = CONFIRME`
-3. `montant` (facultatif) : montant validé par le resp. location ou le trésorier. Il remplace celui du gardien
-   (prix unitaire = montant / quantité) et devient le prix de l'article au catalogue.
-4. Dès que la facture du séjour est émise ou payée (hors correction), le montant **ne change plus** :
-   un montant différent est refusé (409), le champ est grisé. La promotion reste possible au montant du gardien.
-   Pendant la correction d'une facture payée, seul le trésorier change le montant (403 sinon).
+Il n'y a pas de passage d'une saisie libre au catalogue : un item récurrent se crée dans la gestion du catalogue.
+
+---
 
 ## Données par défaut
 Les données par défaut (initialisation de la base, mockups) sont les suivantes :

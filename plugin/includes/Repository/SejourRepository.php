@@ -30,6 +30,8 @@ class SejourRepository {
                        l.email     AS locataire_email_snapshot,
                        l.telephone AS locataire_telephone_snapshot,
                        l.adresse   AS locataire_adresse_snapshot,
+                       l.code_postal AS locataire_code_postal_snapshot,
+                       l.ville     AS locataire_ville_snapshot,
                        (SELECT f.numero FROM {$this->table_facture} f
                          WHERE f.sejour_id = s.id AND f.statut IN ('EMISE', 'PAYEE') AND f.correction_ouverte_le IS NOT NULL
                          ORDER BY f.id DESC LIMIT 1) AS facture_en_correction,

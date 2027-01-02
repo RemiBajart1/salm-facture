@@ -19,6 +19,7 @@ jobs:
       version: ${{ steps.calcul.outputs.version }}
       version_test: ${{ steps.calcul.outputs.version_test }}
       notes: ${{ steps.calcul.outputs.notes }}
+      notes_test: ${{ steps.calcul.outputs.notes_test }}
       historique: ${{ steps.calcul.outputs.historique }}
     steps:
       - uses: actions/checkout@v7
@@ -110,7 +111,7 @@ jobs:
         if: needs.version.outputs.version_test != needs.version.outputs.version
         env:
           GH_TOKEN: ${{ github.token }}
-          NOTES: ${{ needs.version.outputs.notes }}
+          NOTES: ${{ needs.version.outputs.notes_test }}
           VERSION: ${{ needs.version.outputs.version_test }}
         run: bash .github/scripts/publier.sh "v$VERSION" --prerelease
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Locagest\Service;
 
 use Locagest\Domain\Enums\StatutFacture;
+use Locagest\Utils\Coordonnees;
 use Locagest\Utils\Crypto;
 use Locagest\Utils\DateSaisie;
 use Locagest\Utils\Transaction;
@@ -586,7 +587,7 @@ class FactureService {
             'paiement_anterieur_id'        => (int) max( [ 0, ...array_column( $this->paiement_repo->find_by_sejour( $sejour_id ), 'id' ) ] ),
             'locataire_nom_snapshot'       => $locataire['nom']      ?? '',
             'locataire_email_snapshot'     => $locataire['email']    ?? '',
-            'locataire_adresse_snapshot'   => $locataire['adresse']  ?? '',
+            'locataire_adresse_snapshot'   => Coordonnees::adresse_complete( $locataire['adresse'] ?? '', $locataire['code_postal'] ?? '', $locataire['ville'] ?? '' ),
             'iban_snapshot'                => $config['iban']                ?? '',
             'adresse_facturation_snapshot' => $config['adresse_facturation'] ?? '',
             'nom_association_snapshot'     => $config['nom_association']     ?? 'UCJG Salm',
@@ -695,6 +696,8 @@ class FactureService {
             fn( $valeur ) => trim( (string) $valeur ),
             array_intersect_key( $saisie, array_flip( [ 'nom', 'adresse' ] ) )
         ) );
+        // L'adresse corrigée est saisie en entier : l'ancienne localité ne doit pas s'y ajouter.
+        if ( isset( $champs['adresse'] ) ) $champs += [ 'code_postal' => '', 'ville' => '' ];
         if ( $champs && ! empty( $sejour['locataire_id'] ) ) {
             $this->locataire_repo->update( (int) $sejour['locataire_id'], $champs );
         }
@@ -789,7 +792,7 @@ class FactureService {
     private static function regrouper( array $lignes ): array {
         $groupes = [];
         foreach ( $lignes as $l ) {
-            // Une saisie libre validée devient SUPPLEMENT : ce n'est pas un écart entre deux documents.
+            // Une saisie libre validée (ancien fonctionnement) est devenue SUPPLEMENT : ce n'est pas un écart entre deux documents.
             $nature = $l['type_ligne'] === 'LIBRE' ? 'SUPPLEMENT' : $l['type_ligne'];
             $cle    = $nature . '|' . $l['libelle'] . '|' . number_format( abs( (float) $l['prix_unitaire'] ), 2, '.', '' );
             if ( ! isset( $groupes[ $cle ] ) ) {

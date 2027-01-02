@@ -115,7 +115,7 @@ const mockLignes: MockLigne[] = [
   { id: 4, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Assiette cassée',   quantite: 1, prix_unitaire: 8.0,  prix_total: 8.0,  config_item_id: 1 },
   { id: 5, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Verre cassé',       quantite: 2, prix_unitaire: 4.0,  prix_total: 8.0,  config_item_id: 2 },
   { id: 6, _sejour_id: 1, type_ligne: 'SUPPLEMENT',  statut: 'CONFIRME',   libelle: 'Location barbecue', quantite: 1, prix_unitaire: 25.0, prix_total: 25.0, config_item_id: 3 },
-  { id: 7, _sejour_id: 1, type_ligne: 'LIBRE',        statut: 'BROUILLON', libelle: 'Drap taché (1)',    quantite: 1, prix_unitaire: 15.0, prix_total: 15.0 },
+  { id: 7, _sejour_id: 1, type_ligne: 'LIBRE',        statut: 'CONFIRME', libelle: 'Drap taché (1)',    quantite: 1, prix_unitaire: 15.0, prix_total: 15.0 },
 ]
 
 const mockFacture = {
@@ -175,8 +175,9 @@ const mockChecklists = [
     { id: 1, libelle: "Ouverture du portail avant", type: 'CASE', valeur: '' },
     { id: 2, libelle: "Si bus ou demande particulière : ouverture portail arrière", type: 'CASE', valeur: '' },
     { id: 3, libelle: "Vérification propreté cuisine, réfectoire, salle de réunion, sanitaires RDC/étage, chambres, couloirs/escaliers, extérieur", type: 'CASE', valeur: '' },
-    { id: 4, libelle: "Relevés de température des chauffe-eau", type: 'TEXTE', valeur: '' },
-    { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'NOMBRE', valeur: '' },
+    { id: 4, libelle: "Température du chauffe-eau 1", type: 'TEMPERATURE', valeur: '', aide: "Température affichée sur le cadran du chauffe-eau." },
+    { id: 26, libelle: "Température du chauffe-eau 2", type: 'TEMPERATURE', valeur: '' },
+    { id: 5, libelle: "Nombre de poubelles vidées par la collecte des déchets", type: 'POUBELLES', valeur: '' },
     { id: 6, libelle: "Les poubelles sont rentrées / 2 poubelles en place à côté de la cuisine", type: 'CASE', valeur: '' },
     { id: 24, libelle: "Relevé de la cuve à fioul (litres)", type: 'LITRES', valeur: '' },
   ] },
@@ -200,7 +201,7 @@ const mockChecklists = [
     { id: 17, libelle: "Fermeture de tous les volets", type: 'CASE', valeur: '' },
     { id: 18, libelle: "Portes de toutes les chambres ouvertes", type: 'CASE', valeur: '' },
     { id: 19, libelle: "Sortir les poubelles", type: 'CASE', valeur: '' },
-    { id: 20, libelle: "Nombre de poubelles sorties", type: 'NOMBRE', valeur: '' },
+    { id: 20, libelle: "Nombre de poubelles sorties", type: 'POUBELLES', valeur: '' },
     { id: 21, libelle: "Vérifier les lumières éteintes", type: 'CASE', valeur: '' },
     { id: 22, libelle: "Vérifier portail arrière fermé", type: 'CASE', valeur: '' },
     { id: 23, libelle: "Fermeture portail avant", type: 'CASE', valeur: '' },
@@ -516,7 +517,7 @@ export const handlers = [
       id:            nextLigneId(),
       _sejour_id:    Number(params.id),
       type_ligne:    isLibre ? 'LIBRE' : 'SUPPLEMENT',
-      statut:        isLibre ? 'BROUILLON' : 'CONFIRME',
+      statut:        'CONFIRME',
       libelle:       String(body.libelle ?? body.designation ?? ''),
       quantite:      Number(body.quantite ?? 1),
       prix_unitaire: Number(body.prix_unitaire ?? 0),
@@ -662,18 +663,6 @@ export const handlers = [
     mockItems.splice(idx, 1)
     return new HttpResponse(null, { status: 204 })
   }),
-
-  /* Lignes libres */
-  http.get(`${BASE}/admin/lignes-libres`, () => {
-    return HttpResponse.json(
-      mockLignes
-        .filter((l) => l.type_ligne === 'LIBRE')
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        .map(({ _sejour_id, ...l }) => l),
-    )
-  }),
-
-  http.post(`${BASE}/admin/lignes-libres/:id/promouvoir`, () => new HttpResponse(null, { status: 204 })),
 
   /* Signalement de bug */
   http.post(`${BASE}/signalements`, () => HttpResponse.json({ numero: 101 }, { status: 201 })),

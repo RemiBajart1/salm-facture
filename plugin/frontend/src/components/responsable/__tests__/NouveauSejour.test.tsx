@@ -57,6 +57,25 @@ describe('NouveauSejour', () => {
     })
   })
 
+  it('envoie le code postal et la ville du locataire', async () => {
+    let recu: Record<string, unknown> = {}
+    server.use(
+      ...catalogue(),
+      http.get(`${BASE}/sejours/1/lignes`, () => HttpResponse.json([])),
+      http.put(`${BASE}/sejours/1`, async ({ request }) => {
+        recu = (await request.json()) as Record<string, unknown>
+        return HttpResponse.json({ id: 1, categories: [] })
+      }),
+    )
+    render(<NouveauSejour sejour={{ ...sejour, codePostalLocataire: '67000' }} />)
+
+    expect(await screen.findByLabelText('Code postal')).toHaveValue('67000')
+    await userEvent.type(screen.getByLabelText('Ville'), 'Strasbourg')
+    await userEvent.click(screen.getByRole('button', { name: 'Enregistrer les modifications' }))
+
+    await waitFor(() => expect(recu).toMatchObject({ locataire: { code_postal: '67000', ville: 'Strasbourg' } }))
+  })
+
   it('ne compte pas la réservation modifiée parmi les dates déjà prises', async () => {
     let exclu: string | null = null
     server.use(

@@ -4,12 +4,11 @@ import { Principal } from '../components/common/Principal'
 import { LienNouveautes } from '../components/common/LienNouveautes'
 import { Icone } from '../components/common/Icone'
 import { NouveauSejour } from '../components/responsable/NouveauSejour'
-import { LignesLibres } from '../components/responsable/LignesLibres'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
 import { PlanningGardes } from '../components/responsable/PlanningGardes'
 import { DatesIndisponibles } from '../components/responsable/DatesIndisponibles'
 
-const ONGLETS = ['nouveau', 'confirmer', 'sejours', 'planning', 'indisponibilites'] as const
+const ONGLETS = ['nouveau', 'sejours', 'planning', 'indisponibilites'] as const
 
 /** Layout responsable location */
 export function ResponsablePage() {
@@ -27,14 +26,6 @@ export function ResponsablePage() {
             aria-current={tab === 'nouveau' ? 'page' : undefined}
           >
             <Icone>📋</Icone> Nouveau séjour
-          </button>
-          <button
-            type="button"
-            className={`${styles.dtab} ${tab === 'confirmer' ? styles.dtabActive : ''}`}
-            onClick={() => setTab('confirmer')}
-            aria-current={tab === 'confirmer' ? 'page' : undefined}
-          >
-            <Icone>⚠️</Icone> À confirmer
           </button>
           <button
             type="button"
@@ -63,7 +54,6 @@ export function ResponsablePage() {
         </nav>
 
         {tab === 'nouveau'   && <NouveauSejour />}
-        {tab === 'confirmer' && <LignesLibres />}
         {tab === 'sejours'   && <SejoursFactures />}
         {tab === 'planning'  && <PlanningGardes />}
         {tab === 'indisponibilites' && <DatesIndisponibles />}

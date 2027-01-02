@@ -9,6 +9,7 @@ import { TravailForm } from '../travaux/TravailForm'
 import { messagePhotos } from '../travaux/statuts'
 import { ApiError, compteRenduApi, travailApi } from '../../services/api'
 import type { CompteRenduSejour } from '../../types'
+import { libelleAvecUnite } from '../../utils/checklist'
 
 function lireBrouillon(cle: string): { texte: string; version: number | null } | null {
   try {
@@ -209,7 +210,7 @@ export function CompteRendu({ sejourId, lectureSeule = false }: { sejourId: stri
                     <span className="sr-only">{item.valeur === '1' ? 'Fait : ' : 'Non fait : '}</span>
                     {item.libelle}
                   </>
-                ) : `${item.libelle} : ${item.valeur || '—'}`}
+                ) : `${libelleAvecUnite(item)} : ${item.valeur || '—'}`}
               </li>
             ))}
           </ul>

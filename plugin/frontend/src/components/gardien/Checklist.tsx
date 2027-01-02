@@ -4,7 +4,9 @@ import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { SaisieReservee } from '../common/SaisieReservee'
 import type { ChecklistItem, ChecklistsSejour } from '../../types'
-import { LITRES_MAX, SelecteurLitres } from './SelecteurLitres'
+import { SelecteurNombre } from './SelecteurNombre'
+import { AideItem } from '../common/AideItem'
+import { BORNES_RELEVE, libelleAvecUnite } from '../../utils/checklist'
 import { TravailForm } from '../travaux/TravailForm'
 import { messagePhotos } from '../travaux/statuts'
 import { checklistApi, travailApi } from '../../services/api'
@@ -15,6 +17,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
   const [data, setData]   = useState<ChecklistsSejour | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [erreurs, setErreurs] = useState<Record<string, string>>({})
+  /** Listes repliées par le gardien ; toutes sont dépliées à l'ouverture. */
+  const [repliees, setRepliees] = useState<Record<string, boolean>>({})
   /** Dernières valeurs connues du serveur : on n'écrit que ce que le gardien a réellement changé. */
   const enregistrees = useRef<Record<string, string>>({})
   /** Valeurs réellement enregistrées, pour revenir en arrière après un échec. */
@@ -61,8 +65,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
     let message = ''
     if (item.type === 'NOMBRE' && valeur !== '' && lireMontant(valeur) === null) {
       message = 'Écrivez un nombre (exemple : 3 ou 12,5).'
-    } else if (item.type === 'LITRES' && !(/^\d*$/.test(valeur) && Number(valeur) <= LITRES_MAX)) {
-      message = 'Écrivez un nombre de litres entre 0 et 40 000 (exemple : 1200).'
+    } else if (BORNES_RELEVE[item.type] && !(/^\d*$/.test(valeur) && Number(valeur) <= BORNES_RELEVE[item.type]!.max)) {
+      message = BORNES_RELEVE[item.type]!.refus
     } else {
       enregistrees.current[item.id] = valeur
       try {
@@ -76,8 +80,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
         if (enregistrees.current[item.id] === valeur) {
           const reelle = confirmees.current[item.id] ?? ''
           enregistrees.current[item.id] = reelle
-          // Case et relevé en litres reviennent à l'état réel ; un texte saisi est gardé pour pouvoir réessayer.
-          if (item.type === 'CASE' || item.type === 'LITRES') setValeur(item.id, reelle)
+          // Case et relevé borné reviennent à l'état réel ; un texte saisi est gardé pour pouvoir réessayer.
+          if (item.type === 'CASE' || BORNES_RELEVE[item.type]) setValeur(item.id, reelle)
         }
       }
     }
@@ -100,8 +104,8 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       onBlur: (e: React.FocusEvent<HTMLInputElement>) => enregistrer(item, e.target.value),
       ...ariaErreur(item.id),
     }
-    return item.type === 'NOMBRE'
-      ? <ChampNombre {...props} format="montant" onChange={(valeur) => setValeur(item.id, valeur)} />
+    return item.type === 'NOMBRE' || item.type === 'TEMPERATURE'
+      ? <ChampNombre {...props} format={item.type === 'NOMBRE' ? 'montant' : 'entier'} onChange={(valeur) => setValeur(item.id, valeur)} />
       : <input {...props} type="text" onChange={(e) => setValeur(item.id, e.target.value)} />
   }
 
@@ -133,15 +137,30 @@ export function Checklist({ sejourId }: { sejourId: string }) {
       {data.checklists.length === 0 && (
         <div className={styles.emptyState}><p>Aucune checklist pour ce séjour.</p></div>
       )}
-      {data.checklists.map((liste) => (
-        <div key={liste.id} className={styles.card}>
-          <h2 className={styles.cardTitle}>
-            {liste.nom} ({liste.items.filter((i) => i.valeur !== '').length}/{liste.items.length})
-          </h2>
-          {liste.items.map((item) =>
-            item.type === 'CASE' ? (
+      {data.checklists.map((liste) => {
+        // Une liste contenant une erreur reste dépliée : le message ne doit pas être masqué.
+        const enErreur = liste.items.some((i) => erreurs[i.id])
+        return (
+        <details key={liste.id} className={styles.card} open={enErreur || !repliees[liste.id]}>
+          <summary
+            className={styles.listeTitre}
+            // Seul l'état ouvre et ferme la liste : le navigateur ne doit pas la replier de lui-même.
+            onClick={(e) => {
+              e.preventDefault()
+              if (!enErreur) setRepliees((prev) => ({ ...prev, [liste.id]: !prev[liste.id] }))
+            }}
+          >
+            <h2 className={styles.cardTitle}>
+              {liste.nom} ({liste.items.filter((i) => i.valeur !== '').length}/{liste.items.length})
+            </h2>
+          </summary>
+          {liste.items.map((item) => {
+            const libelle = libelleAvecUnite(item)
+            const releve = BORNES_RELEVE[item.type]
+            return item.type === 'CASE' ? (
               <div key={item.id}>
-              <label style={{ display: 'flex', gap: 12, padding: '10px 0', alignItems: 'center' }}>
+              <div className={styles.ligneAide}>
+              <label style={{ display: 'flex', gap: 12, padding: '10px 0', alignItems: 'center', flex: 1 }}>
                 <input
                   type="checkbox"
                   {...ariaErreur(item.id)}
@@ -156,15 +175,22 @@ export function Checklist({ sejourId }: { sejourId: string }) {
                 />
                 <span>{item.libelle}</span>
               </label>
+              <AideItem libelle={item.libelle} aide={item.aide} />
+              </div>
               {erreur(item.id)}
               </div>
             ) : (
               <div key={item.id} className={styles.formGroup}>
-                <label className={styles.formLabel} htmlFor={`item-${item.id}`}>{item.libelle}</label>
-                {item.type === 'LITRES' ? (
-                  <SelecteurLitres
+                <div className={styles.ligneAide}>
+                  <label className={styles.formLabel} htmlFor={`item-${item.id}`}>{libelle}</label>
+                  <AideItem libelle={item.libelle} aide={item.aide} />
+                </div>
+                {releve?.boutons ? (
+                  <SelecteurNombre
                     id={`item-${item.id}`}
                     {...ariaErreur(item.id)}
+                    {...releve.boutons}
+                    max={releve.max}
                     libelle={item.libelle}
                     valeur={item.valeur}
                     disabled={!data.modifiable}
@@ -174,10 +200,11 @@ export function Checklist({ sejourId }: { sejourId: string }) {
                 ) : champ(item)}
                 {erreur(item.id)}
               </div>
-            ),
-          )}
-        </div>
-      ))}
+            )
+          })}
+        </details>
+        )
+      })}
     </div>
   )
 }

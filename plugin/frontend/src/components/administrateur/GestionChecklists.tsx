@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import styles from '../responsable/Desktop.module.css'
 import { LoadingSpinner } from '../common/LoadingSpinner'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -11,6 +11,8 @@ const TYPES: Record<TypeChecklistItem, string> = {
   NOMBRE: 'Nombre',
   TEXTE:  'Texte libre',
   LITRES: 'Litres (0 à 40 000)',
+  TEMPERATURE: 'Température (0 à 99 °C)',
+  POUBELLES: 'Poubelles (0 à 10)',
 }
 
 export function GestionChecklists() {
@@ -24,14 +26,23 @@ export function GestionChecklists() {
   )
   useEffect(() => { void recharger() }, [recharger])
 
-  const executer = async (action: () => Promise<unknown>) => {
-    setError(null)
-    try {
-      await action()
-    } catch {
-      setError("La modification n'a pas été enregistrée.")
-    }
-    await recharger()
+  /** Modifications à la suite : deux envois rapprochés ne doivent pas arriver dans le désordre. */
+  const envois = useRef<Promise<boolean>>(Promise.resolve(true))
+
+  const executer = (action: () => Promise<unknown>) => {
+    envois.current = envois.current.then(async () => {
+      setError(null)
+      let enregistre = true
+      try {
+        await action()
+      } catch {
+        enregistre = false
+        setError("La modification n'a pas été enregistrée.")
+      }
+      await recharger()
+      return enregistre
+    })
+    return envois.current
   }
 
   /** Toujours confirmer ; le serveur répond 409 si des saisies existent : seconde confirmation. */
@@ -79,11 +90,12 @@ export function GestionChecklists() {
 
           {liste.items.map((item, i) => (
             <LigneItem
-              key={`${item.id}-${item.libelle}`}
+              // Clé stable : un rechargement ne doit pas effacer la saisie de l'autre champ de la ligne.
+              key={item.id}
               item={item}
               premier={i === 0}
               dernier={i === liste.items.length - 1}
-              onModifier={(libelle, type) => executer(() => checklistApi.modifierItem(item.id, libelle, type))}
+              onModifier={(libelle, type, aide) => executer(() => checklistApi.modifierItem(item.id, libelle, type, aide))}
               onDeplacer={(delta) => executer(() => checklistApi.ordonnerItems(deplacer(liste.items, i, delta)))}
               onSupprimer={() => supprimer(item.libelle, (force) => checklistApi.supprimerItem(item.id, force))}
             />
@@ -129,15 +141,20 @@ interface LigneItemProps {
   item: ChecklistItem
   premier: boolean
   dernier: boolean
-  onModifier: (libelle: string, type: TypeChecklistItem) => void
+  /** Faux si l'enregistrement a échoué */
+  onModifier: (libelle: string, type: TypeChecklistItem, aide: string) => Promise<boolean>
   onDeplacer: (delta: number) => void
   onSupprimer: () => void
 }
 
 function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer }: LigneItemProps) {
   const [saisie, setSaisie] = useState(item.libelle)
+  const [aide, setAide]     = useState(item.aide)
+  // Chaque envoi porte toute la ligne : le type vient de la saisie, pas du dernier rechargement.
+  const [type, setType]     = useState(item.type)
   return (
-    <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
+    <div style={{ marginBottom: 12 }}>
+    <div style={{ display: 'flex', gap: 8, marginBottom: 4 }}>
       <label className="sr-only" htmlFor={`libelle-${item.id}`}>Libellé de l'item</label>
       <input
         className={styles.dformInput}
@@ -147,13 +164,30 @@ function LigneItem({ item, premier, dernier, onModifier, onDeplacer, onSupprimer
         onChange={(e) => setSaisie(e.target.value)}
         onBlur={(e) => {
           const libelle = e.target.value.trim()
-          if (libelle && libelle !== item.libelle) onModifier(libelle, item.type)
+          if (libelle && libelle !== item.libelle) onModifier(libelle, type, aide.trim())
         }}
       />
-      <SelectType libelle={`Type de ${item.libelle}`} value={item.type} disabled={item.nbSaisies > 0} onChange={(type) => onModifier(saisie.trim() || item.libelle, type)} />
+      <SelectType libelle={`Type de ${item.libelle}`} value={type} disabled={item.nbSaisies > 0} onChange={(choisi) => {
+        setType(choisi)
+        void onModifier(saisie.trim() || item.libelle, choisi, aide.trim()).then((ok) => { if (!ok) setType(item.type) })
+      }} />
       <button type="button" disabled={premier} onClick={() => onDeplacer(-1)}><span className="sr-only">Monter {item.libelle}</span><span aria-hidden="true">↑</span></button>
       <button type="button" disabled={dernier} onClick={() => onDeplacer(1)}><span className="sr-only">Descendre {item.libelle}</span><span aria-hidden="true">↓</span></button>
       <button type="button" onClick={onSupprimer}><span className="sr-only">Supprimer {item.libelle}</span><span aria-hidden="true">🗑</span></button>
+    </div>
+    <label className="sr-only" htmlFor={`aide-${item.id}`}>Aide de {item.libelle}</label>
+    <input
+      className={styles.dformInput}
+      id={`aide-${item.id}`}
+      maxLength={500}
+      placeholder="Aide affichée au gardien avec un (?) (facultatif)"
+      value={aide}
+      onChange={(e) => setAide(e.target.value)}
+      onBlur={(e) => {
+        const texte = e.target.value.trim()
+        if (texte !== item.aide) onModifier(saisie.trim() || item.libelle, type, texte)
+      }}
+    />
     </div>
   )
 }

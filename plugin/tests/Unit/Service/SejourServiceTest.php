@@ -99,7 +99,7 @@ class SejourServiceTest extends LocagestUnitTestCase {
         $this->config_repo->shouldReceive( 'get' )->andReturn( '40' );
         $this->locataire_repo->shouldReceive( 'upsert_by_email' )
             ->once()
-            ->with( 'Dupont', 'dupont@test.fr', '', '' )
+            ->with( 'Dupont', 'dupont@test.fr', [] )
             ->andReturn( 5 );
         $this->sejour_repo->shouldReceive( 'create' )->once()->andReturn( 1 );
         $this->tarif_repo->shouldReceive( 'find_by_id' )->andReturn( [ 'id' => 1, 'nom' => 'Ext', 'prix_nuit' => 18.0 ] );

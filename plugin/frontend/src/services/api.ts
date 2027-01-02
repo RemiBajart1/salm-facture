@@ -1,4 +1,5 @@
-import type { Acompte, DocumentHistorique,
+import type {
+  CoordonneesLocataire, Acompte, DocumentHistorique,
   Sejour,
   Gardien,
   Creneau,
@@ -21,7 +22,6 @@ import type { Acompte, DocumentHistorique,
   AddSupplementRequest,
   CreatePaiementRequest,
   ModePaiement,
-  PromouvoirLigneRequest,
   Checklist,
   Reservation,
   ChecklistsSejour,
@@ -174,6 +174,8 @@ function mapSejour(s: any): Sejour {
     objetSejour:           s.objet_sejour ?? null,
     nomGroupe:             s.nom_groupe ?? null,
     adresseLocataire:      s.locataire_adresse_snapshot ?? null,
+    codePostalLocataire:   s.locataire_code_postal_snapshot ?? null,
+    villeLocataire:        s.locataire_ville_snapshot ?? null,
     categories:            (s.categories ?? []).map(mapSejourCategorie),
     ...(s.gardiens && {
       gardiens:     s.gardiens.map(mapGardien),
@@ -189,12 +191,9 @@ function mapSejour(s: any): Sejour {
 function mapLigne(l: any): LigneSejour {
   const wpType = l.type_ligne ?? l.typeLigne
   const typeLigne = wpType === 'TAXE' ? 'TAXE_SEJOUR' : wpType
-  const wpStatut = l.statut
-  const statut = wpStatut === 'BROUILLON' ? 'A_CONFIRMER' : 'CONFIRME'
   return {
     id:           String(l.id),
     typeLigne,
-    statut,
     designation:  l.libelle ?? l.designation ?? '',
     quantite:     Number(l.quantite ?? 1),
     prixUnitaire: Number(l.prix_unitaire ?? 0),
@@ -202,7 +201,6 @@ function mapLigne(l: any): LigneSejour {
     configItemId: l.config_item_id != null ? String(l.config_item_id) : null,
     saisiPar:     l.saisi_par ?? null,
     createdAt:    l.created_at,
-    montantVerrouille: Boolean(l.montant_verrouille),
   }
 }
 
@@ -315,6 +313,8 @@ function toWPCreateSejour(data: CreateSejourRequest): Record<string, unknown> {
       email:     data.emailLocataire,
       telephone: data.telephoneLocataire,
       adresse:   data.adresseLocataire,
+      code_postal: data.codePostalLocataire,
+      ville:     data.villeLocataire,
     },
     date_debut:              data.dateArrivee,
     date_fin:                data.dateDepart,
@@ -345,6 +345,8 @@ function toWPUpdateSejour(data: UpdateSejourRequest): Record<string, unknown> {
       email:     data.emailLocataire,
       telephone: data.telephoneLocataire,
       adresse:   data.adresseLocataire,
+      code_postal: data.codePostalLocataire,
+      ville:     data.villeLocataire,
     }
   }
   if (data.dateArrivee)    out.date_debut            = data.dateArrivee
@@ -534,8 +536,8 @@ export const sejourApi = {
     return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
   },
 
-  patchCoordonnees: async (id: string, adresse: string) => {
-    await request<unknown>('PATCH', `/sejours/${id}/coordonnees`, { adresse })
+  patchCoordonnees: async (id: string, { codePostal, ...coordonnees }: CoordonneesLocataire) => {
+    await request<unknown>('PATCH', `/sejours/${id}/coordonnees`, { ...coordonnees, code_postal: codePostal })
   },
 
   getFacture: async (id: string) =>
@@ -581,6 +583,8 @@ function mapLocataire(l: any): Locataire {
     email:     l.email,
     telephone: l.telephone,
     adresse:   l.adresse,
+    codePostal: l.code_postal,
+    ville:     l.ville,
     createdAt: l.created_at,
   }
 }
@@ -628,14 +632,6 @@ export const adminApi = {
   deleteItem: (id: string) =>
     request<void>('DELETE', `/admin/items/${id}`),
 
-  getLignesLibres: async () => {
-    const data = await request<unknown[]>('GET', '/admin/lignes-libres')
-    return data.map(mapLigne)
-  },
-
-  promouvoirLigne: (id: string, data: PromouvoirLigneRequest) =>
-    request<void>('POST', `/admin/lignes-libres/${id}/promouvoir`, data),
-
   getConfig: () =>
     request<ConfigSiteEntry[]>('GET', '/admin/config'),
 
@@ -655,6 +651,7 @@ function mapChecklist(c: any): Checklist {
       id:        String(i.id),
       libelle:   i.libelle,
       type:      i.type,
+      aide:      i.aide ?? '',
       valeur:    i.valeur ?? '',
       nbSaisies: Number(i.nb_saisies ?? 0),
     })),
@@ -680,8 +677,8 @@ export const checklistApi = {
 
   creerItem: (checklistId: string, libelle: string, type: TypeChecklistItem) =>
     request<void>('POST', `/admin/checklists/${checklistId}/items`, { libelle, type }),
-  modifierItem: (id: string, libelle: string, type: TypeChecklistItem) =>
-    request<void>('PUT', `/admin/checklists/items/${id}`, { libelle, type }),
+  modifierItem: (id: string, libelle: string, type: TypeChecklistItem, aide: string) =>
+    request<void>('PUT', `/admin/checklists/items/${id}`, { libelle, type, aide }),
   supprimerItem: (id: string, force: boolean) =>
     request<void>('DELETE', `/admin/checklists/items/${id}${force ? '?force=1' : ''}`),
   ordonnerItems: (ids: string[]) => request<void>('PUT', '/admin/checklists/items/ordre', { ids: ids.map(Number) }),

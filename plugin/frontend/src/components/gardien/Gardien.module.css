@@ -488,21 +488,6 @@
   border-color: var(--forest);
 }
 
-/* ── Warn badge (À confirmer) ── */
-.warnBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--warm-dim);
-  color: var(--warm);
-  border: 1px solid rgba(200, 121, 58, 0.3);
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 20px;
-  text-transform: uppercase;
-}
-
 /* ── Paiement ── */
 .payMode {
   position: relative;
@@ -897,3 +882,21 @@
 }
 .periodes h2 { font-size: 16px; margin-bottom: 8px; }
 .periodes ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
+/* Titre d'une liste de checklist, cliquable pour la replier */
+.listeTitre {
+  min-height: 24px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.listeTitre h2 {
+  display: inline;
+}
+
+.ligneAide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
