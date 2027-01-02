@@ -789,7 +789,7 @@ class FactureService {
     private static function regrouper( array $lignes ): array {
         $groupes = [];
         foreach ( $lignes as $l ) {
-            // Une saisie libre validée devient SUPPLEMENT : ce n'est pas un écart entre deux documents.
+            // Une saisie libre validée (ancien fonctionnement) est devenue SUPPLEMENT : ce n'est pas un écart entre deux documents.
             $nature = $l['type_ligne'] === 'LIBRE' ? 'SUPPLEMENT' : $l['type_ligne'];
             $cle    = $nature . '|' . $l['libelle'] . '|' . number_format( abs( (float) $l['prix_unitaire'] ), 2, '.', '' );
             if ( ! isset( $groupes[ $cle ] ) ) {

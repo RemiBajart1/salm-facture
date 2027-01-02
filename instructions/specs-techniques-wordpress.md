@@ -131,7 +131,7 @@ wp-content/plugins/locagest/
 │   ├── repository/
 │   │   ├── class-locagest-sejour-repository.php
 │   │   ├── class-locagest-sejour-categorie-repository.php
-│   │   ├── class-locagest-ligne-sejour-repository.php   Inclut promouvoir() et delete_by_type()
+│   │   ├── class-locagest-ligne-sejour-repository.php   Inclut delete_by_type()
 │   │   ├── class-locagest-facture-repository.php        Inclut next_numero() atomique
 │   │   ├── class-locagest-locataire-repository.php      Inclut upsert_by_email()
 │   │   └── class-locagest-config-repositories.php       ConfigSiteRepo + TarifPersonneRepo + ConfigItemRepo
@@ -139,7 +139,7 @@ wp-content/plugins/locagest/
 │   │   ├── class-locagest-facture-calcul-service.php    ⭐ Toute la logique de calcul
 │   │   ├── class-locagest-facture-service.php           Orchestration génération + PDF + uploads + email
 │   │   ├── class-locagest-sejour-service.php            Création séjour + snapshot catégories
-│   │   ├── class-locagest-config-item-service.php       CRUD catalogue + promotion LIBRE→catalogue
+│   │   ├── class-locagest-config-item-service.php       CRUD catalogue
 │   │   ├── class-locagest-paiement-service.php          Encaissement + photo upload + marquage PAYEE
 │   │   ├── class-locagest-pdf-service.php               Génération PDF avec DOMPDF (charte UCJG)
 │   │   ├── class-locagest-file-service.php              Upload PDF/photos, URLs temporaires signées

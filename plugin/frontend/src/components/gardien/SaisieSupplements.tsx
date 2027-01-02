@@ -61,7 +61,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
         const initial: Record<string, number> = {}
         actifs.filter((i) => !i.obligatoire).forEach((i) => { initial[i.id] = 0 })
         existingLignes
-          .filter((l) => l.configItemId && l.statut === 'CONFIRME')
+          .filter((l) => l.configItemId)
           .forEach((l) => {
             if (l.configItemId && l.configItemId in initial) {
               initial[l.configItemId] = l.quantite
@@ -346,12 +346,7 @@ export function SaisieSupplements({ onNavigate, sejourId }: SaisieSupplementsPro
 
         {/* Saisies libres */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className={styles.warnBox}>
-            <span aria-hidden="true">⚠️</span>
-            <span>
-              Saisie libre → marquée <strong>« À confirmer »</strong> par le trésorier ou resp.
-            </span>
-          </div>
+          <h2 className={styles.cardTitle}>Saisie libre (hors catalogue)</h2>
           {lignesLibres.map((ligne, idx) => (
             <div key={idx} className={styles.card} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div className={styles.formGroup}>

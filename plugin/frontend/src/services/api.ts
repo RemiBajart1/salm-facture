@@ -21,7 +21,6 @@ import type { Acompte, DocumentHistorique,
   AddSupplementRequest,
   CreatePaiementRequest,
   ModePaiement,
-  PromouvoirLigneRequest,
   Checklist,
   Reservation,
   ChecklistsSejour,
@@ -189,12 +188,9 @@ function mapSejour(s: any): Sejour {
 function mapLigne(l: any): LigneSejour {
   const wpType = l.type_ligne ?? l.typeLigne
   const typeLigne = wpType === 'TAXE' ? 'TAXE_SEJOUR' : wpType
-  const wpStatut = l.statut
-  const statut = wpStatut === 'BROUILLON' ? 'A_CONFIRMER' : 'CONFIRME'
   return {
     id:           String(l.id),
     typeLigne,
-    statut,
     designation:  l.libelle ?? l.designation ?? '',
     quantite:     Number(l.quantite ?? 1),
     prixUnitaire: Number(l.prix_unitaire ?? 0),
@@ -202,7 +198,6 @@ function mapLigne(l: any): LigneSejour {
     configItemId: l.config_item_id != null ? String(l.config_item_id) : null,
     saisiPar:     l.saisi_par ?? null,
     createdAt:    l.created_at,
-    montantVerrouille: Boolean(l.montant_verrouille),
   }
 }
 
@@ -627,14 +622,6 @@ export const adminApi = {
 
   deleteItem: (id: string) =>
     request<void>('DELETE', `/admin/items/${id}`),
-
-  getLignesLibres: async () => {
-    const data = await request<unknown[]>('GET', '/admin/lignes-libres')
-    return data.map(mapLigne)
-  },
-
-  promouvoirLigne: (id: string, data: PromouvoirLigneRequest) =>
-    request<void>('POST', `/admin/lignes-libres/${id}/promouvoir`, data),
 
   getConfig: () =>
     request<ConfigSiteEntry[]>('GET', '/admin/config'),

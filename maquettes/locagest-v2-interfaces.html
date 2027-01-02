@@ -175,8 +175,6 @@ textarea.form-input{resize:none;min-height:80px}
 .recap-line.sub{font-size:12px;color:var(--text-muted);padding:4px 0 4px 12px;border-bottom:none}
 .recap-lbl{color:var(--text-mid)}
 .recap-val{font-weight:600;white-space:nowrap}
-.warn-badge{display:inline-flex;align-items:center;gap:4px;background:var(--warm-dim);color:var(--warm);
-  border:1px solid rgba(200,121,58,.3);font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;text-transform:uppercase}
 
 /* ── PAYMENT ── */
 .pay-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -483,7 +481,7 @@ textarea.dform-input{resize:vertical;min-height:70px}
         <div class="supplement-item"><div><div class="suppl-name">Nettoyage supplémentaire</div><div class="suppl-price">60,00 € / intervention</div></div><div class="suppl-controls"><button class="suppl-btn">−</button><div class="suppl-count" style="color:var(--text-muted)">0</div><button class="suppl-btn">+</button></div></div>
       </div>
       <div style="display:flex;flex-direction:column;gap:8px">
-        <div class="warn-box"><span>⚠️</span><span>Saisie libre → marquée <strong>« À confirmer »</strong> par le trésorier ou resp.</span></div>
+        <div class="card-title">Saisie libre (hors catalogue)</div>
         <div class="card" style="display:flex;flex-direction:column;gap:10px">
           <div class="form-group"><div class="form-label">Description</div><input class="form-input" type="text" value="Drap taché (1)"></div>
           <div class="form-group"><div class="form-label">Montant estimé (€)</div><input class="form-input" type="text" value="15,00" inputmode="decimal"></div>
@@ -518,8 +516,8 @@ textarea.dform-input{resize:vertical;min-height:70px}
         <div class="recap-line"><span class="recap-lbl">1 × Assiette cassée</span><span class="recap-val">8,00 €</span></div>
         <div class="recap-line"><span class="recap-lbl">2 × Verre cassé</span><span class="recap-val">8,00 €</span></div>
         <div class="recap-line"><span class="recap-lbl">1 × Location barbecue</span><span class="recap-val">25,00 €</span></div>
-        <div class="recap-line" style="opacity:.7">
-          <span class="recap-lbl" style="display:flex;align-items:center;gap:6px">Drap taché <span class="warn-badge">⚠ À confirmer</span></span>
+        <div class="recap-line">
+          <span class="recap-lbl" style="display:flex;align-items:center;gap:6px">Drap taché</span>
           <span class="recap-val">15,00 €</span>
         </div>
       </div>
@@ -602,7 +600,6 @@ textarea.dform-input{resize:vertical;min-height:70px}
 
   <div class="desktop-tabs">
     <button class="dtab active" onclick="dtab(this,'rl1')">📋 Nouveau séjour</button>
-    <button class="dtab" onclick="dtab(this,'rl2')">⚠️ À confirmer <span style="background:var(--warm);color:white;font-size:10px;padding:1px 6px;border-radius:20px;margin-left:4px">1</span></button>
     <button class="dtab" onclick="dtab(this,'rl3')">📊 Séjours & factures</button>
   </div>
 
@@ -709,28 +706,6 @@ textarea.dform-input{resize:vertical;min-height:70px}
       <div style="margin-top:16px;display:flex;gap:10px;justify-content:flex-end">
         <button class="btn-secondary" style="width:auto;padding:10px 20px">Annuler</button>
         <button class="btn-primary" style="width:auto;padding:10px 24px">Enregistrer le séjour</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- RL2 À CONFIRMER -->
-  <div class="dscreen" id="rl2">
-    <div class="dcard">
-      <div class="dcard-title">Saisies libres gardien — en attente</div>
-      <div style="display:flex;flex-direction:column;gap:10px">
-        <div style="background:var(--cream);border:1px solid var(--border);border-left:4px solid var(--warm);border-radius:var(--radius-sm);padding:14px 16px;display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="warn-badge">⚠ À confirmer</span><span style="font-size:12px;color:var(--text-muted)">Famille Dupont · 22 mars 2025</span></div>
-            <div style="font-size:15px;font-weight:600">Drap taché (1)</div>
-            <div style="font-size:13px;color:var(--text-muted);margin-top:2px">Montant proposé par le gardien : <strong>15,00 €</strong></div>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px">
-            <div class="dform-group"><div class="dform-label">Montant validé</div><input class="dform-input" type="text" value="15,00" style="width:90px;padding:8px 10px"></div>
-            <button style="background:var(--forest);border:none;border-radius:6px;padding:7px 14px;font-size:12px;font-weight:700;color:white;cursor:pointer">✓ Valider</button>
-            <button style="background:var(--red-dim);border:1px solid rgba(192,57,43,.2);border-radius:6px;padding:7px 14px;font-size:12px;font-weight:600;color:var(--red);cursor:pointer">✕ Rejeter</button>
-          </div>
-        </div>
-        <div style="font-size:13px;color:var(--text-muted);text-align:center;padding:16px">Aucun autre élément en attente.</div>
       </div>
     </div>
   </div>

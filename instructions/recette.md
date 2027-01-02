@@ -61,7 +61,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Sur ordinateur **et** sur téléphone : taper « -5 », « 1e3 », des lettres dans un effectif, un supplément libre, un acompte, un prix du catalogue ; vérifier que le caractère est ignoré et que le message est lisible.
 - [ ] Le message sous un sélecteur − / + ne décale pas la ligne de façon gênante (zoom 200 %, écran de 320 px).
 - [ ] Le clavier numérique s'affiche sur téléphone.
-- [ ] Saisie libre (responsable) : « Valider » avec un autre montant avant facture ; le récapitulatif le reprend. Après facture, le champ est grisé et « Valider » fonctionne.
+- [ ] Saisie libre (gardien) : elle apparaît au récapitulatif sans mention « À confirmer » ; l'administrateur et le trésorier reçoivent l'e-mail « Un item facturable a été ajouté ». Un item du catalogue n'en envoie pas.
 - [ ] Supplément libre avec montant sans description : le message bloque le passage au récapitulatif.
 
 ## Autres modules
