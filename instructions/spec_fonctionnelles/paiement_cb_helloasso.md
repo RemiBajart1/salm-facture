@@ -25,6 +25,7 @@ Référence : [initialisation d'un Checkout](https://dev.helloasso.com/reference
 - Le gardien, en face à face, envoie le lien par e-mail ou montre un QR code.
 - L'e-mail et le QR code portent **le même lien**.
 - Le groupe locataire paie en ligne par CB via HelloAsso, sans compte ni connexion à LocaGest.
+- La page de paiement et le QR code suivent la [checklist d'accessibilité](../spec_techniques/accessibilite.md) : le QR code a une alternative textuelle et un lien cliquable équivalent.
 
 ## Lien sur les documents non réglés
 
