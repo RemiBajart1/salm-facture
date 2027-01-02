@@ -1,5 +1,5 @@
-/* Module inséré dans une page du site : tout est limité à ses classes, la police vient du thème.
-   Charte YMCA : bleu #003A72, rouge #CC0000. */
+/* Calendrier partagé. Tout est limité à ses classes (il s'insère aussi dans une page du site) et la
+   police vient du thème. Charte YMCA par défaut : bleu #003A72, rouge #CC0000 ; --cal-accent la remplace. */
 .module {
   container-type: inline-size;
   color: #1c2430;
@@ -7,16 +7,16 @@
 .module *,
 .module *::before,
 .module *::after { box-sizing: border-box; }
-.module h2 { color: #003a72; font-size: 1.3em; margin: 0 0 12px; }
+.module h2 { color: var(--cal-accent, #003a72); font-size: 1.3em; margin: 0 0 12px; }
 
 .navigation { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
 .navigation button {
   min-height: 44px;
   padding: 8px 14px;
-  border: 1px solid #003a72;
+  border: 1px solid var(--cal-accent, #003a72);
   border-radius: 9px;
   background: #fff;
-  color: #003a72;
+  color: var(--cal-accent, #003a72);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -78,3 +78,20 @@
 .module ul.legende { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 0 0; padding: 0; list-style: none; font-size: .9em; }
 .legende li { display: flex; align-items: center; gap: 6px; margin: 0; }
 .legende .jour { width: 36px; height: 36px; font-size: .8em; }
+
+/* Jour que l'on peut choisir (planning) */
+button.jour { font: inherit; color: inherit; cursor: pointer; padding: 0; min-height: 44px; }
+button.jour:focus-visible { outline: 3px solid #8a5a00; outline-offset: 2px; }
+.jour.choisi, button.jour.choisi { outline: 3px solid var(--cal-accent, #003a72); outline-offset: -1px; font-weight: 700; }
+
+/* Repère de garde, dans le coin du jour */
+.coin {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: .68em;
+  font-style: normal;
+  font-weight: 700;
+}
+.alerte { border: 3px solid #8a1f12; }
+.disponible { border: 2px dotted #1a5c33; }

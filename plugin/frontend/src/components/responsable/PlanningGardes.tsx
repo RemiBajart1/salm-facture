@@ -80,6 +80,11 @@ export function PlanningGardes() {
       <output ref={confirmation} tabIndex={-1} className={message ? styles.infoBox : undefined}>{message}</output>
 
       <div className={styles.dcard}>
+        <div className={styles.dcardTitle}><h2>Locations et disponibilités des gardiens</h2></div>
+        <PlanningReservations gardien={false} version={version} />
+      </div>
+
+      <div className={styles.dcard}>
         <div className={styles.dcardTitle}><h2>Planning des gardes</h2></div>
         <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, fontSize: 14 }}>
           <input type="checkbox" checked={masquerPasses} style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
@@ -146,10 +151,6 @@ export function PlanningGardes() {
           page={page} nbPages={nbPages} onPage={setPage} classeListe={styles.dformInput!} classeBouton={styles.tblEdit!} />
       </div>
 
-      <div className={styles.dcard}>
-        <div className={styles.dcardTitle}><h2>Dates réservées par les gardiens</h2></div>
-        <PlanningReservations gardien={false} version={version} />
-      </div>
     </>
   )
 }

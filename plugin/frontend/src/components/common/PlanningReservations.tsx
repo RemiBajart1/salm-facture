@@ -1,3 +1,4 @@
+import { CalendrierPlanning, couvreLeJour, disponibleLeJour } from './CalendrierPlanning'
 import { SansGardien, sansGardien } from './SansGardien'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
@@ -30,6 +31,14 @@ export function PlanningReservations({ gardien, version, onChange }: {
   const [formulaire, setFormulaire] = useState<ReservationGarde | 'nouveau' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [vue, setVue] = useState<'liste' | 'calendrier'>('liste')
+  const [jour, setJour] = useState<string | null>(null)
+  const titreJour = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (jour) titreJour.current?.focus() }, [jour])
+  // Le détail suit le titre de la page côté gardien, un titre de rubrique côté resp. location.
+  const TitreJour = gardien ? 'h2' : 'h3'
+  // Toucher de nouveau la date affichée ramène aussi à son détail.
+  const choisirJour = (date: string) => { if (date === jour) titreJour.current?.focus(); else setJour(date) }
   const confirmation = useRef<HTMLOutputElement>(null)
   const origine = useRef<HTMLElement | null>(null)
   const ouvreur = useRef<HTMLElement | null>(null)
@@ -94,33 +103,10 @@ export function PlanningReservations({ gardien, version, onChange }: {
     ...reservations.map((r) => ({ date: r.arrivee.slice(0, 10), sejour: null, reservation: r })),
   ].sort((a, b) => a.date.localeCompare(b.date))
 
-  return (
-    <>
-      {erreur && <ErrorBanner message={erreur} onDismiss={() => { setErreur(null); origine.current?.focus() }} />}
-      <output ref={confirmation} tabIndex={-1} className={message ? styles.infoBox : undefined}>{message}</output>
+  const duJour = entrees.filter(({ sejour, reservation }) => jour !== null
+    && (sejour ? couvreLeJour(jour, sejour) : disponibleLeJour(jour, reservation!)))
 
-      {gardien && (
-        <button type="button" className={styles.libreBtn} onClick={() => ouvrir('nouveau')}>
-          <span aria-hidden="true">➕</span> Réserver une date de garde
-        </button>
-      )}
-      {formulaire && (
-        <FormulaireCreneau
-          key={formulaire === 'nouveau' ? 'nouveau' : formulaire.id}
-          titre={formulaire === 'nouveau' ? 'Mes dates de garde' : 'Modifier mes dates de garde'}
-          initial={formulaire === 'nouveau' ? prochainWeekEnd() : formulaire}
-          libelleValider="Enregistrer mes dates"
-          rappel={rappel}
-          onValider={(c) => void agir(
-            () => formulaire === 'nouveau' ? reservationGardeApi.creer(c) : reservationGardeApi.modifier(formulaire.id, c),
-            `Dates enregistrées : ${formatCreneau(c)}.`)}
-          onAnnuler={fermer}
-        />
-      )}
-
-      {entrees.length === 0 && <p>Aucune location ni réservation à venir.</p>}
-      <ul>
-        {entrees.map(({ sejour, reservation }) => sejour ? (
+  const ligne = ({ sejour, reservation }: (typeof entrees)[number]) => sejour ? (
           <li key={`s${sejour.id}`}>
             <strong>Location</strong> du {formatDateCourt(sejour.dateArrivee)} au {formatDateCourt(sejour.dateDepart)}
             {sejour.statut === 'NON_CONFIRME' ? ' (non confirmée)' : ''}
@@ -147,8 +133,60 @@ export function PlanningReservations({ gardien, version, onChange }: {
               </div>
             )}
           </li>
+        )
+
+  return (
+    <>
+      {erreur && <ErrorBanner message={erreur} onDismiss={() => { setErreur(null); origine.current?.focus() }} />}
+      <output ref={confirmation} tabIndex={-1} className={message ? styles.infoBox : undefined}>{message}</output>
+
+      {gardien && (
+        <button type="button" className={styles.libreBtn} onClick={() => ouvrir('nouveau')}>
+          <span aria-hidden="true">➕</span> Réserver une date de garde
+        </button>
+      )}
+      {formulaire && (
+        <FormulaireCreneau
+          key={formulaire === 'nouveau' ? 'nouveau' : formulaire.id}
+          titre={formulaire === 'nouveau' ? 'Mes dates de garde' : 'Modifier mes dates de garde'}
+          initial={formulaire === 'nouveau' ? prochainWeekEnd() : formulaire}
+          libelleValider="Enregistrer mes dates"
+          rappel={rappel}
+          onValider={(c) => void agir(
+            () => formulaire === 'nouveau' ? reservationGardeApi.creer(c) : reservationGardeApi.modifier(formulaire.id, c),
+            `Dates enregistrées : ${formatCreneau(c)}.`)}
+          onAnnuler={fermer}
+        />
+      )}
+
+      <fieldset style={{ border: 0, padding: 0, margin: '8px 0', display: 'flex', gap: 16 }}>
+        <legend className="sr-only">Présentation du planning</legend>
+        {(['liste', 'calendrier'] as const).map((v) => (
+          <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <input type="radio" name="vue-planning" checked={vue === v} style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
+              onChange={() => { setVue(v); setJour(null) }} />
+            {v === 'liste' ? 'Liste' : 'Calendrier'}
+          </label>
         ))}
-      </ul>
+      </fieldset>
+
+      {vue === 'liste' ? (
+        <>
+          {entrees.length === 0 && <p>Aucune location ni réservation à venir.</p>}
+          <ul>{entrees.map(ligne)}</ul>
+        </>
+      ) : (
+        <>
+          <CalendrierPlanning sejours={sejours} reservations={reservations} choisi={jour} onChoisir={choisirJour} />
+          {jour && (
+            <>
+              <TitreJour ref={titreJour} tabIndex={-1}>Le {formatDateCourt(jour)}</TitreJour>
+              {duJour.length === 0 && <p>Ni location ni gardien disponible ce jour-là.</p>}
+              <ul>{duJour.map(ligne)}</ul>
+            </>
+          )}
+        </>
+      )}
     </>
   )
 }
