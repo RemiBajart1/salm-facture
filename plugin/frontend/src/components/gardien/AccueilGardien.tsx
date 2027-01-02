@@ -13,7 +13,7 @@ import { gardeApi, messageRefus } from '../../services/api'
 import { statutAffiche } from '../../utils/statut'
 import { aujourdhui } from '../../utils/dates'
 import { factureVerrouille } from '../../utils/facture'
-import { MOBILE, useMediaQuery } from '../../hooks/useMediaQuery'
+import { SansGardien, sansGardien } from '../common/SansGardien'
 
 interface AccueilGardienProps {
   onSelectSejour: (sejourId: string, facturee?: boolean) => void
@@ -25,7 +25,6 @@ interface AccueilGardienProps {
 
 export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectCompteRendu, onOuvrirTravaux, onSelectReservation }: AccueilGardienProps) {
   const [showAll, setShowAll] = useState(false)
-  const mobile = useMediaQuery(MOBILE)
 
   const { sejours: tous, loading, error, refresh } = useSejourList({
     actifOnly: !showAll,
@@ -162,15 +161,10 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
           const actions = (
             <>
               {sejour.prenable && (
-                <>
-                  <button type="button" className={styles.libreBtn} onClick={prendre}>
-                    <span aria-hidden="true">✋</span> Prendre ce séjour<span className="sr-only">, {periode}</span>
-                  </button>
-                  <button type="button" className={styles.libreBtn}
-                    onClick={(e) => { ouvreur.current = e.currentTarget; setHoraires(sejour.id) }}>
-                    <span aria-hidden="true">🕒</span> Préciser mes horaires<span className="sr-only">, {periode}</span>
-                  </button>
-                </>
+                <button type="button" className={styles.libreBtn}
+                  onClick={(e) => { ouvreur.current = e.currentTarget; setHoraires(sejour.id) }}>
+                  <span aria-hidden="true">🕒</span> Préciser mes horaires<span className="sr-only">, {periode}</span>
+                </button>
               )}
               {avantArrivee && sejour.deGarde && (
                 <button type="button" className={styles.libreBtn} onClick={seDesister}>
@@ -178,15 +172,15 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
                 </button>
               )}
               <button type="button" className={styles.libreBtn} onClick={() => onSelectChecklist(sejour.id)}>
-                <span aria-hidden="true">☑️</span> Checklist<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
+                <span aria-hidden="true">☑️</span> Checklist<span className="sr-only">, {periode}</span>
               </button>
               {sejour.dateArrivee <= today && (
                 <button type="button" className={styles.libreBtn} onClick={() => onSelectCompteRendu(sejour.id)}>
-                  <span aria-hidden="true">📝</span> Compte-rendu<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
+                  <span aria-hidden="true">📝</span> Compte-rendu<span className="sr-only">, {periode}</span>
                 </button>
               )}
               <button type="button" className={styles.libreBtn} onClick={() => onSelectReservation(sejour.id)}>
-                <span aria-hidden="true">📄</span> Bon de réservation<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
+                <span aria-hidden="true">📄</span> Bon de réservation<span className="sr-only">, {periode}</span>
               </button>
               {sejour.factureActive && <FactureGardien sejourId={sejour.id} numero={sejour.factureActive} />}
             </>
@@ -197,16 +191,17 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
           const avecBadge = statut.libelle !== 'À venir'
 
           return (
-            <li key={sejour.id}>
+            <li key={sejour.id} className={cardClass}>
             <button
               type="button"
-              className={cardClass}
+              className={styles.sejourCardMain}
               onClick={() => onSelectSejour(sejour.id, factureVerrouille(sejour.factureStatut, !!sejour.factureEnCorrection))}
               disabled={nonConfirme}
             >
               <div className={styles.sejourListDates}>
                 <span>{formatDate(sejour.dateArrivee)}</span> <span aria-hidden="true">→</span><span className="sr-only">au</span> <span>{formatDate(sejour.dateDepart)}</span>
               </div>
+              {sansGardien(sejour) && <SansGardien />}
               <div className={styles.sejourListGroupe}>
                 {groupe}
                 {personne && <span className={styles.sejourListPersonne}> — {personne}</span>}
@@ -214,9 +209,9 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
               <div className={styles.sejourListSecondary}>
                 <span className={styles.sejourListNuits}>{formatDuree(sejour.nbNuits)}</span>
                 {sejour.objetSejour && <span>{sejour.objetSejour}</span>}
-                {!nonConfirme && sejour.gardiens && (
+                {!nonConfirme && !!sejour.gardiens?.length && (
                   <span>
-                    {sejour.gardiens.length > 0 ? `Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}` : !past && 'Pas encore de gardien'}
+                    Garde : {sejour.gardiens.map((g) => g.nom).join(', ')}
                   </span>
                 )}
                 {highlighted && !isCurrent(sejour) && <span className="sr-only">Prochain séjour</span>}
@@ -243,14 +238,21 @@ export function AccueilGardien({ onSelectSejour, onSelectChecklist, onSelectComp
                 onAnnuler={() => { setHoraires(null); ouvreur.current?.focus() }}
               />
             )}
-            {!nonConfirme && (mobile ? (
-              <details className={styles.menuActions}>
-                <summary className={styles.libreBtn}>
-                  <span aria-hidden="true">☰</span> Actions<span className="sr-only">, séjour du {formatDate(sejour.dateArrivee)}</span>
-                </summary>
-                <div className={styles.menuContenu}>{actions}</div>
-              </details>
-            ) : actions)}
+            {!nonConfirme && (
+              <>
+                {sejour.prenable && (
+                  <button type="button" className="btn-primary" onClick={prendre}>
+                    <span aria-hidden="true">✋</span> Prendre ce séjour<span className="sr-only">, {periode}</span>
+                  </button>
+                )}
+                <details className={styles.menuActions}>
+                  <summary className={styles.libreBtn}>
+                    <span aria-hidden="true">☰</span> Actions<span className="sr-only">, {periode}</span>
+                  </summary>
+                  <div className={styles.menuContenu}>{actions}</div>
+                </details>
+              </>
+            )}
             </li>
           )
         })}

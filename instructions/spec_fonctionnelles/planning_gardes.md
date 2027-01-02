@@ -57,6 +57,11 @@ Un séjour peut avoir **plusieurs gardiens**. Leur nom (« Prénom I. ») appara
 - Ajouter un gardien à un séjour confirmé ; retirer un gardien (réaffecter = retirer puis ajouter).
 - Un séjour non confirmé est masqué aux gardiens : pas de garde avant la confirmation.
 
+## Affichage
+
+- Un séjour confirmé, en cours ou à venir, sans gardien porte un bandeau **« Pas encore de gardien »** (listes du gardien et du resp. location, planning).
+- Carte du séjour côté gardien : « Prendre ce séjour » reste visible ; les autres actions sont regroupées sous « Actions ». Tous les boutons sont dans le cadre du séjour, sur mobile comme sur ordinateur.
+
 ## Notifications (e-mail uniquement, pas de SMS)
 
 | Événement | Destinataire |

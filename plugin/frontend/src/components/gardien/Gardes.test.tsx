@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -28,7 +28,7 @@ describe('gardes, côté gardien', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Prendre ce séjour/ }))
 
     await waitFor(() => expect(screen.queryByText(/Lecture seule/)).not.toBeInTheDocument())
-    expect(screen.getByText(/Vous êtes de garde/)).toHaveFocus()
+    await waitFor(() => expect(screen.getByText(/Vous êtes de garde/)).toHaveFocus())
   })
 
   it('annonce la garde acquise même si l’écran ne peut pas être rechargé', async () => {
@@ -42,7 +42,8 @@ describe('gardes, côté gardien', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: /Prendre ce séjour/ }))
 
-    expect(await screen.findByText(/Vous êtes de garde. L'écran n'a pas pu être actualisé/)).toHaveFocus()
+    const annonce = await screen.findByText(/Vous êtes de garde. L'écran n'a pas pu être actualisé/)
+    await waitFor(() => expect(annonce).toHaveFocus())
     expect(screen.queryByText(/La saisie ouvrira/)).not.toBeInTheDocument()
   })
 
@@ -63,7 +64,8 @@ describe('gardes, côté gardien', () => {
     expect(await screen.findByText('Garde : Marie D.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /Prendre ce séjour/ }))
 
-    expect(await screen.findByText(/Vous êtes de garde/)).toHaveFocus()
+    const annonce = await screen.findByText(/Vous êtes de garde/)
+    await waitFor(() => expect(annonce).toHaveFocus())
     expect(demandes).toBe(1)
   })
 
@@ -91,7 +93,8 @@ describe('gardes, côté gardien', () => {
     expect(screen.queryByRole('button', { name: /Prendre ce séjour/ })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: /Me désister/ }))
-    expect(await screen.findByText(/Vous n'êtes plus de garde/)).toHaveFocus()
+    const annonce = await screen.findByText(/Vous n'êtes plus de garde/)
+    await waitFor(() => expect(annonce).toHaveFocus())
   })
 
   const accueil = () => render(<AccueilGardien onSelectSejour={() => {}} onSelectChecklist={() => {}} onSelectCompteRendu={() => {}}
@@ -113,7 +116,8 @@ describe('gardes, côté gardien', () => {
     fireEvent.change(screen.getByLabelText('Heure de départ'), { target: { value: '16:00' } })
     await userEvent.click(screen.getByRole('button', { name: 'Enregistrer mes dates' }))
 
-    expect(await screen.findByText(/Dates enregistrées/)).toHaveFocus()
+    const annonce = await screen.findByText(/Dates enregistrées/)
+    await waitFor(() => expect(annonce).toHaveFocus())
     expect(envoye).toEqual({ arrivee: '2030-03-08 18:00', depart: '2030-03-10 16:00' })
   })
 
@@ -134,7 +138,8 @@ describe('gardes, côté gardien', () => {
     expect(screen.getByText('Attention, il faudra un autre gardien pour le départ.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Prendre ce séjour avec ces horaires' }))
 
-    expect(await screen.findByText(/Vous êtes de garde.*autre gardien pour le départ/)).toHaveFocus()
+    const annonce = await screen.findByText(/Vous êtes de garde.*autre gardien pour le départ/)
+    await waitFor(() => expect(annonce).toHaveFocus())
     expect(envoye).toEqual({ arrivee: `${dans(9)} 17:00`, depart: `${dans(11)} 12:00` })
   })
 
@@ -147,5 +152,22 @@ describe('gardes, côté gardien', () => {
 
     expect(await screen.findByText('Pas de gardien au départ')).toBeInTheDocument()
     expect(screen.queryByText("Pas de gardien à l'arrivée")).not.toBeInTheDocument()
+  })
+
+  it('ne laisse que « Prendre ce séjour » hors du menu, dans la carte, et signale l’absence de gardien', async () => {
+    server.use(http.get(`${BASE}/sejours`, () => HttpResponse.json({ total: 1, page: 0, size: 100, items: [{
+      id: 5, statut: 'PLANIFIE', nb_nuits: 2, categories: [], date_debut: dans(9), date_fin: dans(11),
+      gardiens: [], de_garde: false, prenable: true,
+    }] })))
+    accueil()
+
+    const prendre = await screen.findByRole('button', { name: /Prendre ce séjour/ })
+    const carte = prendre.closest('li')!
+    expect(carte).toHaveTextContent('Pas encore de gardien')
+    expect(prendre.closest('details')).toBeNull()
+    for (const nom of [/Préciser mes horaires/, /Checklist/, /Bon de réservation/]) {
+      const action = within(carte).getByText((_, e) => e?.tagName === 'BUTTON' && nom.test(e.textContent ?? ''))
+      expect(action.closest('details')).not.toBeNull()
+    }
   })
 })

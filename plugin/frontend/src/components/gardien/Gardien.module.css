@@ -630,19 +630,42 @@
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   padding: 14px 16px;
+  width: 100%;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Carte qui est elle-même un bouton (travaux). */
+button.sejourListCard {
   cursor: pointer;
   text-align: left;
-  width: 100%;
   transition: all 0.15s;
-  box-shadow: var(--shadow);
+}
+
+button.sejourListCard:active {
+  transform: scale(0.98);
+  border-color: var(--forest);
+}
+
+/* Partie cliquable de la carte : ouvre le séjour. Les actions restent dans le même cadre. */
+.sejourCardMain {
+  background: none;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.sejourListCard:active {
-  transform: scale(0.98);
-  border-color: var(--forest);
+.sejourCardMain:disabled {
+  cursor: default;
 }
 
 .sejourCardDimmed {
@@ -784,7 +807,7 @@
   clear: both;
 }
 
-/* ── Menu des actions d'un séjour (mobile) ── */
+/* ── Menu des actions d'un séjour ── */
 .menuActions > summary {
   list-style: none;
   justify-content: center;
