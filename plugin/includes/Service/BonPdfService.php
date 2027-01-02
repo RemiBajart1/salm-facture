@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Locagest\Service;
 
+use Locagest\Utils\Coordonnees;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -51,7 +52,7 @@ class BonPdfService {
             'Nom'       => $sejour['locataire_nom_snapshot'] ?? '',
             'Email'     => $sejour['locataire_email_snapshot'] ?? '',
             'Téléphone' => $sejour['locataire_telephone_snapshot'] ?? '',
-            'Adresse'   => $sejour['locataire_adresse_snapshot'] ?? '',
+            'Adresse'   => Coordonnees::adresse_complete( $sejour['locataire_adresse_snapshot'] ?? '', $sejour['locataire_code_postal_snapshot'] ?? '', $sejour['locataire_ville_snapshot'] ?? '' ),
             'Objet'     => $sejour['objet_sejour'] ?? '',
         ] as $label => $valeur ) {
             if ( (string) $valeur !== '' ) {

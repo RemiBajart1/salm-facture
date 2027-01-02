@@ -43,17 +43,19 @@ class LocataireRepository {
     }
 
     /**
-     * Upsert par email : met à jour nom/téléphone/adresse si l'email existe déjà.
+     * Upsert par email : met à jour le nom et les seules coordonnées fournies si l'email existe déjà.
      * Retourne l'ID du locataire.
      */
-    public function upsert_by_email( string $nom, string $email, string $telephone = '', string $adresse = '' ): int {
+    public function upsert_by_email( string $nom, string $email, array $coordonnees = [] ): int {
         global $wpdb;
+        $fiche    = [ 'nom' => $nom ] + $coordonnees;
         $existing = $wpdb->get_var( $wpdb->prepare( "SELECT id FROM {$this->table} WHERE email = %s", $email ) );
         if ( $existing ) {
-            Transaction::verifier( $wpdb->update( $this->table, [ 'nom' => $nom, 'telephone' => $telephone, 'adresse' => $adresse ], [ 'id' => $existing ] ) );
+            Transaction::verifier( $wpdb->update( $this->table, $fiche, [ 'id' => $existing ] ) );
             return (int) $existing;
         }
-        Transaction::verifier( $wpdb->insert( $this->table, [ 'nom' => $nom, 'email' => $email, 'telephone' => $telephone, 'adresse' => $adresse ] ) );
+        $vides = [ 'telephone' => '', 'adresse' => '', 'code_postal' => '', 'ville' => '' ];
+        Transaction::verifier( $wpdb->insert( $this->table, $fiche + [ 'email' => $email ] + $vides ) );
         return (int) $wpdb->insert_id;
     }
 }

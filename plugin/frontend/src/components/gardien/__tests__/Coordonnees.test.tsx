@@ -26,7 +26,7 @@ const preparer = (facture: Record<string, unknown> | null = null) => {
 describe('Coordonnées', () => {
   it('enregistre l’adresse corrigée avant de passer aux participants', async () => {
     const { onNavigate, envoi } = preparer()
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
 
     await userEvent.clear(champ)
@@ -34,12 +34,26 @@ describe('Coordonnées', () => {
     await userEvent.click(screen.getByRole('button', { name: /Participants/ }))
 
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('personnes'))
-    expect(envoi).toHaveBeenCalledWith({ adresse: '2 avenue Nouvelle' })
+    expect(envoi).toHaveBeenCalledWith({ adresse: '2 avenue Nouvelle', code_postal: '', ville: '', telephone: '' })
+  })
+
+  it('enregistre le code postal, la ville et le téléphone', async () => {
+    const { onNavigate, envoi } = preparer()
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
+    await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
+
+    await userEvent.type(screen.getByLabelText('Code postal'), '67130')
+    await userEvent.type(screen.getByLabelText('Ville'), 'Grandfontaine')
+    await userEvent.type(screen.getByLabelText('Téléphone'), '06 12 34 56 78')
+    await userEvent.click(screen.getByRole('button', { name: /Participants/ }))
+
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('personnes'))
+    expect(envoi).toHaveBeenCalledWith({ adresse: '1 rue Ancienne', code_postal: '67130', ville: 'Grandfontaine', telephone: '06 12 34 56 78' })
   })
 
   it('ne bloque pas quand l’adresse est vidée', async () => {
     const { onNavigate, envoi } = preparer()
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveValue('1 rue Ancienne'))
 
     await userEvent.clear(champ)
@@ -47,12 +61,12 @@ describe('Coordonnées', () => {
     await userEvent.click(screen.getByRole('button', { name: /Participants/ }))
 
     await waitFor(() => expect(onNavigate).toHaveBeenCalledWith('personnes'))
-    expect(envoi).toHaveBeenCalledWith({ adresse: '' })
+    expect(envoi).toHaveBeenCalledWith({ adresse: '', code_postal: '', ville: '', telephone: '' })
   })
 
   it('ne modifie rien quand la facture est établie', async () => {
     const { onNavigate, envoi } = preparer({ statut: 'EMISE' })
-    const champ = await screen.findByLabelText('Adresse de facturation')
+    const champ = await screen.findByLabelText(/^Adresse de facturation/)
     await waitFor(() => expect(champ).toHaveAttribute('readonly'))
 
     await userEvent.click(screen.getByRole('button', { name: /Participants/ }))

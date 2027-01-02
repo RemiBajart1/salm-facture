@@ -4,22 +4,17 @@ declare(strict_types=1);
 
 namespace Locagest\Db;
 
-/** Périodes où la maison n'est pas à louer, saisies par le responsable location. */
+/** Code postal et ville du locataire ; les adresses déjà saisies restent telles quelles. */
 class Migration222 {
 
     public static function run(): void {
         global $wpdb;
-        $p       = $wpdb->prefix . 'locagest_';
-        $collate = $wpdb->get_charset_collate();
+        $table = $wpdb->prefix . 'locagest_locataire';
 
-        $wpdb->query( "CREATE TABLE IF NOT EXISTS {$p}periode_indisponible (
-  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  date_debut DATE NOT NULL,
-  date_fin DATE NOT NULL,
-  motif VARCHAR(200) NOT NULL,
-  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
-  KEY idx_dates (date_debut, date_fin)
-) $collate" );
+        foreach ( [ 'code_postal' => 'VARCHAR(10)', 'ville' => 'VARCHAR(100)' ] as $colonne => $type ) {
+            if ( ! $wpdb->get_results( "SHOW COLUMNS FROM {$table} LIKE '{$colonne}'" ) ) {
+                $wpdb->query( "ALTER TABLE {$table} ADD COLUMN {$colonne} {$type} NOT NULL DEFAULT ''" );
+            }
+        }
     }
 }

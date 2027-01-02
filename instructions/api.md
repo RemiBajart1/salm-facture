@@ -14,7 +14,7 @@
 | `GET` | `/api/v1/sejours/{id}` | tous | Détail complet + catégories |
 | `PUT` | `/api/v1/sejours/{id}` | resp, trésorier | Modifier un séjour. `supplements` (`[{config_item_id, quantite}]`) et `deja_membre_item_ids` remplacent ceux saisis à la réservation : `NON_CONFIRME` uniquement (`409` sinon). `POST` accepte les mêmes champs |
 | `PATCH` | `/api/v1/sejours/{id}/horaires` | gardien, resp | Saisir horaires réels |
-| `PATCH` | `/api/v1/sejours/{id}/coordonnees` | gardien, resp, trésorier | `{adresse}` : adresse de facturation du locataire. `409` si la facture est établie sans correction ouverte |
+| `PATCH` | `/api/v1/sejours/{id}/coordonnees` | gardien, resp, trésorier | `{adresse, code_postal?, ville?, telephone?}` : coordonnées de facturation du locataire (un champ absent reste inchangé, vide il est effacé). `409` si la facture est établie sans correction ouverte |
 | `PATCH` | `/api/v1/sejours/{id}/personnes` | gardien, resp | Saisir nb réels par catégorie |
 | `POST` | `/api/v1/sejours/{id}/supplements` | gardien, resp | Ajouter un supplément ou une saisie libre (alerte e-mail) |
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |

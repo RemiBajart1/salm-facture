@@ -43,6 +43,9 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
   const [locataireTel, setLocataireTel] = useState(sejour?.telephoneLocataire ?? '')
   const [locataireAdresse, setLocataireAdresse] = useState(sejour?.adresseLocataire ?? '')
 
+  const [locataireCodePostal, setLocataireCodePostal] = useState(sejour?.codePostalLocataire ?? '')
+  const [locataireVille, setLocataireVille] = useState(sejour?.villeLocataire ?? '')
+
   // Dates
   const [dateArrivee, setDateArrivee] = useState(sejour?.dateArrivee ?? '')
   const [dateDepart, setDateDepart] = useState(sejour?.dateDepart ?? '')
@@ -185,6 +188,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
     setLocataireEmail(l.email)
     setLocataireTel(l.telephone ?? '')
     setLocataireAdresse(l.adresse ?? '')
+    setLocataireCodePostal(l.codePostal ?? '')
+    setLocataireVille(l.ville ?? '')
     setSearchQuery('')
     setSearchResults([])
   }
@@ -260,6 +265,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
           ...saisie,
           telephoneLocataire: locataireTel,
           adresseLocataire: locataireAdresse,
+          codePostalLocataire: locataireCodePostal,
+          villeLocataire: locataireVille,
           heureArriveePrevue: heureArrivee,
           heureDepartPrevu: heureDepart,
           dateLimitePaiement,
@@ -275,6 +282,8 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
           ...saisie,
           telephoneLocataire: locataireTel || undefined,
           adresseLocataire: locataireAdresse || undefined,
+          codePostalLocataire: locataireCodePostal || undefined,
+          villeLocataire: locataireVille || undefined,
           heureArriveePrevue: heureArrivee || undefined,
           heureDepartPrevu: heureDepart || undefined,
           dateLimitePaiement: dateLimitePaiement || undefined,
@@ -403,7 +412,15 @@ export function NouveauSejour({ sejour, onEnregistre, onAnnuler }: Props = {}) {
           </div>
           <div className={styles.dformGroup}>
             <label className={styles.dformLabel} htmlFor="locataire-adresse">Adresse facturation</label>
-            <input id="locataire-adresse" className={styles.dformInput} type="text" value={locataireAdresse} onChange={(e) => setLocataireAdresse(e.target.value)} />
+            <input id="locataire-adresse" className={styles.dformInput} type="text" maxLength={500} autoComplete="off" value={locataireAdresse} onChange={(e) => setLocataireAdresse(e.target.value)} />
+          </div>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="locataire-code-postal">Code postal</label>
+            <input id="locataire-code-postal" className={styles.dformInput} type="text" maxLength={10} autoComplete="off" value={locataireCodePostal} onChange={(e) => setLocataireCodePostal(e.target.value)} />
+          </div>
+          <div className={styles.dformGroup}>
+            <label className={styles.dformLabel} htmlFor="locataire-ville">Ville</label>
+            <input id="locataire-ville" className={styles.dformInput} type="text" maxLength={100} autoComplete="off" value={locataireVille} onChange={(e) => setLocataireVille(e.target.value)} />
           </div>
           <div className={styles.dformGroup}>
             <label className={`${styles.dformLabel} requis`} htmlFor="date-arrivee">Arrivée</label>

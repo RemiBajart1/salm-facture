@@ -50,6 +50,8 @@ export interface Locataire {
   email: string
   telephone?: string
   adresse?: string
+  codePostal?: string
+  ville?: string
   createdAt?: string
 }
 
@@ -108,6 +110,8 @@ export interface Sejour {
   emailLocataire: string
   telephoneLocataire?: string
   adresseLocataire?: string
+  codePostalLocataire?: string
+  villeLocataire?: string
   dateArrivee: string
   dateDepart: string
   nbNuits: number
@@ -240,6 +244,8 @@ export interface CreateSejourRequest {
   emailLocataire: string
   telephoneLocataire?: string
   adresseLocataire?: string
+  codePostalLocataire?: string
+  villeLocataire?: string
   dateArrivee: string
   dateDepart: string
   heureArriveePrevue?: string
@@ -265,6 +271,8 @@ export interface UpdateSejourRequest {
   emailLocataire?: string
   telephoneLocataire?: string
   adresseLocataire?: string
+  codePostalLocataire?: string
+  villeLocataire?: string
   dateArrivee?: string
   dateDepart?: string
   heureArriveePrevue?: string
@@ -501,4 +509,12 @@ export interface DocumentHistorique extends DocumentFacture {
   remboursement?: { date: string; mode: ModePaiement } | null
   /** Avoir établi à l'annulation, acompte supérieur aux frais */
   annulation?: boolean
+}
+
+/** Coordonnées de facturation saisies avant d'établir la facture */
+export interface CoordonneesLocataire {
+  adresse: string
+  codePostal: string
+  ville: string
+  telephone: string
 }
