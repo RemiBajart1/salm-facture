@@ -273,3 +273,6 @@ Voir [§1.2](#12-règles-comptables--émission-paiement-correction).
 
 Un séjour d'août 2024 facturé en septembre 2024 ne doit pas être affecté si le Trésorier augmente les tarifs en octobre 2024 pour 2025. Les snapshots garantissent que la facture est un document légal immuable reflétant les conditions au moment du séjour.
 
+## Séjour déjà facturé hors LocaGest *(TODO)*
+
+Un séjour [repris](reprise_reservations.md#déjà-facturé-hors-locagest) avec cette marque n'accepte **aucune facture** (`409`), annulation comprise, et ne compte ni dans les totaux ni dans le CA.

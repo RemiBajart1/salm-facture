@@ -122,7 +122,7 @@ SES_FROM=noreply@ucjgsalm.org
 
 ## Réservation en ligne *(TODO)*
 
-Routes à définir : publiques (disponibilités, dépôt d'une demande) ; resp. location (dates indisponibles, prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web et les coordonnées déclarées.
+Routes à définir : publiques (disponibilités, dépôt d'une demande) ; resp. location (dates indisponibles, prévisualisation et reprise, choix « Mettre à jour / Garder la fiche »). La réponse séjour exposera l'origine web, les coordonnées déclarées et `facture_hors_locagest` ; la génération d'une facture répond `409` quand il est vrai.
 
 ## Saisie des effectifs
 
