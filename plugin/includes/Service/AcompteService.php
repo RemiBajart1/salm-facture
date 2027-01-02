@@ -7,6 +7,7 @@ namespace Locagest\Service;
 use Locagest\Repository\PaiementRepository;
 use Locagest\Utils\DateSaisie;
 use Locagest\Utils\Transaction;
+use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
 use Locagest\Utils\Exceptions\NotFoundException;
@@ -58,6 +59,7 @@ class AcompteService {
         [ $facture, $pdf ] = $this->facture_service->avant_facturation(
             $sejour_id,
             function ( array &$ecrits ) use ( $sejour_id, $acompte, $photos, $tresorier, &$obsoletes ) {
+                $this->exiger_sans_cb( $sejour_id );
                 $ancien  = $this->trouver( $sejour_id );
                 $chemins = [];
                 if ( ! $tresorier && ( $ancien || $this->facture_service->acompte_en_vigueur( $sejour_id ) ) ) {
@@ -98,6 +100,7 @@ class AcompteService {
         if ( ! $tresorier ) throw new ForbiddenException( "Seul le trésorier annule une facture d'acompte." );
 
         $obsoletes = $this->facture_service->avant_facturation( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
+            $this->exiger_sans_cb( $sejour_id );
             $ancien = $this->trouver( $sejour_id )
                 ?? throw new NotFoundException( "Aucun acompte pour le séjour #$sejour_id." );
             $this->paiement_repo->delete( (int) $ancien['id'] );
@@ -111,9 +114,18 @@ class AcompteService {
 
     private function trouver( int $sejour_id ): ?array {
         foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
-            if ( ( $paiement['type'] ?? '' ) === 'ACOMPTE' ) return $paiement;
+            if ( ( $paiement['type'] ?? '' ) === 'ACOMPTE' && ( $paiement['mode'] ?? '' ) !== 'CB' ) return $paiement;
         }
         return null;
+    }
+
+    /** Un paiement CB ne se remplace ni ne se supprime par une saisie. */
+    private function exiger_sans_cb( int $sejour_id ): void {
+        foreach ( $this->paiement_repo->find_by_sejour( $sejour_id ) as $paiement ) {
+            if ( ( $paiement['type'] ?? '' ) === 'ACOMPTE' && ( $paiement['mode'] ?? '' ) === 'CB' ) {
+                throw new ConflictException( "L'acompte est payé par carte : il ne se saisit pas à la main." );
+            }
+        }
     }
 
     private static function photos( array $paiement ): array {

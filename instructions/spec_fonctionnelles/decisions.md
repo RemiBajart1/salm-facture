@@ -222,4 +222,5 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Le gardien peut-il encaisser un chèque ou des espèces partiels ? | Oui. |
 | Qui peut « Vérifier le paiement » ? | Resp. location, gardien et trésorier. |
 | Comment le PDF désigne-t-il une CB ? | « Paiement CB ». |
+| Où saisir les identifiants HelloAsso ? | Par le développeur dans `wp-config.php`, sans écran ni chiffrement (remplace la saisie par le trésorier). |
 | CB qui couvre une facture en cours de correction ? | Exceptionnel (l'état des lieux précède la facture) : pas de règle spéciale, elle passe `PAYEE` et le trésorier poursuit. |

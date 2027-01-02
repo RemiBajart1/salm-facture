@@ -43,7 +43,7 @@ export function ReservationGardien({ sejourId }: { sejourId: string }) {
     ['Départ', horaire(sejour.dateDepart, sejour.heureDepartPrevu)],
     ['Durée', formatDuree(sejour.nbNuits)],
     ['Forfait minimum', `${sejour.minPersonnesTotal} personnes`],
-    ['Mode de paiement', sejour.modePaiement && { CHEQUE: 'Chèque', VIREMENT: 'Virement', ESPECES: 'Espèces' }[sejour.modePaiement]],
+    ['Mode de paiement', sejour.modePaiement && { CHEQUE: 'Chèque', VIREMENT: 'Virement', ESPECES: 'Espèces', CB: 'Carte' }[sejour.modePaiement]],
     ['Particularités', sejour.optionsPresaisies],
     ['Notes internes', sejour.notesInternes],
   ]
