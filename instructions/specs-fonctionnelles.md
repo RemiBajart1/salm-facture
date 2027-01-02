@@ -20,6 +20,10 @@ Le trésorier et le responsable location peuvent aussi être gardiens. Les rôle
 
 Dans l'administration WordPress, LocaGest est accessible par le menu de gauche et par la barre du haut, pour les comptes ayant un rôle LocaGest.
 
+Pour le responsable location, le trésorier et l'administrateur, le bouton de la barre du haut déroule un accès direct aux pages de leurs rôles (les comptes multi-rôles voient toutes leurs pages, dont « Mes séjours » s'ils sont aussi gardiens). Le gardien seul a un simple lien.
+
+> **Règle pour toute évolution :** chaque nouvelle page ou nouvel onglet (ajout, renommage, suppression, changement de droits) doit être répercuté dans ce menu (`Plugin::PAGES_PAR_ROLE`).
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

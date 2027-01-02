@@ -51,6 +51,7 @@ class PageAdminTest extends LocagestUnitTestCase {
         }
         Functions\when( 'is_admin' )->justReturn( true );
         Functions\when( 'admin_url' )->returnArg();
+        Functions\when( 'sanitize_key' )->returnArg();
         return new \WP_Admin_Bar();
     }
 
@@ -70,5 +71,26 @@ class PageAdminTest extends LocagestUnitTestCase {
         $this->plugin()->ajouter_lien_barre_admin( $barre );
 
         $this->assertSame( [], $barre->noeuds );
+    }
+
+    public function test_le_menu_deroulant_ne_propose_que_les_pages_des_roles_du_compte(): void {
+        $this->connecter( [ 'locagest_tresorier', 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $liens = array_column( $barre->noeuds, 'href' );
+        $this->assertContains( 'admin.php?page=locagest#/admin?onglet=dashboard', $liens );
+        $this->assertContains( 'admin.php?page=locagest#/gardien', $liens );
+        $this->assertStringNotContainsString( '/responsable', implode( ' ', $liens ) );
+    }
+
+    public function test_le_gardien_seul_n_a_pas_de_menu_deroulant(): void {
+        $this->connecter( [ 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertCount( 1, $barre->noeuds );
     }
 }
