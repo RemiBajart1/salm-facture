@@ -51,6 +51,10 @@ class VersionTest(unittest.TestCase):
         self.assertEqual(["Un écran de plus.", "Un autre."], lignes_section(corps, "Note de version"))
         self.assertEqual([], lignes_section(None, "Note de version"))
 
+    def test_une_ligne_commencant_par_un_numero_n_est_pas_un_titre(self):
+        corps = "## Note de version\n#42 corrigé.\nSuite."
+        self.assertEqual(["#42 corrigé.", "Suite."], lignes_section(corps, "Note de version"))
+
     def test_en_bref(self):
         prs = [pr(5, "fix: b", "## Note de version\n- B."), pr(4, "feat: a", "## Note de version\nA."),
                pr(6, "chore: c")]
