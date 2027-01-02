@@ -63,6 +63,7 @@ Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vo
 - [ ] Créer une page contenant `[locagest_gardien]` : en gardien, saisir un séjour complet sur téléphone et ordinateur.
 - [ ] Vérifier que l'en-tête, le menu et le pied de page du thème sont inchangés, et que l'application reste lisible.
 - [ ] Vérifier que la page LocaGest de l'administration reste correcte (marges et fond).
+- [ ] Sur téléphone, avec le thème réel : dans Travaux, le texte choisi dans les listes (statut, lieu, pièce) est entièrement lisible.
 - [ ] Avec le thème réel : boutons, champs et titres gardent leurs marges et dimensions (le thème peut l'emporter sur la réinitialisation).
 - [ ] Pas de grand défilement vide sous l'en-tête du thème (la vue occupe au moins la hauteur de l'écran).
 - [ ] Visiteur non connecté : le lien de connexion ramène sur la page.

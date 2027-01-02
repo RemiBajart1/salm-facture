@@ -81,6 +81,15 @@
   font-family: 'Source Sans 3', sans-serif;
 }
 
+/* Listes déroulantes : une hauteur imposée par le thème de la page ou par WordPress
+   rognerait le texte choisi. L'identifiant l'emporte sur leurs sélecteurs. */
+#locagest-root select {
+  height: auto;
+  min-height: 44px;
+  max-width: 100%;
+  line-height: 1.4;
+}
+
 /* ── Btn primaire global (réutilisé dans plusieurs composants) ── */
 :where(#locagest-root) .btn-primary {
   background: var(--forest);
