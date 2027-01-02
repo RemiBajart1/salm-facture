@@ -36,7 +36,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - L'ancienne reste valable tant que la nouvelle n'est pas établie : on ouvre une correction (la saisie se déverrouille), puis on établit la nouvelle facture ou on abandonne. L'encaissement est suspendu entre-temps.
 
 #### Corriger une facture `PAYEE`
-**Le trésorier seul**, y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
+**Le trésorier seul** (hors annulation de réservation, voir « Annulation et remboursement »), y compris pour une casse découverte après le règlement. La facture payée ne se remplace pas : on émet un document complémentaire. Le trésorier ouvre la correction, corrige la saisie (réservée à lui pendant ce temps), puis choisit le motif : montant erroné (l'application déduit avoir ou complément de l'écart) ou erreur administrative (les montants facturés sont repris tels quels, la saisie est ignorée).
 - Toute correction garde les tarifs d'énergie et de taxe de la facture, même s'ils ont changé depuis.
 - Le resp. location et le trésorier peuvent, pendant une correction, changer le nom et l'adresse du destinataire ; c'est la seule correction possible ici sur une facture d'annulation.
 - Avoirs et factures se compensent : quand rien n'est plus dû, aucun document ne reste « à régler » ni « à rembourser ».
@@ -53,7 +53,7 @@ En résumé, une facture `EMISE` ou `PAYEE` est un document légal figé, reflé
 - Numéro chronologique dans une série dédiée et continue, `AV-AAAA-NNN`.
 - « Avoir sur facture n° FAC-AAAA-NNN du JJ/MM/AAAA ».
 - Montants négatifs, ou « Net à créditer », avec HT, taux de TVA et TTC selon le régime de l'association.
-- Date, mode et référence du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
+- Date, mode (chèque ou virement) et coordonnées du remboursement notés par le trésorier ; l'avoir est alors réémis avec ces mentions.
 
 #### TVA
 L'association est en franchise de TVA. La mention portée sur les factures est modifiable par le trésorier (configuration `mention_tva`), par défaut « TVA non applicable, art. 293 B du CGI ». La référence est à confirmer par le trésorier.
@@ -72,8 +72,13 @@ Extraits de recherche seulement, les textes complets n'ont pas été lus : à fa
 - Une **facture d'acompte** est établie à ce moment (série `FAC`, payée dès son émission), envoyée au locataire si la case est cochée (cochée par défaut). Elle ne verrouille pas la saisie du séjour.
 - Elle n'est jamais modifiée. Correction (**trésorier seul**) : une nouvelle facture d'acompte « annule et remplace ». Suppression (**trésorier seul**) : un avoir.
 - La facture du séjour déduit l'acompte par une ligne négative « Acompte versé – facture FAC-AAAA-NNN ». L'acompte ne change plus ensuite.
-- Annulation sans frais : un avoir solde la facture d'acompte, à rembourser (**trésorier seul**). Annulation « acompte seul » ou « base forfaitaire » : la facture d'annulation le déduit.
-- Une demande non confirmée ne peut pas être annulée tant qu'une facture d'acompte est active.
+
+#### Annulation et remboursement
+- Le resp. location **annule seul**, dans tous les cas (acompte reçu ou non, facture payée comprise). L'avoir est émis automatiquement. Cette règle prime sur « correction d'une facture payée : trésorier seul », qui reste vraie hors annulation.
+- Sans frais : un avoir solde la facture d'acompte (et la facture du séjour s'il y en a une).
+- Avec frais (« acompte seul » ou « base forfaitaire ») : la facture d'annulation déduit l'acompte. Si l'acompte dépasse les frais, un **avoir de la différence** est établi à la place.
+- Demande non confirmée : « Annuler la demande » ; si un acompte est facturé, un avoir est émis.
+- **Seul le trésorier rembourse** un avoir : chèque ou virement, date (non future), coordonnées du paiement facultatives. L'avoir est alors indiqué « remboursé ».
 
 #### Historique
 Resp. location, trésorier et gardien voient tous les documents d'un séjour : factures d'acompte, factures (« annulée et remplacée par … »), compléments, avoirs, chacun avec son PDF.

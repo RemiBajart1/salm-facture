@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Locagest\Service;
 
 use Locagest\Repository\PaiementRepository;
+use Locagest\Utils\DateSaisie;
 use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\ForbiddenException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -133,11 +134,7 @@ class AcompteService {
         if ( ! in_array( $data['mode'] ?? '', self::MODES, true ) ) {
             throw new InvalidInputException( 'Mode attendu : CHEQUE ou VIREMENT.' );
         }
-        $date = (string) ( $data['date_paiement'] ?? '' );
-        $lue  = \DateTimeImmutable::createFromFormat( '!Y-m-d', $date );
-        if ( ! $lue || $lue->format( 'Y-m-d' ) !== $date || $date > current_time( 'Y-m-d' ) ) {
-            throw new InvalidInputException( "La date de réception est obligatoire et ne peut pas être future." );
-        }
+        $date = DateSaisie::passee( $data['date_paiement'] ?? '', 'de réception' );
         return [
             'montant'       => round( (float) $montant, 2 ),
             'mode'          => $data['mode'],

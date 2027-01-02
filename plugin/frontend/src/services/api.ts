@@ -511,8 +511,9 @@ export const sejourApi = {
   abandonnerCorrection: (id: string) =>
     request<void>('DELETE', `/sejours/${id}/facture/correction`),
 
-  rembourserAvoir: (id: string, avoirId: string, data: { mode: ModePaiement; reference?: string }) =>
-    request<void>('POST', `/sejours/${id}/facture/avoirs/${avoirId}/rembourser`, data),
+  rembourserAvoir: (id: string, avoirId: string, data: { mode: ModePaiement; date: string; reference?: string }) =>
+    request<void>('POST', `/sejours/${id}/facture/avoirs/${avoirId}/rembourser`,
+      { mode: data.mode, date_paiement: data.date, reference: data.reference }),
 
   addPaiement: async (id: string, data: CreatePaiementRequest) =>
     mapPaiement(await request<unknown>('POST', `/sejours/${id}/paiements`, toWPCreatePaiement(data))),
@@ -823,6 +824,7 @@ export const acompteApi = {
       id: String(d.id), numero: d.numero, type: d.type, statut: d.statut,
       montantTotal: Number(d.montant_total), dateEmission: d.date_emission, pdfUrl: d.pdf_url ?? null,
       remplaceePar: d.remplacee_par ?? null, avoirs: d.avoirs ?? [],
+      remboursement: d.remboursement ?? null, annulation: !!d.annulation,
     })),
 
   supprimer: async (sejourId: string) =>

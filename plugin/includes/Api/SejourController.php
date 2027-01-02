@@ -317,8 +317,7 @@ class SejourController {
                 $id,
                 (string) ( $data['facturation'] ?? '' ),
                 ! empty( $data['avec_energie'] ),
-                ! empty( $data['envoyer_email'] ),
-                $this->est_tresorier( $request )
+                ! empty( $data['envoyer_email'] )
             );
             AuditLog::log( $request, 'sejour.annuler', [ 'sejour_id' => $id, 'numero' => $facture['numero'] ?? null, 'facturation' => $data['facturation'] ] );
             return $facture;

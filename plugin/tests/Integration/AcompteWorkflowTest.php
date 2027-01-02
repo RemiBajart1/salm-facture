@@ -50,12 +50,49 @@ class AcompteWorkflowTest extends LocagestIntegrationTestCase {
         $id       = (int) $sejour['id'];
         $this->acompte_service()->enregistrer( $id, $this->saisie_acompte( 300 ), [], false, false );
 
-        $factures->annuler( $id, 'SANS_FRAIS', false, false, true );
+        $factures->annuler( $id, 'SANS_FRAIS', false, false );
 
         $historique = $factures->historique( $id );
         $this->assertSame( [ 'ACOMPTE', 'AVOIR' ], array_column( $historique, 'type' ) );
         $this->assertSame( 'EMISE', $historique[1]['statut'] );
         $this->assertSame( -300.0, (float) $historique[1]['montant_total'] );
+    }
+
+    public function test_annuler_une_demande_rend_l_acompte_par_un_avoir(): void {
+        $plugin = $this->make_plugin();
+        $sejour = $plugin->sejour_service()->creer( [
+            'date_debut' => '2025-07-11', 'date_fin' => '2025-07-13',
+            'categories' => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ], 'tarif_forfait_categorie_id' => 1,
+        ] );
+        $id = (int) $sejour['id'];
+        $this->acompte_service()->enregistrer( $id, $this->saisie_acompte( 300 ), [], false, false );
+
+        $avoir = $plugin->facture_service()->annuler( $id, 'SANS_FRAIS', false, false );
+
+        $this->assertSame( -300.0, (float) $avoir['montant_total'] );
+        $detail = $plugin->sejour_service()->get_detail( $id );
+        $this->assertSame( 'ANNULE', $detail['statut'] );
+        $this->assertTrue( ! empty( $detail['annule_non_confirme'] ) );
+    }
+
+    public function test_acompte_superieur_aux_frais_avoir_rembourse_par_le_tresorier(): void {
+        $factures = $this->make_plugin()->facture_service();
+        $id       = (int) $this->sejour_saisi()['id'];
+        // Frais d'annulation : acompte retenu, 50 % de 40 × 18 € × 2 nuits = 720 €
+        $this->acompte_service()->enregistrer( $id, $this->saisie_acompte( 900 ), [], false, false );
+
+        $avoir = $factures->annuler( $id, 'ACOMPTE', false, false );
+        $this->assertSame( -180.0, (float) $avoir['montant_total'] );
+
+        $factures->rembourser( $id, (int) $avoir['id'], [ 'mode' => 'VIREMENT', 'date_paiement' => '2025-07-01', 'reference' => 'FR76' ] );
+
+        $dernier = $factures->historique( $id )[1];
+        $this->assertSame( 'PAYEE', $dernier['statut'] );
+        $this->assertTrue( $dernier['annulation'] );
+        $this->assertSame( [ 'date' => '2025-07-01', 'mode' => 'VIREMENT' ], $dernier['remboursement'] );
+
+        $this->expectException( ConflictException::class );
+        $factures->annuler( $id, 'ACOMPTE', false, false );
     }
 
     private function acompte_service(): AcompteService {

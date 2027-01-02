@@ -20,7 +20,7 @@
 | `GET` | `/api/v1/sejours/{id}/lignes` | tous | Toutes les lignes du séjour |
 | `POST` | `/api/v1/sejours/{id}/facture` | gardien, resp, trésorier | Établir la facture, ou le document qui la corrige. `{envoyer_email, motif?}` ; `motif` (`MONTANT` ou `ADMINISTRATIF`) pour une facture `PAYEE` (trésorier) |
 | `POST` `DELETE` | `/api/v1/sejours/{id}/facture/correction` | gardien, resp, trésorier (facture `PAYEE` : trésorier) | Ouvrir ou abandonner la correction |
-| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode, reference?}` |
+| `POST` | `/api/v1/sejours/{id}/facture/avoirs/{aid}/rembourser` | trésorier | `{mode: CHEQUE\|VIREMENT, date_paiement, reference?}` |
 | `POST` | `/api/v1/sejours/{id}/facture/regler` | gardien, resp, trésorier (`VIREMENT` : trésorier) | `multipart/form-data` : `mode` = `CHEQUE`, `ESPECES` ou `VIREMENT`, `reference`, `photo[]` (obligatoire pour un chèque). Encaisse le solde : la facture devient `PAYEE` |
 | `GET` | `/api/v1/sejours/{id}/facture` | tous | Facture en cours, avec `solde`, `correction_ouverte`, `correction_tardive` (première émission de plus de 4 h) et `documents` (factures, avoirs, compléments et leurs PDF) |
 | `POST` | `/api/v1/sejours/{id}/facture/renvoyer` | resp, trésorier | Renvoyer par e-mail le dernier document établi |
@@ -139,5 +139,5 @@ Toutes les nuits sont obligatoires ; adultes + enfants = total de la nuit ; les 
 La correction s'ouvre par `POST /sejours/{id}/facture/correction`. Pendant celle d'une facture `PAYEE`, la saisie est refusée (`403`) à tout autre que le trésorier.
 `DELETE /sejours/{id}/supplements/{ligneId}` retire un supplément (mêmes rôles que l'ajout ; `409` si facture émise).
 `GET /sejours/{id}/lignes` renvoie les lignes de la facture émise, sinon un aperçu recalculé sur la saisie actuelle.
-`POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier ; facture déjà payée : trésorier) annule une réservation confirmée et établit sa facture. `SANS_FRAIS` : aucune facture, ou un avoir total s'il en existait une.
+`POST /sejours/{id}/annuler` `{ facturation: "SANS_FRAIS"|"ACOMPTE"|"BASE", avec_energie, envoyer_email }` (resp. location et trésorier) annule une réservation confirmée et établit sa facture ou son avoir (acompte supérieur aux frais). Une demande non confirmée s'annule en `SANS_FRAIS`. `SANS_FRAIS` : aucune facture, ou un avoir total s'il en existait une.
 `GET /sejours*` expose `facture_en_correction` (numéro) tant qu'un séjour est « En correction », et `facture_active` (numéro de la facture émise ou payée).

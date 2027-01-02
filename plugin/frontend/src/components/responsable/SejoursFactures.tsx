@@ -12,7 +12,7 @@ import { formatEuros } from '../../utils/calcul'
 import { useAuth } from '../../contexts/AuthContext'
 import { AlerteChevauchement } from './AlerteChevauchement'
 import { StatistiquesSejoursCartes } from './StatistiquesSejoursCartes'
-import { formatDateCourt } from '../../utils/dates'
+import { aujourdhui, formatDateCourt } from '../../utils/dates'
 import { AcompteSection } from './AcompteSection'
 import { BonReservationSection } from './BonReservationSection'
 import { ModifierSejour } from './ModifierSejour'
@@ -77,7 +77,7 @@ export function SejoursFactures() {
   const confirmationListe = useRef<HTMLOutputElement>(null)
   // Le bouton « Virement reçu » disparaît : le focus va sur la confirmation.
   useEffect(() => { if (listeMsg) confirmationListe.current?.focus() }, [listeMsg])
-  const [remboursements, setRemboursements] = useState<Record<string, { mode?: ModePaiement; reference?: string }>>({})
+  const [remboursements, setRemboursements] = useState<Record<string, { mode?: ModePaiement; date?: string; reference?: string }>>({})
 
   // Le spinner n'est affiché qu'au premier chargement : la saisie de la recherche garde le focus
   useEffect(() => {
@@ -241,18 +241,18 @@ export function SejoursFactures() {
     setActionMsg('Séjour mis à jour.')
   }
 
-  const saisieRemboursement = (avoir: DocumentFacture) => ({ mode: 'VIREMENT' as ModePaiement, reference: '', ...remboursements[avoir.id] })
-  const saisirRemboursement = (avoir: DocumentFacture, saisie: { mode?: ModePaiement; reference?: string }) =>
+  const saisieRemboursement = (avoir: DocumentFacture) => ({ mode: 'VIREMENT' as ModePaiement, date: aujourdhui(), reference: '', ...remboursements[avoir.id] })
+  const saisirRemboursement = (avoir: DocumentFacture, saisie: { mode?: ModePaiement; date?: string; reference?: string }) =>
     setRemboursements((prev) => ({ ...prev, [avoir.id]: { ...prev[avoir.id], ...saisie } }))
 
   const rembourser = async (avoir: DocumentFacture) => {
-    const { mode, reference } = saisieRemboursement(avoir)
+    const { mode, date, reference } = saisieRemboursement(avoir)
     if (!detail) return
     const montant = formatEuros(-avoir.montantTotal)
     if (!window.confirm(`Confirmer le remboursement de ${montant} par ${MODES[mode]} (${avoir.numero}) ?`)) return
     setActionError(null)
     try {
-      await sejourApi.rembourserAvoir(detail.id, avoir.id, { mode, reference })
+      await sejourApi.rembourserAvoir(detail.id, avoir.id, { mode, date, reference })
       setRemboursements(({ [avoir.id]: _fait, ...reste }) => reste)
       await openDetail(detail)
       setActionMsg('Remboursement enregistré.')
@@ -757,11 +757,14 @@ export function SejoursFactures() {
                           <select className={styles.dformInput} value={saisieRemboursement(avoir).mode} onChange={(e) => saisirRemboursement(avoir, { mode: e.target.value as ModePaiement })}>
                             <option value="VIREMENT">Virement</option>
                             <option value="CHEQUE">Chèque</option>
-                            <option value="ESPECES">Espèces</option>
                           </select>
                         </label>
                         <label>
-                          Référence{' '}
+                          Date{' '}
+                          <input type="date" required max={aujourdhui()} className={styles.dformInput} value={saisieRemboursement(avoir).date} onChange={(e) => saisirRemboursement(avoir, { date: e.target.value })} />
+                        </label>
+                        <label>
+                          Coordonnées du paiement (facultatif){' '}
                           <input className={styles.dformInput} value={saisieRemboursement(avoir).reference} onChange={(e) => saisirRemboursement(avoir, { reference: e.target.value })} />
                         </label>
                         <button type="button" className={styles.tblEdit} onClick={() => rembourser(avoir)}>

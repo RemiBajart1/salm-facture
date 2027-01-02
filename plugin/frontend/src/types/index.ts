@@ -434,4 +434,8 @@ export interface DocumentHistorique extends DocumentFacture {
   remplaceePar: string | null
   /** Numéros des avoirs établis sur ce document */
   avoirs: string[]
+  /** Avoir remboursé : date et mode notés par le trésorier */
+  remboursement?: { date: string; mode: ModePaiement } | null
+  /** Avoir établi à l'annulation, acompte supérieur aux frais */
+  annulation?: boolean
 }

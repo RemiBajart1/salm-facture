@@ -13,7 +13,9 @@ function etat(d: DocumentHistorique) {
   if (d.statut === 'INVALIDE') return d.remplaceePar ? `annulée et remplacée par ${d.remplaceePar}` : 'annulée'
   if (d.avoirs.length > 0) return `avoir ${d.avoirs.join(', ')}`
   if (d.statut === 'EMISE') return d.type === 'AVOIR' ? 'à rembourser' : 'à régler'
-  return d.type === 'AVOIR' ? 'soldé' : 'payée'
+  if (d.type !== 'AVOIR') return 'payée'
+  if (!d.remboursement) return 'soldé'
+  return `remboursé le ${formatDateCourt(d.remboursement.date)} par ${d.remboursement.mode === 'VIREMENT' ? 'virement' : 'chèque'}`
 }
 
 /** Historique des factures d'un séjour. `version` change quand un document a pu être établi. */

@@ -44,4 +44,25 @@ describe('AnnulerSejour', () => {
     )
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('annule seul une demande non confirmée', async () => {
+    const onChange = vi.fn()
+    let body: unknown
+    server.use(http.post('/wp-json/locagest/v1/sejours/1/annuler', async ({ request }) => {
+      body = await request.json()
+      return HttpResponse.json({})
+    }))
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<AnnulerSejour sejour={{ ...sejour, statut: 'NON_CONFIRME' }} facture={null} onChange={onChange} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Annuler la demande' }))
+
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+    expect(body).toMatchObject({ facturation: 'SANS_FRAIS' })
+  })
+
+  it('laisse le resp. location annuler un séjour à facture payée', () => {
+    render(<AnnulerSejour sejour={sejour} facture={{ statut: 'PAYEE' } as Facture} onChange={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Annuler la réservation' })).toBeInTheDocument()
+  })
 })

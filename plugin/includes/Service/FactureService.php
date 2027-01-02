@@ -6,6 +6,7 @@ namespace Locagest\Service;
 
 use Locagest\Domain\Enums\StatutFacture;
 use Locagest\Utils\Crypto;
+use Locagest\Utils\DateSaisie;
 use Locagest\Utils\Transaction;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\ForbiddenException;
@@ -120,7 +121,7 @@ class FactureService {
         $documents = $this->facture_repo->find_documents( $sejour_id );
         $annulees  = [];
         foreach ( $documents as $d ) {
-            if ( $d['type'] === 'AVOIR' ) $annulees[] = (int) ( $d['facture_origine_id'] ?? 0 );
+            if ( $d['type'] === 'AVOIR' && self::est_document_acompte( $d ) ) $annulees[] = (int) ( $d['facture_origine_id'] ?? 0 );
         }
         $actives = array_filter( $documents, fn( $d ) => $d['type'] === 'ACOMPTE' && ! in_array( (int) $d['id'], $annulees, true ) );
         return $actives ? end( $actives ) : null;
@@ -172,7 +173,8 @@ class FactureService {
     /** Tous les documents émis pour un séjour, remplacés compris, du plus ancien au plus récent. */
     public function historique( int $sejour_id ): array {
         $documents = $this->facture_repo->find_historique( $sejour_id );
-        return array_map( function ( array $d ) use ( $documents ): array {
+        $paiements = $this->paiement_repo->find_by_sejour( $sejour_id );
+        return array_map( function ( array $d ) use ( $documents, $paiements ): array {
             $remplacee_par = null;
             $avoirs        = [];
             foreach ( $documents as $autre ) {
@@ -180,8 +182,16 @@ class FactureService {
                 if ( $autre['type'] === 'AVOIR' ) $avoirs[] = $autre['numero'];
                 elseif ( $d['statut'] === 'INVALIDE' && $autre['type'] === $d['type'] ) $remplacee_par = $autre['numero'];
             }
+            // Sans la référence : les coordonnées de paiement ne sont pas pour tous les lecteurs.
+            $remboursement = null;
+            foreach ( $paiements as $p ) {
+                if ( $d['type'] === 'AVOIR' && ( $p['notes'] ?? '' ) === 'Remboursement ' . $d['numero'] ) {
+                    $remboursement = [ 'date' => $p['date_paiement'], 'mode' => $p['mode'] ];
+                }
+            }
             return array_intersect_key( $d, array_flip( [ 'id', 'numero', 'type', 'statut', 'montant_total', 'date_emission' ] ) )
                 + [ 'remplacee_par' => $remplacee_par, 'avoirs' => $avoirs,
+                    'remboursement' => $remboursement, 'annulation' => self::est_avoir_d_annulation( $d ),
                     'pdf_url' => $this->file_service->url_temporaire( $d['pdf_path'] ) ];
         }, $documents );
     }
@@ -198,6 +208,14 @@ class FactureService {
             'prix_unitaire' => $montant,
             'prix_total'    => $montant,
         ] ];
+    }
+
+    /** Avoir qui porte à la fois des frais d'annulation et la déduction de l'acompte. */
+    private static function est_avoir_d_annulation( array $document ): bool {
+        return ( $document['type'] ?? '' ) === 'AVOIR' && (bool) array_filter(
+            self::lignes_figees( $document ),
+            fn( $l ) => $l['type_ligne'] === 'ACOMPTE' && (float) $l['prix_total'] < 0
+        );
     }
 
     /** Facture d'acompte ou son avoir : toutes leurs lignes sont de l'acompte. */
@@ -273,9 +291,13 @@ class FactureService {
     /** Le trésorier note le remboursement d'un avoir. */
     public function rembourser( int $sejour_id, int $avoir_id, array $data ): array {
         Crypto::exiger_cle();
-        $mode = $this->exiger_mode( $data['mode'] ?? '' );
+        $mode = $data['mode'] ?? '';
+        if ( ! in_array( $mode, [ 'CHEQUE', 'VIREMENT' ], true ) ) {
+            throw new InvalidInputException( 'Mode de remboursement attendu : CHEQUE ou VIREMENT.' );
+        }
+        $date = DateSaisie::passee( $data['date_paiement'] ?? '', 'du remboursement' );
 
-        return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $avoir_id, $mode, $data ) {
+        return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $avoir_id, $mode, $date, $data ) {
             $avoir = $this->facture_repo->find_by_id( $avoir_id );
             if ( ! $avoir || (int) $avoir['sejour_id'] !== $sejour_id || $avoir['type'] !== 'AVOIR' ) {
                 throw new NotFoundException( "Avoir #$avoir_id introuvable pour ce séjour." );
@@ -290,8 +312,8 @@ class FactureService {
                 // Négatif : c'est l'association qui rend l'argent.
                 'montant'       => $montant,
                 'mode'          => $mode,
-                'reference'     => (string) ( $data['reference'] ?? '' ),
-                'date_paiement' => current_time( 'Y-m-d' ),
+                'reference'     => mb_substr( trim( (string) ( $data['reference'] ?? '' ) ), 0, 100 ),
+                'date_paiement' => $date,
                 'notes'         => 'Remboursement ' . $avoir['numero'],
             ];
             Transaction::verifier( $this->paiement_repo->create( $paiement ) ?: false );
@@ -306,7 +328,7 @@ class FactureService {
      * forfaitaire avec ou sans énergie). Ni suppléments ni taxe de séjour. Une facture déjà établie
      * est corrigée selon les mêmes règles que les autres.
      */
-    public function annuler( int $sejour_id, string $facturation, bool $avec_energie, bool $envoyer_email, bool $tresorier = false ): array {
+    public function annuler( int $sejour_id, string $facturation, bool $avec_energie, bool $envoyer_email ): array {
         if ( ! in_array( $facturation, [ 'SANS_FRAIS', 'ACOMPTE', 'BASE' ], true ) ) {
             throw new InvalidInputException( 'Facturation attendue : SANS_FRAIS, ACOMPTE ou BASE.' );
         }
@@ -314,18 +336,18 @@ class FactureService {
         Crypto::exiger_cle();
         $sejour = $this->sejour_service->get_detail( $sejour_id );
         if ( SejourService::jamais_confirme( $sejour ) ) {
-            throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
+            if ( $sejour['statut'] !== 'NON_CONFIRME' || $facturation !== 'SANS_FRAIS' ) {
+                throw new InvalidInputException( "Réservation jamais confirmée : rien n'est à facturer." );
+            }
+            return $this->annuler_demande( $sejour_id, $envoyer_email );
         }
         $config = $this->config_repo->get_all();
 
         $resultat = $this->tout_ou_rien(
             $sejour_id,
-            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie, $tresorier ) {
-                $acompte = $facturation === 'SANS_FRAIS' ? $this->acompte_en_vigueur( (int) $sejour['id'] ) : null;
-                if ( $acompte && ! $tresorier ) {
-                    throw new ForbiddenException( "Un acompte est facturé : seul le trésorier peut annuler sans frais." );
-                }
-                $document = $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $tresorier, $ecrits );
+            function ( array &$ecrits ) use ( $sejour, $config, $facturation, $avec_energie ) {
+                $acompte  = $facturation === 'SANS_FRAIS' ? $this->acompte_en_vigueur( (int) $sejour['id'] ) : null;
+                $document = $this->etablir_annulation( $sejour, $config, $facturation, $avec_energie, $ecrits );
                 if ( ! $acompte ) return $document;
                 // Sans frais : l'acompte est à rendre.
                 $avoir = $this->annuler_acompte( (int) $sejour['id'], $ecrits, solde: false );
@@ -337,16 +359,23 @@ class FactureService {
         return $facture ? $this->envoyer( $facture, $pdf_content, $envoyer_email ) : [ 'message' => 'Réservation annulée.' ];
     }
 
+    /** Demande jamais confirmée : seul un acompte déjà facturé reste à rendre. */
+    private function annuler_demande( int $sejour_id, bool $envoyer_email ): array {
+        [ $avoir, $pdf_content ] = $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id ) {
+            $this->sejour_service->marquer_annule( $sejour_id, true );
+            return $this->annuler_acompte( $sejour_id, $ecrits, solde: false );
+        } );
+        return $avoir ? $this->envoyer( $avoir, $pdf_content, $envoyer_email ) : [ 'message' => 'Demande annulée.' ];
+    }
+
     /** @return array [ document établi ou null, son PDF ] */
-    private function etablir_annulation( array $sejour, array $config, string $facturation, bool $avec_energie, bool $tresorier, array &$ecrits ): array {
+    private function etablir_annulation( array $sejour, array $config, string $facturation, bool $avec_energie, array &$ecrits ): array {
         $sejour_id = (int) $sejour['id'];
         $existante = $this->facture_en_vigueur( $sejour_id );
-        if ( $existante && $existante['statut'] === 'PAYEE' && ! $tresorier ) {
-            throw new ForbiddenException( 'La facture est payée : seul le trésorier peut la corriger.' );
-        }
-        // De même après un avoir total, tant que de l'argent a été reçu.
-        if ( ! $tresorier && ! $existante && $this->annulee_par_avoir( $sejour_id ) && $this->paiement_repo->find_by_sejour( $sejour_id ) ) {
-            throw new ForbiddenException( 'Des paiements ont été reçus : seul le trésorier peut refacturer.' );
+        foreach ( $this->facture_repo->find_documents( $sejour_id ) as $document ) {
+            if ( self::est_avoir_d_annulation( $document ) ) {
+                throw new ConflictException( "L'avoir d'annulation est déjà établi." );
+            }
         }
         if ( $facturation === 'BASE' && FactureCalculService::est_a_la_journee( $sejour ) ) {
             throw new InvalidInputException( "Journée sans nuitée : seul l'acompte est facturable." );
@@ -365,6 +394,11 @@ class FactureService {
                 return [ null, '' ];
             }
             return $this->corriger_facture_payee( $sejour, $config, $existante, $lignes, true, 'MONTANT', $ecrits );
+        }
+        // Acompte supérieur aux frais : la différence est à rendre, donc un avoir.
+        if ( $lignes && self::montants( $lignes )['montant_total'] < 0 ) {
+            if ( $existante ) $this->facture_repo->update( (int) $existante['id'], [ 'statut' => 'INVALIDE', 'correction_ouverte_le' => null ] );
+            return $this->emettre_document( 'AVOIR', $sejour, $config, $lignes, $this->acompte_en_vigueur( $sejour_id ), $ecrits );
         }
         if ( $lignes ) return $this->emettre_facture( $sejour, $config, $existante, $lignes, $ecrits );
         // Sans frais : une facture émise ne disparaît pas, un avoir la solde.
