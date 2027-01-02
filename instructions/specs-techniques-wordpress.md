@@ -384,3 +384,23 @@ WordPress impose MySQL/MariaDB. Les agrégats multi-tarifs (prix moyen pondéré
 ### Pourquoi DOMPDF pour les PDFs ?
 
 Bibliothèque PHP pure, sans dépendance système, installable via Composer. Génération depuis un template HTML/CSS, ce qui simplifie la mise en page avec la charte UCJG Salm.
+
+## Signalement de bug (issues GitHub)
+
+Constantes de `wp-config.php`, facultatives (sans elles, le signalement est désactivé) :
+
+```php
+define('LOCAGEST_GITHUB_REPO', 'RemiBajart1/salm-facture');
+define('LOCAGEST_GITHUB_TOKEN', 'jeton du compte technique');
+```
+
+Compte technique : un compte GitHub dédié, **non** collaborateur du dépôt, avec un jeton *classic* limité à
+`public_repo`. Il peut ouvrir des issues sur le dépôt public sans aucun droit sur le code ; GitHub ignore alors
+l'étiquette `bug` (le titre commence par `[Bug]`). L'ajouter comme collaborateur rétablirait l'étiquette mais
+donnerait au jeton, stocké sur le serveur web, le droit d'écrire dans le dépôt.
+Autre possibilité : un jeton *fine-grained* du propriétaire, limité à ce dépôt et à « Issues : écriture » (l'étiquette
+est posée, mais GitHub ne notifie pas le propriétaire de ses propres issues). Dépôt privé : seule cette seconde voie convient.
+Renouveler le jeton avant son expiration : le journal PHP indique alors le statut 401.
+
+Le texte saisi part dans un dépôt public : il est placé en bloc de code et les « @ » sont remplacés, pour qu'aucun
+signalement ne mentionne un compte ni ne déclenche le workflow `claude.yml`.

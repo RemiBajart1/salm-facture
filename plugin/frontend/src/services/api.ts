@@ -568,6 +568,11 @@ function mapLocataire(l: any): Locataire {
   }
 }
 
+export const signalementApi = {
+  creer: (data: { etapes: string; constate: string; attendu: string; page: string; confirmation: boolean }) =>
+    request<{ numero: number }>('POST', '/signalements', data),
+}
+
 export const locataireApi = {
   search: async (q: string) => {
     const data = await request<unknown[]>('GET', `/locataires?q=${encodeURIComponent(q)}`)

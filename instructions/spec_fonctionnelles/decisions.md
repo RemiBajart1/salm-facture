@@ -243,3 +243,9 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Comment le PDF désigne-t-il une CB ? | « Paiement CB ». |
 | Où saisir les identifiants HelloAsso ? | Par le développeur dans `wp-config.php`, sans écran ni chiffrement (remplace la saisie par le trésorier). |
 | CB qui couvre une facture en cours de correction ? | Exceptionnel (l'état des lieux précède la facture) : pas de règle spéciale, elle passe `PAYEE` et le trésorier poursuit. |
+
+## Signalement de bug (2027-01-02)
+| Question | Décision |
+|---|---|
+| Comment un gardien sans compte GitHub signale-t-il un bug ? | Depuis l'application ; le serveur crée l'issue avec un compte technique. |
+| Données personnelles ? | Rappel dans les modèles et le formulaire ; le dépôt est public. |
