@@ -63,4 +63,14 @@ class FactureServiceLignesTest extends LocagestUnitTestCase {
         $this->assertEquals( [ 720, 720 ], array_column( $nuits, 'prix_total' ) );
         $this->assertEquals( 10, $totaux['LIBRE'] );
     }
+
+    public function test_une_saisie_libre_validee_n_est_pas_un_ecart(): void {
+        $avant = [ [ 'type_ligne' => 'LIBRE', 'libelle' => 'Drap', 'quantite' => 1, 'prix_unitaire' => '5.00', 'prix_total' => '5.00' ] ];
+        $apres = [ [ 'type_ligne' => 'SUPPLEMENT' ] + $avant[0] ];
+
+        $ecart = new \ReflectionMethod( \Locagest\Service\FactureService::class, 'ecart' );
+        $ecart->setAccessible( true );
+
+        $this->assertSame( [], $ecart->invoke( null, $avant, $apres ) );
+    }
 }

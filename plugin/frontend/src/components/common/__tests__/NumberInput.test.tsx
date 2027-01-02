@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -6,13 +7,13 @@ import { NumberInput } from '../NumberInput'
 describe('NumberInput', () => {
   it('affiche la valeur initiale', () => {
     render(<NumberInput libelle="Effectif" value={5} onChange={() => {}} />)
-    expect(screen.getByRole('spinbutton')).toHaveValue(5)
+    expect(screen.getByRole('textbox')).toHaveValue('5')
   })
 
   it('accepte la saisie clavier', async () => {
     const onChange = vi.fn()
     render(<NumberInput libelle="Effectif" value={3} onChange={onChange} />)
-    const input = screen.getByRole('spinbutton')
+    const input = screen.getByRole('textbox')
     await userEvent.clear(input)
     await userEvent.type(input, '8')
     expect(onChange).toHaveBeenLastCalledWith(8)
@@ -64,18 +65,57 @@ describe('NumberInput', () => {
 
   it('nomme le champ avec le libellé', () => {
     render(<NumberInput libelle="Nombre d'adultes" value={5} onChange={() => {}} />)
-    expect(screen.getByRole('spinbutton', { name: "Nombre d'adultes" })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: "Nombre d'adultes" })).toBeInTheDocument()
   })
 
   it('signale un champ quitté vide au lieu de revenir au minimum', () => {
     const onChange = vi.fn()
     const onVide = vi.fn()
     render(<NumberInput libelle="Effectif" value={30} min={1} onChange={onChange} onVide={onVide} />)
-    const champ = screen.getByRole('spinbutton')
+    const champ = screen.getByRole('textbox')
     fireEvent.change(champ, { target: { value: '' } })
     fireEvent.blur(champ)
     expect(onVide).toHaveBeenCalled()
     expect(onChange).not.toHaveBeenCalled()
-    expect(champ).toHaveValue(30)
+    expect(champ).toHaveValue('30')
+  })
+
+  it('ignore le signe moins et les lettres, et le dit', async () => {
+    const onChange = vi.fn()
+    render(<NumberInput libelle="Effectif" value={0} onChange={onChange} />)
+    const champ = screen.getByRole('textbox')
+    await userEvent.clear(champ)
+    await userEvent.type(champ, '-a5')
+    expect(champ).toHaveValue('5')
+    expect(onChange).toHaveBeenLastCalledWith(5)
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(champ).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('garde l’avertissement quand « 05 » est réécrit « 5 »', async () => {
+    function Champ() {
+      const [valeur, setValeur] = useState(0)
+      return <NumberInput libelle="Effectif" value={valeur} onChange={setValeur} />
+    }
+    render(<Champ />)
+    const champ = screen.getByRole('textbox')
+    await userEvent.type(champ, ',5')
+    expect(champ).toHaveValue('5')
+    expect(screen.getByRole('alert')).toHaveTextContent('virgule')
+  })
+
+  it('signale une valeur ramenée au maximum', () => {
+    render(<NumberInput libelle="Effectif" value={5} max={10} onChange={() => {}} />)
+    const champ = screen.getByRole('textbox')
+    fireEvent.change(champ, { target: { value: '50' } })
+    fireEvent.blur(champ)
+    expect(screen.getByRole('alert')).toHaveTextContent('Maximum : 10.')
+  })
+
+  it('accepte les flèches haut et bas du clavier', () => {
+    const onChange = vi.fn()
+    render(<NumberInput libelle="Effectif" value={5} onChange={onChange} />)
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowUp' })
+    expect(onChange).toHaveBeenCalledWith(6)
   })
 })

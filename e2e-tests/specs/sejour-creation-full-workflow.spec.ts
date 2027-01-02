@@ -107,13 +107,13 @@ test.describe('Séjour : création par resp et saisie par gardien', () => {
     await page.click('button:has-text("Saisir le séjour")')
     await expect(page.locator('text=Personnes')).toBeVisible()
 
-    const inputMembre = page.getByRole('spinbutton', { name: /Membre/ })
-    const inputExterieur = page.getByRole('spinbutton', { name: /Extérieur/ })
+    const inputMembre = page.getByRole('textbox', { name: /Membre/ })
+    const inputExterieur = page.getByRole('textbox', { name: /Extérieur/ })
 
     if (await inputMembre.isVisible()) await inputMembre.fill('5')
     if (await inputExterieur.isVisible()) await inputExterieur.fill('22')
 
-    const inputAdultes = page.getByRole('spinbutton', { name: /adultes/ })
+    const inputAdultes = page.getByRole('textbox', { name: /adultes/ })
     if (await inputAdultes.isVisible()) await inputAdultes.fill('18')
 
     await page.click('button:has-text("Suivant — Suppléments")')

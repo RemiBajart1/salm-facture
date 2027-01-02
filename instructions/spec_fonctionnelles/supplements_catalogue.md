@@ -81,13 +81,17 @@ Pas de workflow validate/reject. Un appel unique :
 
 ```
 POST /admin/lignes-libres/{ligneId}/promouvoir
-{ "categorieItem": "CASSE", "unite": "UNITE", "nomCatalogue": "Drap taché" }
+{ "categorieItem": "CASSE", "unite": "UNITE", "nomCatalogue": "Drap taché", "montant": 8.50 }
 ```
 
 Effet atomique :
 1. Crée un `ConfigItem` dans le catalogue (actif immédiatement)
 2. Met à jour la ligne : `type_ligne = SUPPLEMENT`, `config_item_id = nouveau`, `statut = CONFIRME`
-3. Le montant de la ligne **ne change pas** → la facture reste intacte
+3. `montant` (facultatif) : montant validé par le resp. location ou le trésorier. Il remplace celui du gardien
+   (prix unitaire = montant / quantité) et devient le prix de l'article au catalogue.
+4. Dès que la facture du séjour est émise ou payée (hors correction), le montant **ne change plus** :
+   un montant différent est refusé (409), le champ est grisé. La promotion reste possible au montant du gardien.
+   Pendant la correction d'une facture payée, seul le trésorier change le montant (403 sinon).
 
 ## Données par défaut
 Les données par défaut (initialisation de la base, mockups) sont les suivantes :

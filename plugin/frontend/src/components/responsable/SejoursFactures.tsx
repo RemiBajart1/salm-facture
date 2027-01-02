@@ -1,4 +1,5 @@
 import { messageRefus } from '../../services/api'
+import { ChampNombre } from '../common/ChampNombre'
 import { formatDuree } from '../../utils/calcul'
 import { useState, useEffect, useRef } from 'react'
 import styles from './Desktop.module.css'
@@ -591,7 +592,7 @@ export function SejoursFactures() {
                       <div className={styles.formGrid}>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel} htmlFor="edit-min">Min. personnes</label>
-                          <input className={styles.dformInput} type="number" min={1} id="edit-min" value={editMinPersonnes || ''} onChange={(e) => setEditMinPersonnes(parseInt(e.target.value, 10) || 0)} />
+                          <ChampNombre format="entier" className={styles.dformInput} id="edit-min" value={String(editMinPersonnes || '')} onChange={(v) => setEditMinPersonnes(Number(v))} />
                         </div>
                         <div className={styles.dformGroup}>
                           <label className={styles.dformLabel} htmlFor="edit-mode">Mode paiement</label>

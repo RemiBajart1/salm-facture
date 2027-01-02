@@ -557,7 +557,9 @@ class FactureService {
     private static function regrouper( array $lignes ): array {
         $groupes = [];
         foreach ( $lignes as $l ) {
-            $cle = $l['type_ligne'] . '|' . $l['libelle'] . '|' . number_format( abs( (float) $l['prix_unitaire'] ), 2, '.', '' );
+            // Une saisie libre validée devient SUPPLEMENT : ce n'est pas un écart entre deux documents.
+            $nature = $l['type_ligne'] === 'LIBRE' ? 'SUPPLEMENT' : $l['type_ligne'];
+            $cle    = $nature . '|' . $l['libelle'] . '|' . number_format( abs( (float) $l['prix_unitaire'] ), 2, '.', '' );
             if ( ! isset( $groupes[ $cle ] ) ) {
                 $groupes[ $cle ] = [ 'quantite' => 0.0, 'prix_total' => 0.0 ] + array_intersect_key( $l, array_flip( [ 'type_ligne', 'libelle', 'prix_unitaire' ] ) );
             }

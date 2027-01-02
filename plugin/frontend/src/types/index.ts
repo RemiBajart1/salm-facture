@@ -112,6 +112,8 @@ export interface LigneSejour {
   configItemId?: string | null  // UUID
   saisiPar?: string | null
   createdAt?: string
+  /** Saisie libre en attente : facture émise ou payée, le montant ne change plus */
+  montantVerrouille?: boolean
 }
 
 export interface Facture {
@@ -291,6 +293,8 @@ export interface PromouvoirLigneRequest {
   categorieItem: string
   unite: 'UNITE' | 'SEJOUR'
   nomCatalogue?: string
+  /** Montant validé de la ligne ; absent s'il est verrouillé */
+  montant?: number
 }
 
 /* ── DTOs Réponses paginées ── */

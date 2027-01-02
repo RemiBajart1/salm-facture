@@ -8,6 +8,7 @@ use Locagest\Repository\TarifPersonneRepository;
 use Locagest\Repository\ConfigSiteRepository;
 use Locagest\Repository\LigneSejourRepository;
 use Locagest\Service\ConfigItemService;
+use Locagest\Utils\AuditLog;
 use Locagest\Utils\ExceptionHandler;
 use Locagest\Utils\Exceptions\ConflictException;
 use Locagest\Utils\Exceptions\InvalidInputException;
@@ -16,6 +17,10 @@ use Locagest\Utils\Exceptions\NotFoundException;
 class AdminController {
 
     private const NS = 'locagest/v1';
+
+    /** Réglages qui attendent un nombre (entier ou montant). */
+    private const REGLAGES_ENTIERS  = [ 'min_personnes_defaut', 'min_personnes_journee', 'energie_nb_nuits', 'delai_reglement_jours' ];
+    private const REGLAGES_MONTANTS = [ 'energie_prix_nuit', 'taxe_adulte_nuit', 'taxe_enfant_nuit', 'prix_journee_seule', 'prix_carte_membre' ];
 
     public function __construct(
         private readonly TarifPersonneRepository $tarif_repo,
@@ -176,15 +181,31 @@ class AdminController {
         } );
     }
 
-    public function list_lignes_libres(): \WP_REST_Response {
-        return ExceptionHandler::handle( fn() => $this->ligne_repo->find_lignes_libres_en_attente() );
+    public function list_lignes_libres( \WP_REST_Request $request ): \WP_REST_Response {
+        return ExceptionHandler::handle( fn() => $this->item_service->lignes_en_attente( $this->est_tresorier( $request ) ) );
     }
 
     public function promouvoir( \WP_REST_Request $request ): \WP_REST_Response {
         return ExceptionHandler::handle( function () use ( $request ) {
-            $item = $this->item_service->promouvoir( (int) $request->get_param( 'id' ), (array) $request->get_json_params() );
+            $id   = (int) $request->get_param( 'id' );
+            $data = (array) $request->get_json_params();
+            $item = $this->item_service->promouvoir( $id, $data, $this->est_tresorier( $request ) );
+            AuditLog::log( $request, 'ligne_libre.promouvoir', [ 'ligne_id' => $id, 'montant' => $data['montant'] ?? null ] );
             return new \WP_REST_Response( $item, 200 );
         } );
+    }
+
+    private function est_tresorier( \WP_REST_Request $request ): bool {
+        return in_array( 'locagest_tresorier', (array) $request->get_param( '_jwt_user_roles' ), true );
+    }
+
+    private function valider_reglage( string $cle, string $valeur ): void {
+        if ( in_array( $cle, self::REGLAGES_ENTIERS, true ) && ! ctype_digit( $valeur ) ) {
+            throw new InvalidInputException( "Réglage $cle : un nombre entier positif est requis." );
+        }
+        if ( in_array( $cle, self::REGLAGES_MONTANTS, true ) && ! preg_match( '/^(\d+(\.\d*)?|\.\d+)$/', $valeur ) ) {
+            throw new InvalidInputException( "Réglage $cle : un montant positif est requis." );
+        }
     }
 
     private function valider_tarif( array $data, bool $partiel = false ): array {
@@ -218,6 +239,7 @@ class AdminController {
                     if ( str_starts_with( $cle, 'email' ) && $valeur !== '' && ! is_email( $valeur ) ) {
                         throw new InvalidInputException( 'Adresse e-mail invalide.' );
                     }
+                    $this->valider_reglage( $cle, $valeur );
                     $map[ $cle ] = $valeur;
                 }
             }

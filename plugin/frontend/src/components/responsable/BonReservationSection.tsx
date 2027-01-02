@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
+import { lireMontant } from '../../utils/saisie'
 import styles from './Desktop.module.css'
 import modal from './SejourDetail.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
@@ -18,9 +20,12 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
   const [error, setError]   = useState<string | null>(null)
   const [enCours, setEnCours] = useState(false)
 
+  const [refus, setRefus] = useState('')
+
   const afficher = (recu: Reservation) => {
     setData(recu)
     setMontant(String(recu.acompte))
+    setRefus('')
   }
 
   // Rechargé quand le séjour est modifié : l'acompte proposé en dépend.
@@ -43,9 +48,9 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
   }
 
   const generer = () => {
-    const saisi = Number(montant.replace(',', '.'))
-    if (montant.trim() === '' || Number.isNaN(saisi) || saisi < 0) {
-      setError("Indiquez un montant d'acompte valide.")
+    const saisi = lireMontant(montant)
+    if (saisi === null) {
+      setRefus("Indiquez un montant d'acompte valide.")
       return
     }
     // Montant non modifié : on ne l'impose pas, il suivra les changements du séjour.
@@ -77,8 +82,11 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
             Acompte à verser (€) — proposé : {formatEuros(data.acompteDefaut)}
           </label>
           <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
-            <input id="acompte" className={styles.dformInput} inputMode="decimal"
-              value={montant} onChange={(e) => setMontant(e.target.value)} />
+            <div style={{ flex: 1 }}>
+              <ChampNombre format="montant" id="acompte" className={styles.dformInput}
+                value={montant} erreur={refus}
+                onChange={(v) => { setMontant(v); setRefus('') }} />
+            </div>
             <button type="button" className={styles.tblEdit} disabled={enCours} onClick={generer}>
               Générer un bon
             </button>

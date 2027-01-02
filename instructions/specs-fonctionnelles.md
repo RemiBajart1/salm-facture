@@ -52,6 +52,22 @@ En plus du menu d'administration, la vue gardien s'affiche dans toute page du si
 >
 > **Légende :** ✏️ Lecture + écriture · 👁️ Lecture seule · ❌ Pas d'accès
 
+## Saisie des nombres
+
+Règle commune à tous les écrans (les gardiens ne sont pas à l'aise avec l'informatique) :
+
+| Champ | Admis |
+|---|---|
+| Effectifs, quantités, minimum de personnes, litres de fioul, n° de chèque, réglages entiers | chiffres seuls |
+| Montants (supplément libre, prix, acompte, taxes, énergie), relevés de checklist | chiffres et une virgule ou un point, 2 décimales au plus |
+| Téléphone | chiffres, espaces, `+ ( ) . -` |
+
+- Un réglage numérique ne peut pas être laissé vide.
+- Aucune valeur négative n'est saisissable (les montants négatifs des avoirs et remboursements sont calculés).
+- Un caractère refusé est ignoré et un message sous le champ l'explique. Espaces et « € » sont retirés sans message.
+- Une saisie libre de supplément commencée doit avoir une description **et** un montant, sinon le récapitulatif est bloqué.
+- Le serveur refuse aussi (400) les nombres négatifs ou illisibles.
+
 ## Modules
 
 - [Facturation](spec_fonctionnelles/facturation.md) — règles de calcul, immuabilité, suppléments

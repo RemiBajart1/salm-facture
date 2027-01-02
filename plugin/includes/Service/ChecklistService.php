@@ -70,8 +70,8 @@ class ChecklistService {
         }
         if ( $item['type'] === 'NOMBRE' ) {
             $valeur = str_replace( ',', '.', $valeur );
-            if ( ! is_numeric( $valeur ) ) {
-                throw new InvalidInputException( 'Un nombre est attendu.' );
+            if ( ! preg_match( '/^(\d+(\.\d*)?|\.\d+)$/', $valeur ) ) {
+                throw new InvalidInputException( 'Un nombre positif est attendu.' );
             }
         }
         if ( $item['type'] === 'LITRES' && ( ! ctype_digit( $valeur ) || (int) $valeur > self::LITRES_MAX ) ) {

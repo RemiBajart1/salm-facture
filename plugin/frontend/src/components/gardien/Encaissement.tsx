@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { ChampNombre } from '../common/ChampNombre'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -144,12 +145,11 @@ export function Encaissement({ onNavigate, sejourId, onReglee }: EncaissementPro
               <label className={styles.formLabel} htmlFor="numero-cheque">
                 N° du chèque
               </label>
-              <input
+              <ChampNombre format="entier"
                 id="numero-cheque"
                 className={styles.formInput}
-                type="text"
                 value={numeroCheque}
-                onChange={(e) => setNumeroCheque(e.target.value)}
+                onChange={setNumeroCheque}
                 placeholder="Ex: 7654321"
               />
             </div>

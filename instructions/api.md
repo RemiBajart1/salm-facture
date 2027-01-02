@@ -47,7 +47,7 @@
 | `PUT` | `/api/v1/admin/items/{id}` | resp, trésorier | Modifier un item |
 | `DELETE` | `/api/v1/admin/items/{id}` | resp, trésorier | Supprimer un item (409 si utilisé par un séjour) |
 | `GET` | `/api/v1/admin/lignes-libres` | resp, trésorier | Saisies libres en attente |
-| `POST` | `/api/v1/admin/lignes-libres/{id}/promouvoir` | resp, trésorier | Promouvoir → catalogue |
+| `POST` | `/api/v1/admin/lignes-libres/{id}/promouvoir` | resp, trésorier | Promouvoir → catalogue ; `montant` facultatif, 409 s'il change une facture émise ou payée |
 | `GET` | `/api/v1/admin/config` | trésorier | Lire la config site |
 | `PATCH` | `/api/v1/admin/config` | trésorier | Modifier des clés de config |
 
@@ -72,6 +72,8 @@ SES_FROM=noreply@ucjgsalm.org
 | Code | Situation |
 |---|---|
 | `409 CONFLICT` | Modification d'un séjour avec facture `EMISE` ou `PAYEE` sans correction ouverte ; règlement pendant une correction ou sans solde dû |
+
+**Nombres** : toute valeur négative ou non numérique est refusée en 400 (prix, quantités, effectifs prévus, minimum de personnes, acompte, réglages numériques de `/admin/config`, relevés `NOMBRE` des checklists).
 
 ## Checklists
 

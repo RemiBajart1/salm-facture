@@ -186,3 +186,8 @@ Remplacent la facture proforma, abandonnée : elle n'a pas de sens dans le méti
 | Que montre la carte d'un séjour ? | Dates, puis groupe et nom prénom. Pas de badge « À venir ». |
 | Actions sur mobile ? | Regroupées sous un menu « Actions » par séjour. |
 | Marges latérales ? | Supprimées sur la vue gardien. |
+
+## Validation d'une saisie libre ([supplements_catalogue.md](supplements_catalogue.md#promotion-dune-saisie-libre--catalogue), 2027-01-02)
+| Question | Décision |
+|---|---|
+| Le « Montant validé » peut-il différer de celui du gardien ? | Oui tant qu'aucune facture n'est émise ou payée ; ensuite le montant est figé. Pendant la correction d'une facture payée, trésorier seul. |

@@ -91,12 +91,12 @@ class LigneSejourRepository {
     }
 
     /** Promeut une ligne LIBRE en SUPPLEMENT avec un config_item_id. */
-    public function promouvoir( int $ligne_id, int $config_item_id ): void {
+    public function promouvoir( int $ligne_id, int $config_item_id, array $montants = [] ): void {
         global $wpdb;
-        $wpdb->update( $this->table, [
+        Transaction::verifier( $wpdb->update( $this->table, [
             'type_ligne'     => 'SUPPLEMENT',
             'config_item_id' => $config_item_id,
             'statut'         => 'CONFIRME',
-        ], [ 'id' => $ligne_id ] );
+        ] + $montants, [ 'id' => $ligne_id ] ) );
     }
 }
