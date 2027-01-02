@@ -44,4 +44,31 @@ class PageAdminTest extends LocagestUnitTestCase {
 
         $this->plugin()->enqueue_frontend( 'toplevel_page_locagest' );
     }
+
+    private function barre(): object {
+        if ( ! class_exists( 'WP_Admin_Bar' ) ) {
+            eval( 'class WP_Admin_Bar { public array $noeuds = []; public function add_node( array $n ): void { $this->noeuds[] = $n; } }' );
+        }
+        Functions\when( 'is_admin' )->justReturn( true );
+        Functions\when( 'admin_url' )->returnArg();
+        return new \WP_Admin_Bar();
+    }
+
+    public function test_la_barre_d_administration_mene_a_locagest(): void {
+        $this->connecter( [ 'locagest_gardien' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertSame( 'admin.php?page=locagest', $barre->noeuds[0]['href'] );
+    }
+
+    public function test_pas_de_lien_dans_la_barre_sans_role_locagest(): void {
+        $this->connecter( [ 'subscriber' ] );
+        $barre = $this->barre();
+
+        $this->plugin()->ajouter_lien_barre_admin( $barre );
+
+        $this->assertSame( [], $barre->noeuds );
+    }
 }

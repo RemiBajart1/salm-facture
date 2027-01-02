@@ -18,6 +18,8 @@ Un utilisateur connecté à WordPress sans aucun rôle LocaGest qui ouvre le men
 
 Le trésorier et le responsable location peuvent aussi être gardiens. Les rôles LocaGest se cumulent avec les rôles WordPress standards, qui sont ignorés par l'application. Quand plusieurs rôles LocaGest sont cumulés, une barre permet de passer d'un écran à l'autre ; l'écran d'accueil suit la priorité trésorier, responsable location, gardien, administrateur.
 
+Dans l'administration WordPress, LocaGest est accessible par le menu de gauche et par la barre du haut, pour les comptes ayant un rôle LocaGest.
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

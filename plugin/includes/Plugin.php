@@ -102,6 +102,7 @@ class Plugin {
         add_action( 'rest_api_init',         [ $instance, 'register_file_download_route' ] );
         add_action( 'admin_menu',            [ $instance, 'register_admin_page' ] );
         add_action( 'admin_enqueue_scripts', [ $instance, 'enqueue_frontend' ] );
+        add_action( 'admin_bar_menu',        [ $instance, 'ajouter_lien_barre_admin' ], 80 );
         add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
 
         // Anti force brute sur toutes les entrées WordPress.
@@ -250,6 +251,18 @@ class Plugin {
             'dashicons-home',
             30,
         );
+    }
+
+    /** Ajoute un accès à LocaGest dans la barre du haut de l'administration, en plus du menu de gauche. */
+    public function ajouter_lien_barre_admin( \WP_Admin_Bar $barre ): void {
+        if ( ! is_admin() || ! Auth::locagest_roles( wp_get_current_user() ) ) {
+            return;
+        }
+        $barre->add_node( [
+            'id'    => 'locagest',
+            'title' => '<span class="ab-icon dashicons dashicons-admin-home" aria-hidden="true"></span><span class="ab-label">LocaGest</span>',
+            'href'  => admin_url( 'admin.php?page=locagest' ),
+        ] );
     }
 
     /** Affiche le point de montage de l'application React, ou un message si l'utilisateur n'a aucun rôle LocaGest. */
