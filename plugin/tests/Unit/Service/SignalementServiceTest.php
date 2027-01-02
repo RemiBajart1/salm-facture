@@ -23,13 +23,17 @@ class SignalementServiceTest extends LocagestUnitTestCase {
     private array $envoi = [];
     private int $statut  = 201;
     private int $envois  = 0;
+    private array $quota = [];
 
     protected function setUp(): void {
         parent::setUp();
         if ( ! defined( 'HOUR_IN_SECONDS' ) ) define( 'HOUR_IN_SECONDS', 3600 );
         Functions\when( 'wp_check_invalid_utf8' )->returnArg();
         Functions\when( 'get_transient' )->alias( fn() => $this->envois );
-        Functions\when( 'set_transient' )->justReturn( true );
+        Functions\when( 'set_transient' )->alias( function ( $cle, $valeur ) {
+            $this->quota[] = $valeur;
+            return true;
+        } );
         Functions\when( 'home_url' )->justReturn( 'https://test.ucjgsalm.fr' );
         Functions\when( 'wp_parse_url' )->alias( fn( $url, $partie ) => parse_url( $url, $partie ) );
         Functions\when( 'wp_date' )->justReturn( '02/01/2027 14:30' );
@@ -49,6 +53,7 @@ class SignalementServiceTest extends LocagestUnitTestCase {
 
     public function test_cree_une_issue_sans_mention_ni_markdown_interprete(): void {
         $this->assertSame( [ 'numero' => 42 ], $this->creer() );
+        $this->assertSame( [ 1 ], $this->quota );
         $this->assertSame( 'https://api.github.com/repos/asso/depot/issues', $this->envoi['url'] );
 
         $issue = json_decode( $this->envoi['body'], true );
@@ -109,9 +114,12 @@ class SignalementServiceTest extends LocagestUnitTestCase {
 
     public function test_signale_le_refus_de_github(): void {
         $this->statut = 401;
-        Functions\expect( 'set_transient' )->never();
-        $this->expectException( LocagestException::class );
-        $this->creer();
+        try {
+            $this->creer();
+            $this->fail( 'Refus attendu' );
+        } catch ( LocagestException $e ) {
+            $this->assertSame( [ 1, 0 ], $this->quota );
+        }
     }
 
     public function test_desactive_sans_configuration(): void {

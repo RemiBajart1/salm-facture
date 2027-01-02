@@ -86,9 +86,15 @@ class SignalementService {
         ] );
         $resume = $this->neutraliser( (string) preg_replace( '/\s+/u', ' ', $constate ) );
 
-        $numero = $this->publier( '[Bug] ' . mb_strimwidth( $resume, 0, 70, '…' ), $corps );
-        // Seuls les signalements créés comptent : une panne de GitHub ne doit pas bloquer l'utilisateur.
+        // Place réservée avant l'appel, qui peut durer : des envois simultanés ne passent pas tous.
         set_transient( $compteur, $envois + 1, HOUR_IN_SECONDS );
+        try {
+            $numero = $this->publier( '[Bug] ' . mb_strimwidth( $resume, 0, 70, '…' ), $corps );
+        } catch ( LocagestException $e ) {
+            // Une panne de GitHub ne consomme pas le quota.
+            set_transient( $compteur, $envois, HOUR_IN_SECONDS );
+            throw $e;
+        }
 
         return [ 'numero' => $numero ];
     }
