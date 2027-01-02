@@ -276,3 +276,5 @@ Un séjour d'août 2024 facturé en septembre 2024 ne doit pas être affecté si
 ## Séjour déjà facturé hors LocaGest *(TODO)*
 
 Un séjour [repris](reprise_reservations.md#déjà-facturé-hors-locagest) avec cette marque n'accepte **aucune facture** (`409`), annulation comprise, et ne compte ni dans les totaux ni dans le CA.
+
+Son annulation reste possible et ne change que le statut : aucun document n'est établi, un remboursement éventuel se gère hors LocaGest. Pour facturer des frais d'annulation dans LocaGest, le resp. location décoche d'abord la marque.

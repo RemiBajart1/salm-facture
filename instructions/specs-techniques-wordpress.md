@@ -312,7 +312,7 @@ Specs : [reservation_calendrier.md](spec_fonctionnelles/reservation_calendrier.m
 - **Concurrence** : vérification de disponibilité et création dans une même transaction verrouillée.
 - **`SejourService::creer()`** : transactionnel, et ne doit plus écraser une fiche via `upsert_by_email()` pour une demande publique.
 - **Emails et documents** : le rôle resp. location n'a que `read` ; les fichiers de la médiathèque lui sont listés par une route LocaGest dédiée, sans élargir ses droits WordPress. Textes saisis assainis (`wp_kses_post`) ; pièces jointes via `wp_mail()`.
-- **Données** : table des périodes indisponibles (dates, motif) ; sur `sejour`, `reprise_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`), `facture_hors_locagest` (`TINYINT(1)`, défaut 0, fixée à la reprise ; ensuite le resp. location peut seulement la remettre à 0, tant qu'aucune facture n'existe, avec trace d'audit) et `coordonnees_declarees` (`TEXT NULL`, JSON ; non nulle → `409` sur le bon).
+- **Données** : table des périodes indisponibles (dates, motif, `reprise_origine` `VARCHAR(50) NULL UNIQUE` : date ou saison d'origine) ; sur `sejour`, `reprise_booking_id` (`BIGINT UNSIGNED NULL`, `UNIQUE`), `facture_hors_locagest` (`TINYINT(1)`, défaut 0, fixée à la reprise ; ensuite le resp. location peut seulement la remettre à 0, tant qu'aucune facture n'existe, avec trace d'audit) et `coordonnees_declarees` (`TEXT NULL`, JSON ; non nulle → `409` sur le bon).
 - **Reprise** : un seul service lit les tables du plugin, en lecture seule ; absentes, l'écran le dit.
 - **Tarif « Présence journée »** : identifié par une clé de configuration contenant son id.
 

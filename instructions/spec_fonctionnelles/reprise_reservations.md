@@ -24,7 +24,7 @@ Volumes relevés sur la base de **test** le 02/01/2027 (à revérifier en produc
 3. **Ajouter par identifiant** : un ou plusieurs `booking_id` (le numéro affiché dans le plugin).
 4. Compte-rendu : créés, ignorés (et pourquoi), en erreur.
 
-Relançable sans doublon : une réservation déjà reprise est ignorée. Une réservation en erreur ne bloque pas les autres et ne laisse rien à moitié créé. Chaque reprise est tracée dans le journal d'audit. Aucun email n'est envoyé.
+Relançable sans doublon : une réservation déjà reprise est ignorée, de même qu'une période indisponible, qui garde une référence unique à son origine. Une réservation en erreur ne bloque pas les autres et ne laisse rien à moitié créé. Chaque reprise est tracée dans le journal d'audit. Aucun email n'est envoyé.
 
 ## Déjà facturé hors LocaGest
 
