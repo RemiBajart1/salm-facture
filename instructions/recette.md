@@ -1,5 +1,11 @@
 # Recette — à tester par un humain
 
+## Paiement CB (bac à sable HelloAsso)
+- [ ] Identifiants et `LOCAGEST_HELLOASSO_SANDBOX` dans `wp-config.php` ; URL de notification déclarée chez HelloAsso.
+- [ ] Payer un lien avec une carte de test : un checkout est créé (l'adresse `/v5` du bac à sable est à vérifier), le paiement apparaît « Paiement CB » sur la facture.
+- [ ] Ouvrir la même adresse HelloAsso après paiement : peut-on payer deux fois ?
+- [ ] Page de paiement sur téléphone : lisible à 320 px, utilisable au clavier.
+
 Ce que les tests automatiques ne couvrent pas. Les nouvelles fonctionnalités vont dans [todo.md](todo.md).
 
 ## Vue gardien sur mobile

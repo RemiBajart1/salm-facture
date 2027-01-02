@@ -8,6 +8,8 @@ declare global {
       username?: string
       /** Renseigné quand l'application est affichée dans une page du site (shortcode) */
       embarque?: string
+      /** Vrai quand le serveur peut créer une issue GitHub */
+      signalement?: boolean
     }
   }
 }

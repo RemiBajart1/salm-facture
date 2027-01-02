@@ -36,6 +36,8 @@ abstract class LocagestIntegrationTestCase extends TestCase {
         foreach ( [
             'locagest_garde',
             'locagest_paiement',
+            'locagest_demande_cb',
+            'locagest_checkout_cb',
             'locagest_ligne_sejour',
             'locagest_facture',
             'locagest_facture_sequence',

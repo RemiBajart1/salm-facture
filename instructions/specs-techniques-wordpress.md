@@ -37,6 +37,8 @@ locagest_sejour_categorie     Catégories de personnes appliquées à un séjour
 locagest_ligne_sejour         Lignes de facture (HEBERGEMENT, ENERGIE, TAXE, SUPPLEMENT, LIBRE)
 locagest_facture              Facture générée (1 par séjour)
 locagest_paiement             Paiements encaissés (N par séjour)
+locagest_demande_cb           Liens de paiement CB (jeton, montant, objet)
+locagest_checkout_cb          Checkouts HelloAsso d'un lien, en attente ou payés
 locagest_facture_sequence     Numérotation FAC-YYYY-NNN atomique par année
 locagest_checklist            Listes de contrôle (gérées par l'Administrateur)
 locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE)
@@ -277,6 +279,10 @@ Contrairement à la version Lambda, la config est stockée dans `wp-config.php` 
 // wp-config.php (ou .env via un plugin comme WP Dotenv)
 define('LOCAGEST_JWT_SECRET', 'clé secrète distincte de AUTH_KEY');        // 32 caractères minimum
 define('LOCAGEST_ENCRYPTION_KEY', 'clé de chiffrement des fichiers');        // 32 caractères minimum, obligatoire
+define('LOCAGEST_HELLOASSO_ORGANISATION', 'identifiant');       // paiement CB
+define('LOCAGEST_HELLOASSO_CLIENT_ID', '...');
+define('LOCAGEST_HELLOASSO_CLIENT_SECRET', '...');
+define('LOCAGEST_HELLOASSO_SANDBOX', true);                   // serveur de test SEULEMENT : bac à sable HelloAsso
 define('LOCAGEST_SES_FROM', 'noreply@ucjgsalm.org');  // ou via wp_mail settings
 define('LOCAGEST_PDF_DIR', WP_CONTENT_DIR . '/uploads/locagest/factures/');
 define('LOCAGEST_CHEQUE_DIR', WP_CONTENT_DIR . '/uploads/locagest/cheques/');
@@ -384,3 +390,23 @@ WordPress impose MySQL/MariaDB. Les agrégats multi-tarifs (prix moyen pondéré
 ### Pourquoi DOMPDF pour les PDFs ?
 
 Bibliothèque PHP pure, sans dépendance système, installable via Composer. Génération depuis un template HTML/CSS, ce qui simplifie la mise en page avec la charte UCJG Salm.
+
+## Signalement de bug (issues GitHub)
+
+Constantes de `wp-config.php`, facultatives (sans elles, le signalement est désactivé) :
+
+```php
+define('LOCAGEST_GITHUB_REPO', 'RemiBajart1/salm-facture');
+define('LOCAGEST_GITHUB_TOKEN', 'jeton du compte technique');
+```
+
+Compte technique : un compte GitHub dédié, **non** collaborateur du dépôt, avec un jeton *classic* limité à
+`public_repo`. Il peut ouvrir des issues sur le dépôt public sans aucun droit sur le code ; GitHub ignore alors
+l'étiquette `bug` (le titre commence par `[Bug]`). L'ajouter comme collaborateur rétablirait l'étiquette mais
+donnerait au jeton, stocké sur le serveur web, le droit d'écrire dans le dépôt.
+Autre possibilité : un jeton *fine-grained* du propriétaire, limité à ce dépôt et à « Issues : écriture » (l'étiquette
+est posée, mais GitHub ne notifie pas le propriétaire de ses propres issues). Dépôt privé : seule cette seconde voie convient.
+Renouveler le jeton avant son expiration : le journal PHP indique alors le statut 401.
+
+Le texte saisi part dans un dépôt public : il est placé en bloc de code et les « @ » sont remplacés, pour qu'aucun
+signalement ne mentionne un compte ni ne déclenche le workflow `claude.yml`.

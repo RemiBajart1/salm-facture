@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { RoleSwitcher } from './components/common/RoleSwitcher'
+import { SignalementBug } from './components/common/SignalementBug'
 import { handlers } from './mocks/handlers'
 import { server } from './test/server'
 import { AdministrateurPage } from './pages/AdministrateurPage'
@@ -54,6 +55,15 @@ describe('accessibilité des écrans', () => {
     expect(screen.getByRole('link', { name: 'Trésorier' })).toHaveAttribute('aria-current', 'page')
     expect(await violations()).toEqual([])
     auth.user.roles = ['resp_location']
+  })
+
+  it('signalement d’un problème', async () => {
+    window.locagestConfig = { apiBase: '/wp-json/locagest/v1', signalement: true }
+    // Le titre de niveau 1 est fourni par l'écran qui entoure la barre
+    render(<main><h1>Écran</h1><SignalementBug /></main>, { wrapper: MemoryRouter })
+    await cliquer(/Signaler un problème/)
+    expect(await violations()).toEqual([])
+    window.locagestConfig = undefined
   })
 
   it('responsable location : les trois rubriques et le détail d’un séjour', async () => {

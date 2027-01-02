@@ -1,10 +1,10 @@
 # Module — Paiement CB HelloAsso
 
-> Statut : à développer.
+> Statut : en cours de développement. Livré : côté serveur (liens, page de paiement, confirmation). À faire : écrans, lien et QR code sur les documents, e-mails, alerte au trésorier, annulation.
 
 | Rôle | Accès |
 |---|---|
-| **Trésorier**, **Administrateur** | ✏️ Saisir la configuration HelloAsso (`client_id`, `client_secret`, association) |
+| **Développeur** | ✏️ Saisir les identifiants HelloAsso dans `wp-config.php` (aucun écran) |
 | **Resp. location** | ✏️ Proposer un paiement CB de l'acompte |
 | **Gardien** | ✏️ Proposer un paiement CB du solde |
 | **Trésorier** | 👁️ Voir tous les paiements HelloAsso de tous les séjours · ✏️ Annuler un paiement CB |
@@ -44,7 +44,7 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Le lien mène à une page de notre site, avec un jeton impossible à deviner. L'URL HelloAsso n'est valable que 15 minutes : elle n'est jamais envoyée directement.
 - Au clic, la page :
   1. vérifie auprès de HelloAsso les checkouts encore en attente ;
-  2. affiche « déjà réglé » s'il ne reste rien à payer, sans créer de checkout ;
+  2. s'il ne reste rien à payer, affiche « déjà réglé » (ou « ce lien n'est plus à payer » si rien n'a été payé : séjour annulé, par exemple), sans créer de checkout ;
   3. réutilise le checkout du même lien s'il a moins de 15 minutes ;
   4. sinon crée un checkout du montant proposé, limité au reste dû.
 - Risque restant : deux personnes qui paient en même temps. Le trop-perçu est alors signalé au trésorier.
@@ -73,13 +73,16 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Authentification OAuth2 `client_credentials`. Le jeton (30 minutes) est mis en cache et rafraîchi, pas redemandé à chaque appel.
 - Webhook : la signature HelloAsso est réservée aux partenaires. La revérification par l'API est la protection ; le filtrage de l'adresse IP de HelloAsso ([notifications](https://dev.helloasso.com/docs/notifications-webhook)) la complète si l'hébergement le permet.
 - Test (`test.ucjgsalm.fr`) : bac à sable HelloAsso, avec ses identifiants et son URL de webhook, distincts de la production.
+- Constantes de `wp-config.php` : `LOCAGEST_HELLOASSO_ORGANISATION`, `_CLIENT_ID`, `_CLIENT_SECRET`, et `_SANDBOX` sur le serveur de test seulement.
+- La documentation ne donne pas l'adresse de l'API v5 du bac à sable : `https://api.helloasso-sandbox.com/v5` est déduite de la production **(à vérifier)**.
+- Limite : un acompte entamé par CB ne se complète pas par une saisie de chèque ou de virement (refus `409`).
 - Les checkouts en attente sont stockés **à part des paiements** : seuls les paiements confirmés comptent dans le total encaissé.
 - Le QR code est généré par le serveur (PDF et écran).
 - Le PDF doit avoir le libellé « Paiement CB » : aujourd'hui tout mode autre que chèque ou virement s'imprime « Espèces ».
 
 ## Sécurité
 
-- Le `client_secret` et les jetons sont chiffrés en base avec `LOCAGEST_ENCRYPTION_KEY` (`wp-config.php`), jamais dans le code ni en base en clair. L'API ne les renvoie jamais.
+- Les identifiants sont dans `wp-config.php`, non chiffrés, jamais dans le code ni en base. Les jetons d'accès, eux, sont chiffrés en base avec `LOCAGEST_ENCRYPTION_KEY`. L'API ne renvoie ni les uns ni les autres.
 - Données de paiement stockées : identifiants HelloAsso (checkout, paiement), séjour, montant, date, état, auteur de la demande, et référence d'annulation. **Aucune donnée de carte.**
 - La page de paiement n'affiche que l'objet, le montant et l'état.
 
@@ -88,3 +91,8 @@ La documentation HelloAsso consultée le 2027-01-02 ne décrit **aucun blocage**
 - Les conditions de HelloAsso autorisent-elles l'encaissement de locations ?
 - Sur l'hébergement mutualisé OVH, l'adresse IP vue par le serveur est-elle bien celle de HelloAsso ?
 - HelloAsso propose au payeur une contribution volontaire à son profit : les gardiens doivent pouvoir l'expliquer.
+
+## Questions ouvertes
+
+1. **Acompte CB partiel puis annulation** : sans facture d'acompte, aucun avoir n'est émis et le remboursement ne peut pas être noté dans LocaGest.
+2. **Acompte demandé abaissé à la somme déjà reçue par CB** : aucune facture d'acompte n'est établie, et la saisie manuelle est refusée.

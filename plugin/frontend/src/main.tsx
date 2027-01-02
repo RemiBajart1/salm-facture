@@ -16,6 +16,7 @@ if (import.meta.env.DEV && !window.locagestConfig) {
     roles:   ['locagest_gardien'],
     userEmail: 'gardien@test.fr',
     username:  'gardien',
+    signalement: true,
   }
 }
 

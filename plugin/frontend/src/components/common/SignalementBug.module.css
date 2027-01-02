@@ -1,0 +1,78 @@
+.barre {
+  display: flex;
+  justify-content: flex-end;
+  padding: 4px 8px;
+  background: var(--cream);
+}
+
+.barre .lien {
+  min-height: 32px;
+  padding: 4px 8px;
+  background: none;
+  border: none;
+  color: var(--forest-dk);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.modale {
+  margin: auto;
+  width: min(480px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--white);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+
+.modale::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.panneau,
+.formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panneau {
+  padding: 20px;
+}
+
+.formulaire label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.formulaire textarea {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px;
+  border: 1.5px solid var(--border-ui);
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+}
+
+.confirmation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.confirmation input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+
+.avertissement {
+  padding: 10px;
+  border-left: 4px solid var(--warm);
+  background: var(--warm-dim);
+  font-size: 14px;
+}

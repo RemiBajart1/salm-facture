@@ -32,6 +32,15 @@ En plus du menu d'administration, la vue gardien s'affiche dans toute page du si
 - Compte sans rôle gardien : message indiquant le rôle à demander, application non chargée.
 - Compte avec le rôle gardien : vue gardien uniquement, avec les seuls droits du gardien, même s'il possède d'autres rôles. Cette limite vaut pour la page, pas pour le compte : ses autres rôles restent utilisables dans l'administration.
 
+#### Signaler un problème
+
+Tout utilisateur ayant un rôle LocaGest peut signaler un bug depuis l'application (« Signaler un problème »), sans compte GitHub.
+
+- Saisie : ce qu'il faisait, ce qui s'est passé, ce qui aurait dû se passer. Environnement, profil, numéro d'utilisateur, page, date et navigateur sont ajoutés automatiquement.
+- **Aucune donnée personnelle** : rappel à l'écran, confirmation obligatoire, et refus des e-mails, numéros de téléphone et IBAN. Les noms ne sont pas détectables.
+- 5 signalements par heure et par utilisateur.
+- Le bouton n'apparaît que si le site est réglé (voir specs techniques).
+
 #### Matrice rôle / fonctionnalité
 
 | Fonctionnalité | Gardien | Resp. location                          | Trésorier | Administrateur |

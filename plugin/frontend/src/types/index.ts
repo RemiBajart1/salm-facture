@@ -44,6 +44,7 @@ export type ModePaiement =
   | 'CHEQUE'
   | 'VIREMENT'
   | 'ESPECES'
+  | 'CB'
 
 /* ── Entités ── */
 

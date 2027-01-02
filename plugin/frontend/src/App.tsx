@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import { useAuth } from './contexts/AuthContext'
 import { RoleSwitcher } from './components/common/RoleSwitcher'
+import { SignalementBug } from './components/common/SignalementBug'
 import { ROLE_ROUTES } from './utils/roles'
 import { GardienPage } from './pages/GardienPage'
 import { ResponsablePage } from './pages/ResponsablePage'
@@ -35,6 +36,7 @@ export function App() {
   return (
     <>
       <RoleSwitcher />
+      <SignalementBug />
       <Routes>
         <Route
           path="/gardien"

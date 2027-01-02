@@ -193,7 +193,7 @@ HTML;
         $lignes = '';
         $total  = 0.0;
         foreach ( $paiements as $p ) {
-            $mode = match ( $p['mode'] ) { 'CHEQUE' => 'Chèque', 'VIREMENT' => 'Virement', default => 'Espèces' };
+            $mode = match ( $p['mode'] ) { 'CHEQUE' => 'Chèque', 'VIREMENT' => 'Virement', 'CB' => 'Paiement CB', default => 'Espèces' };
             $date = date( 'd/m/Y', strtotime( $p['date_paiement'] ) );
             $ref  = esc( (string) ( $p['reference'] ?? '' ) );
             // Sur une facture, un remboursement se lit en négatif ; sur l'avoir, il est son objet.

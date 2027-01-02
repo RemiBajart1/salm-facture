@@ -656,6 +656,9 @@ export const handlers = [
 
   http.post(`${BASE}/admin/lignes-libres/:id/promouvoir`, () => new HttpResponse(null, { status: 204 })),
 
+  /* Signalement de bug */
+  http.post(`${BASE}/signalements`, () => HttpResponse.json({ numero: 101 }, { status: 201 })),
+
   /* Config site */
   http.get(`${BASE}/admin/config`, () => HttpResponse.json(mockConfig)),
 

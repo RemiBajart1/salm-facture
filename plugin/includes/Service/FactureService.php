@@ -280,14 +280,28 @@ class FactureService {
      * Paiement saisi à part (acompte, solde) : l'enregistrement et le constat du règlement sont
      * en tout ou rien, sinon un nouvel essai après échec doublerait le paiement.
      *
-     * @param callable $enregistrer écrit le paiement
+     * @param callable $enregistrer écrit le paiement ; reçoit la liste des fichiers écrits
      */
     public function enregistrer_paiement( int $sejour_id, callable $enregistrer ): mixed {
+        Crypto::exiger_cle();
         return $this->tout_ou_rien( $sejour_id, function ( array &$ecrits ) use ( $sejour_id, $enregistrer ) {
-            $resultat = $enregistrer();
+            $resultat = $enregistrer( $ecrits );
             if ( $this->solde( $sejour_id ) <= 0 ) $this->marquer_reglees( $sejour_id, $ecrits );
             return $resultat;
         } );
+    }
+
+    /** Ce qui reste à payer sur la facture du séjour ; 0 sans facture. */
+    public function reste_du( int $sejour_id ): float {
+        return $this->facture_repo->find_active_by_sejour( $sejour_id ) ? max( 0, $this->solde( $sejour_id ) ) : 0;
+    }
+
+    public function est_reglee( int $sejour_id ): bool {
+        return ( $this->facture_repo->find_active_by_sejour( $sejour_id )['statut'] ?? '' ) === 'PAYEE';
+    }
+
+    public function correction_ouverte( int $sejour_id ): bool {
+        return ! empty( $this->facture_repo->find_active_by_sejour( $sejour_id )['correction_ouverte_le'] );
     }
 
     /** Le trésorier note le remboursement d'un avoir. */
