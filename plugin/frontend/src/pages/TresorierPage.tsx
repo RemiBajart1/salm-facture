@@ -5,7 +5,6 @@ import { Icone } from '../components/common/Icone'
 import { TarifsPersonne } from '../components/tresorier/TarifsPersonne'
 import { ItemsSupplements } from '../components/tresorier/ItemsSupplements'
 import { ConfigSite } from '../components/tresorier/ConfigSite'
-import { ConfigHelloAsso } from '../components/common/ConfigHelloAsso'
 import { Dashboard } from '../components/tresorier/Dashboard'
 import { SejoursFactures } from '../components/responsable/SejoursFactures'
 
@@ -64,7 +63,7 @@ export function TresorierPage() {
 
         {tab === 'tarifs'    && <TarifsPersonne />}
         {tab === 'items'     && <ItemsSupplements />}
-        {tab === 'config'    && <><ConfigSite /><ConfigHelloAsso /></>}
+        {tab === 'config'    && <ConfigSite />}
         {tab === 'dashboard' && <Dashboard />}
         {tab === 'sejours'   && <SejoursFactures />}
       </Principal>

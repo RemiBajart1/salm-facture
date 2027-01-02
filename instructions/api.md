@@ -30,6 +30,10 @@
 | `GET` | `/api/v1/sejours/{id}/factures` | tous (gardien : séjour confirmé, non annulé) | Historique : factures d'acompte, factures, remplacées (`remplacee_par`), avoirs |
 | `POST` | `/api/v1/sejours/{id}/paiements` | resp, trésorier (`VIREMENT` : trésorier) | Enregistrer un paiement ; le gardien passe par `/facture/regler` |
 | `GET` | `/api/v1/sejours/{id}/paiements` | tous | Lister les paiements, avec `nb_photos` consultables |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb` | resp. location (`ACOMPTE`), gardien (`SOLDE`) | `{objet, montant}` → `{objet, montant, lien}` ; même lien tant que le même montant attend ; `409` sans configuration ou sans reste dû |
+| `POST` | `/api/v1/sejours/{id}/paiements-cb/verifier` | gardien, resp, trésorier | Interroge HelloAsso → `{nouveaux}` |
+| `POST` | `/api/v1/helloasso/notification` | publique | Webhook HelloAsso, à déclarer dans « Intégrations et API ». Le paiement est revérifié par l'API ; `502` si HelloAsso ne répond pas |
+| `GET` `POST` | `/?locagest_paiement={jeton}` | publique (jeton) | Page de paiement ; le `POST` redirige vers HelloAsso |
 | `GET` | `/api/v1/sejours/{id}/paiements/{pid}/photo` | gardien, resp, trésorier | `{photos: [url]}`, liens signés valables 15 min |
 
 ### Locataires (`/api/v1/locataires`)
@@ -54,8 +58,6 @@
 | `POST` | `/api/v1/admin/lignes-libres/{id}/promouvoir` | resp, trésorier | Promouvoir → catalogue ; `montant` facultatif, 409 s'il change une facture émise ou payée |
 | `GET` | `/api/v1/admin/config` | trésorier | Lire la config site |
 | `PATCH` | `/api/v1/admin/config` | trésorier | Modifier des clés de config |
-| `GET` | `/api/v1/admin/helloasso` | trésorier, administrateur | `{organisation, client_id, secret_defini, bac_a_sable}` ; le secret n'est jamais renvoyé |
-| `PUT` | `/api/v1/admin/helloasso` | trésorier, administrateur | `{organisation, client_id, client_secret}` ; un secret vide conserve le précédent. Les identifiants sont vérifiés auprès de HelloAsso (`400` s'ils sont refusés, `502` si HelloAsso ne répond pas) |
 
 ---
 

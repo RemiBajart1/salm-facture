@@ -36,7 +36,7 @@ class AuditLog {
             error_log( sprintf(
                 '[LocaGest][AUDIT] user=%d %s %s status=%d',
                 // Non authentifiée : l'identifiant du corps de requête n'est pas fiable.
-                $statut === 401 ? 0 : (int) $request->get_param( '_jwt_user_id' ),
+                $statut === 401 || $route === '/locagest/v1/helloasso/notification' ? 0 : (int) $request->get_param( '_jwt_user_id' ),
                 $request->get_method(),
                 $route,
                 $statut

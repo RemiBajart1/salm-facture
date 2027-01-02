@@ -37,6 +37,8 @@ locagest_sejour_categorie     Catégories de personnes appliquées à un séjour
 locagest_ligne_sejour         Lignes de facture (HEBERGEMENT, ENERGIE, TAXE, SUPPLEMENT, LIBRE)
 locagest_facture              Facture générée (1 par séjour)
 locagest_paiement             Paiements encaissés (N par séjour)
+locagest_demande_cb           Liens de paiement CB (jeton, montant, objet)
+locagest_checkout_cb          Checkouts HelloAsso d'un lien, en attente ou payés
 locagest_facture_sequence     Numérotation FAC-YYYY-NNN atomique par année
 locagest_checklist            Listes de contrôle (gérées par l'Administrateur)
 locagest_checklist_item       Items d'une liste (CASE, NOMBRE, TEXTE)
@@ -277,6 +279,9 @@ Contrairement à la version Lambda, la config est stockée dans `wp-config.php` 
 // wp-config.php (ou .env via un plugin comme WP Dotenv)
 define('LOCAGEST_JWT_SECRET', 'clé secrète distincte de AUTH_KEY');        // 32 caractères minimum
 define('LOCAGEST_ENCRYPTION_KEY', 'clé de chiffrement des fichiers');        // 32 caractères minimum, obligatoire
+define('LOCAGEST_HELLOASSO_ORGANISATION', 'identifiant');       // paiement CB
+define('LOCAGEST_HELLOASSO_CLIENT_ID', '...');
+define('LOCAGEST_HELLOASSO_CLIENT_SECRET', '...');
 define('LOCAGEST_HELLOASSO_SANDBOX', true);                   // serveur de test SEULEMENT : bac à sable HelloAsso
 define('LOCAGEST_SES_FROM', 'noreply@ucjgsalm.org');  // ou via wp_mail settings
 define('LOCAGEST_PDF_DIR', WP_CONTENT_DIR . '/uploads/locagest/factures/');

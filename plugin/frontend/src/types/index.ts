@@ -44,6 +44,7 @@ export type ModePaiement =
   | 'CHEQUE'
   | 'VIREMENT'
   | 'ESPECES'
+  | 'CB'
 
 /* ── Entités ── */
 
@@ -174,14 +175,6 @@ export interface ConfigItem {
   unite: 'UNITE' | 'SEJOUR'
   actif: boolean
   obligatoire?: boolean
-}
-
-/** Le secret n'est jamais renvoyé par l'API. */
-export interface ConfigHelloAsso {
-  organisation: string
-  client_id: string
-  secret_defini: boolean
-  bac_a_sable: boolean
 }
 
 export interface ConfigSiteEntry {

@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Locagest\Tests\Integration;
+
+use Locagest\Repository\PaiementRepository;
+use Locagest\Utils\Exceptions\ConflictException;
+
+/** Lien → checkout → confirmation par HelloAsso (simulé) → facture. */
+class PaiementCbWorkflowTest extends LocagestIntegrationTestCase {
+
+    private array $creations = [];
+    private bool  $paye      = false;
+    private int   $centimes  = 0;
+
+    protected function setUp(): void {
+        parent::setUp();
+        foreach ( [ 'ORGANISATION' => 'ucjg-test', 'CLIENT_ID' => 'id', 'CLIENT_SECRET' => 'secret' ] as $nom => $valeur ) {
+            if ( ! defined( "LOCAGEST_HELLOASSO_$nom" ) ) define( "LOCAGEST_HELLOASSO_$nom", $valeur );
+        }
+        delete_option( 'locagest_helloasso_jetons' );
+        add_filter( 'pre_http_request', [ $this, 'helloasso' ], 10, 3 );
+    }
+
+    protected function tearDown(): void {
+        remove_filter( 'pre_http_request', [ $this, 'helloasso' ] );
+        parent::tearDown();
+    }
+
+    public function helloasso( $pre, array $args, string $url ): array {
+        if ( str_ends_with( $url, '/oauth2/token' ) ) {
+            $corps = [ 'access_token' => 'jeton', 'refresh_token' => 'suivant', 'expires_in' => 1799 ];
+        } elseif ( $args['method'] === 'POST' ) {
+            $this->creations[] = json_decode( $args['body'], true );
+            $this->centimes    = end( $this->creations )['totalAmount'];
+            $corps             = [ 'id' => count( $this->creations ), 'redirectUrl' => 'https://www.helloasso.com/payer/' . count( $this->creations ) ];
+        } else {
+            $corps = $this->paye
+                ? [ 'order' => [ 'payments' => [ [ 'id' => 900 + count( $this->creations ), 'amount' => $this->centimes, 'state' => 'Authorized' ] ] ] ]
+                : [ 'id' => 1 ];
+        }
+        return [ 'response' => [ 'code' => 200 ], 'body' => wp_json_encode( $corps ) ];
+    }
+
+    public function test_solde_paye_par_carte(): void {
+        $plugin = $this->make_plugin();
+        $cb     = $plugin->build_paiement_cb_service();
+        $id     = $this->sejour_saisi( $plugin );
+        $facture = $plugin->facture_service()->generer( $id, envoyer_email: false );
+        $total   = (float) $facture['montant_total'];
+
+        $demande = $cb->demander( $id, 'SOLDE', $total, 1 );
+        $this->assertSame( $demande['jeton'], $cb->demander( $id, 'SOLDE', $total, 1 )['jeton'], 'Même lien pour le même montant' );
+
+        $url = $cb->payer( $demande['jeton'], 'https://exemple.test/page' );
+        $this->assertSame( $url, $cb->payer( $demande['jeton'], 'https://exemple.test/page' ), 'Checkout réutilisé' );
+        $this->assertCount( 1, $this->creations );
+        $this->assertSame( [ 'jeton' => $demande['jeton'] ], $this->creations[0]['metadata'] );
+
+        $this->paye = true;
+        $cb->notifier( $demande['jeton'] );
+        $cb->notifier( $demande['jeton'] );
+
+        $paiements = ( new PaiementRepository() )->find_by_sejour( $id );
+        $this->assertCount( 1, $paiements, 'Deux notifications, un seul paiement' );
+        $this->assertSame( 'CB', $paiements[0]['mode'] );
+        $this->assertSame( 'PAYEE', $plugin->facture_service()->get_by_sejour( $id )['statut'] );
+        $this->assertSame( 'REGLE', $cb->consulter( $demande['jeton'] )['etat'] );
+        $this->assertNull( $cb->payer( $demande['jeton'], 'https://exemple.test/page' ) );
+
+        $this->expectException( ConflictException::class );
+        $cb->demander( $id, 'SOLDE', 1, 1 );
+    }
+
+    public function test_acompte_paye_en_deux_fois(): void {
+        $plugin   = $this->make_plugin();
+        $cb       = $plugin->build_paiement_cb_service();
+        $factures = $plugin->facture_service();
+        $id       = $this->sejour_saisi( $plugin );
+        // Forfait 40 × 18 € × 2 nuits, acompte de 50 %.
+        $premiere = $cb->demander( $id, 'ACOMPTE', 200, 1 );
+        $cb->payer( $premiere['jeton'], 'https://exemple.test/page' );
+        $this->paye = true;
+        $this->assertSame( 1, $cb->verifier( $id ) );
+        $this->assertNull( $factures->acompte_en_vigueur( $id ), 'Somme demandée pas encore atteinte' );
+        $this->assertSame( 'REGLE', $cb->consulter( $premiere['jeton'] )['etat'] );
+
+        $this->paye = false;
+        $seconde    = $cb->demander( $id, 'ACOMPTE', 520, 1 );
+        $cb->payer( $seconde['jeton'], 'https://exemple.test/page' );
+        $this->paye = true;
+        $cb->verifier( $id );
+
+        $this->assertSame( 720.0, (float) $factures->acompte_en_vigueur( $id )['montant_total'] );
+        $this->assertSame( 'PAYEE', $factures->acompte_en_vigueur( $id )['statut'] );
+    }
+
+    private function sejour_saisi( \Locagest\Plugin $plugin ): int {
+        $sejours = $plugin->sejour_service();
+        $sejour  = $sejours->creer( [
+            'date_debut'                 => '2025-07-11',
+            'date_fin'                   => '2025-07-13',
+            'locataire'                  => [ 'nom' => 'Test', 'email' => 'test@locagest.fr' ],
+            'categories'                 => [ [ 'tarif_personne_id' => 1, 'nb_previsionnel' => 40 ] ],
+            'tarif_forfait_categorie_id' => 1,
+            'min_personnes_total'        => 40,
+        ] );
+        $id = (int) $sejour['id'];
+        $sejours->confirmer( $id );
+        $sejours->update_personnes( $id, [ 'nuits' => array_map( fn( $n ) => [
+            'date'       => $n['date'],
+            'nb_adultes' => 22,
+            'nb_enfants' => 3,
+            'categories' => [ [ 'id' => $sejour['categories'][0]['id'], 'nb' => 25 ] ],
+        ], \Locagest\Service\FactureCalculService::nuits( $sejour ) ) ] );
+        return $id;
+    }
+}

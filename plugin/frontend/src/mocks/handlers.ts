@@ -637,14 +637,6 @@ export const handlers = [
 
   http.post(`${BASE}/admin/lignes-libres/:id/promouvoir`, () => new HttpResponse(null, { status: 204 })),
 
-  /* HelloAsso */
-  http.get(`${BASE}/admin/helloasso`, () =>
-    HttpResponse.json({ organisation: 'ucjg-salm', client_id: 'client-test', secret_defini: true, bac_a_sable: true })),
-  http.put(`${BASE}/admin/helloasso`, async ({ request }) => {
-    const saisie = await request.json() as { organisation: string; client_id: string }
-    return HttpResponse.json({ organisation: saisie.organisation, client_id: saisie.client_id, secret_defini: true, bac_a_sable: true })
-  }),
-
   /* Config site */
   http.get(`${BASE}/admin/config`, () => HttpResponse.json(mockConfig)),
 

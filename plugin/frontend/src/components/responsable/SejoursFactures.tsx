@@ -26,7 +26,7 @@ import { HistoriqueFactures } from '../common/HistoriqueFactures'
 import { statutAffiche, type CleStatut } from '../../utils/statut'
 import { Pagination } from '../common/Pagination'
 
-const MODES: Record<ModePaiement, string> = { CHEQUE: 'chèque', VIREMENT: 'virement', ESPECES: 'espèces' }
+const MODES: Record<ModePaiement, string> = { CHEQUE: 'chèque', VIREMENT: 'virement', ESPECES: 'espèces', CB: 'carte' }
 
 /** RL3 — Liste des séjours et factures */
 export function SejoursFactures() {

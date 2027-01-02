@@ -12,7 +12,8 @@ use Locagest\Api\BonReservationController;
 use Locagest\Api\SejourStatistiquesController;
 use Locagest\Api\ChecklistController;
 use Locagest\Api\CompteRenduController;
-use Locagest\Api\HelloAssoController;
+use Locagest\Api\PagePaiement;
+use Locagest\Api\PaiementCbController;
 use Locagest\Api\LocataireController;
 use Locagest\Api\SejourController;
 use Locagest\Api\TravailController;
@@ -64,8 +65,10 @@ use Locagest\Service\EmailService;
 use Locagest\Service\FactureCalculService;
 use Locagest\Service\FactureService;
 use Locagest\Service\FileService;
-use Locagest\Repository\HelloAssoConfigRepository;
+use Locagest\Repository\PaiementCbRepository;
 use Locagest\Service\HelloAssoClient;
+use Locagest\Service\PaiementCbService;
+use Locagest\Db\Migration218;
 use Locagest\Service\PaiementService;
 use Locagest\Service\PdfService;
 use Locagest\Service\SejourService;
@@ -80,7 +83,7 @@ use Locagest\Utils\LimiteConnexion;
 class Plugin {
 
     private const DB_VERSION_OPTION = 'locagest_db_version';
-    private const DB_VERSION        = '1.17.0';
+    private const DB_VERSION        = '1.18.0';
 
     /**
      * Pages proposées dans le menu de la barre du haut, par rôle : route de l'application => libellé.
@@ -135,6 +138,7 @@ class Plugin {
         add_action( 'admin_bar_menu',        [ $instance, 'ajouter_lien_barre_admin' ], 80 );
         add_shortcode( 'locagest_gardien',   [ $instance, 'render_shortcode_gardien' ] );
         add_action( 'template_redirect',     [ $instance, 'interdire_cache_page_gardien' ] );
+        add_action( 'template_redirect',     [ new PagePaiement( $instance->build_paiement_cb_service() ), 'afficher_si_demandee' ], 1 );
         add_action( 'admin_notices',         [ $instance, 'signaler_secrets_manquants' ] );
 
         // Anti force brute sur toutes les entrées WordPress.
@@ -186,6 +190,7 @@ class Plugin {
         Migration215::run();
         Migration216::run();
         Migration217::run();
+        Migration218::run();
         update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
     }
 
@@ -215,6 +220,7 @@ class Plugin {
             Migration215::run();
             Migration216::run();
             Migration217::run();
+            Migration218::run();
             update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
         }
     }
@@ -223,7 +229,7 @@ class Plugin {
         $this->build_sejour_controller()->register_routes();
         $this->build_admin_controller()->register_routes();
         ( new AuthController() )->register_routes();
-        ( new HelloAssoController( new HelloAssoConfigRepository(), new HelloAssoClient() ) )->register_routes();
+        ( new PaiementCbController( $this->build_paiement_cb_service() ) )->register_routes();
         $bon_service = new BonReservationService(
             new BonReservationRepository(),
             $this->sejour_svc,
@@ -257,6 +263,20 @@ class Plugin {
             $photo_service,
         ) ) )->register_routes();
         ( new LocataireController( new LocataireRepository() ) )->register_routes();
+    }
+
+    public function build_paiement_cb_service(): PaiementCbService {
+        return new PaiementCbService(
+            new PaiementCbRepository(),
+            new PaiementRepository(),
+            $this->facture_svc,
+            $this->sejour_svc,
+            new BonReservationService(
+                new BonReservationRepository(), $this->sejour_svc, new ConfigSiteRepository(), new ConfigItemRepository(),
+                new LigneSejourRepository(), $this->calcul_svc, new BonPdfService(), new FileService(),
+            ),
+            new HelloAssoClient(),
+        );
     }
 
     private function build_services(): void {
