@@ -57,6 +57,13 @@ Un séjour peut avoir **plusieurs gardiens**. Leur nom (« Prénom I. ») appara
 - Ajouter un gardien à un séjour confirmé ; retirer un gardien (réaffecter = retirer puis ajouter).
 - Un séjour non confirmé est masqué aux gardiens : pas de garde avant la confirmation.
 
+### Vue calendrier
+
+- Le planning (gardien et resp. location) se présente en **liste** ou en **calendrier**. Le calendrier est le composant du calendrier public des locations : deux mois si la place suffit, un sinon.
+- Chaque date montre l'occupation (libre, réservée, en attente, arrivée, départ) et la garde : « ! » gardien manquant, « ✓ » gardien prévu, « G » gardien disponible. Le détail est aussi lu, jamais porté par la seule couleur.
+- Toucher une date affiche ses locations et disponibilités sous le calendrier.
+- Les dates indisponibles à la location n'y figurent pas.
+
 ## Notifications (e-mail uniquement, pas de SMS)
 
 | Événement | Destinataire |

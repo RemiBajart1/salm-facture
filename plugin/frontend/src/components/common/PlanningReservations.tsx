@@ -1,3 +1,5 @@
+import { CalendrierPlanning, couvreLeJour, disponibleLeJour } from './CalendrierPlanning'
+import { SansGardien, sansGardien } from './SansGardien'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import styles from '../gardien/Gardien.module.css'
 import { ErrorBanner } from './ErrorBanner'
@@ -29,6 +31,14 @@ export function PlanningReservations({ gardien, version, onChange }: {
   const [formulaire, setFormulaire] = useState<ReservationGarde | 'nouveau' | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [message, setMessage] = useState('')
+  const [vue, setVue] = useState<'liste' | 'calendrier'>('liste')
+  const [jour, setJour] = useState<string | null>(null)
+  const titreJour = useRef<HTMLHeadingElement>(null)
+  useEffect(() => { if (jour) titreJour.current?.focus() }, [jour])
+  // Le détail suit le titre de la page côté gardien, un titre de rubrique côté resp. location.
+  const TitreJour = gardien ? 'h2' : 'h3'
+  // Toucher de nouveau la date affichée ramène aussi à son détail.
+  const choisirJour = (date: string) => { if (date === jour) titreJour.current?.focus(); else setJour(date) }
   const confirmation = useRef<HTMLOutputElement>(null)
   const origine = useRef<HTMLElement | null>(null)
   const ouvreur = useRef<HTMLElement | null>(null)
@@ -93,6 +103,38 @@ export function PlanningReservations({ gardien, version, onChange }: {
     ...reservations.map((r) => ({ date: r.arrivee.slice(0, 10), sejour: null, reservation: r })),
   ].sort((a, b) => a.date.localeCompare(b.date))
 
+  const duJour = entrees.filter(({ sejour, reservation }) => jour !== null
+    && (sejour ? couvreLeJour(jour, sejour) : disponibleLeJour(jour, reservation!)))
+
+  const ligne = ({ sejour, reservation }: (typeof entrees)[number]) => sejour ? (
+          <li key={`s${sejour.id}`}>
+            <strong>Location</strong> du {formatDateCourt(sejour.dateArrivee)} au {formatDateCourt(sejour.dateDepart)}
+            {sejour.statut === 'NON_CONFIRME' ? ' (non confirmée)' : ''}
+            {!!sejour.gardiens?.length && ` — Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}`}
+            {sansGardien(sejour) && <> <SansGardien /></>}
+            {libellesManques(sejour).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
+            {sejour.statut === 'NON_CONFIRME' && !!sejour.propositions?.length && <div>Un gardien s'est déjà proposé</div>}
+          </li>
+        ) : reservation && (
+          <li key={`r${reservation.id}`}>
+            <strong>{reservation.nom} disponible</strong> {formatCreneau(reservation)}
+            {reservation.modifiable && (
+              <div>
+                <button type="button" className={styles.libreBtn} onClick={() => ouvrir(reservation)}>
+                  Modifier<span className="sr-only"> mes dates {formatCreneau(reservation)}</span>
+                </button>
+                <button type="button" className={styles.libreBtn} onClick={() => {
+                  if (window.confirm(`Annuler votre réservation ${formatCreneau(reservation)} ?`)) {
+                    void agir(() => reservationGardeApi.annuler(reservation.id), 'Réservation annulée.')
+                  }
+                }}>
+                  Annuler<span className="sr-only"> ma réservation {formatCreneau(reservation)}</span>
+                </button>
+              </div>
+            )}
+          </li>
+        )
+
   return (
     <>
       {erreur && <ErrorBanner message={erreur} onDismiss={() => { setErreur(null); origine.current?.focus() }} />}
@@ -117,36 +159,34 @@ export function PlanningReservations({ gardien, version, onChange }: {
         />
       )}
 
-      {entrees.length === 0 && <p>Aucune location ni réservation à venir.</p>}
-      <ul>
-        {entrees.map(({ sejour, reservation }) => sejour ? (
-          <li key={`s${sejour.id}`}>
-            <strong>Location</strong> du {formatDateCourt(sejour.dateArrivee)} au {formatDateCourt(sejour.dateDepart)}
-            {sejour.statut === 'NON_CONFIRME' ? ' (non confirmée)' : ''}
-            {sejour.gardiens && ` — ${sejour.gardiens.length ? `Garde : ${sejour.gardiens.map((g) => g.nom).join(', ')}` : 'Pas encore de gardien'}`}
-            {libellesManques(sejour).map((m) => <div key={m}><span aria-hidden="true">⚠ </span>{m}</div>)}
-            {sejour.statut === 'NON_CONFIRME' && !!sejour.propositions?.length && <div>Un gardien s'est déjà proposé</div>}
-          </li>
-        ) : reservation && (
-          <li key={`r${reservation.id}`}>
-            <strong>{reservation.nom} disponible</strong> {formatCreneau(reservation)}
-            {reservation.modifiable && (
-              <div>
-                <button type="button" className={styles.libreBtn} onClick={() => ouvrir(reservation)}>
-                  Modifier<span className="sr-only"> mes dates {formatCreneau(reservation)}</span>
-                </button>
-                <button type="button" className={styles.libreBtn} onClick={() => {
-                  if (window.confirm(`Annuler votre réservation ${formatCreneau(reservation)} ?`)) {
-                    void agir(() => reservationGardeApi.annuler(reservation.id), 'Réservation annulée.')
-                  }
-                }}>
-                  Annuler<span className="sr-only"> ma réservation {formatCreneau(reservation)}</span>
-                </button>
-              </div>
-            )}
-          </li>
+      <fieldset style={{ border: 0, padding: 0, margin: '8px 0', display: 'flex', gap: 16 }}>
+        <legend className="sr-only">Présentation du planning</legend>
+        {(['liste', 'calendrier'] as const).map((v) => (
+          <label key={v} style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44 }}>
+            <input type="radio" name="vue-planning" checked={vue === v} style={{ width: 24, height: 24, accentColor: 'var(--forest)' }}
+              onChange={() => { setVue(v); setJour(null) }} />
+            {v === 'liste' ? 'Liste' : 'Calendrier'}
+          </label>
         ))}
-      </ul>
+      </fieldset>
+
+      {vue === 'liste' ? (
+        <>
+          {entrees.length === 0 && <p>Aucune location ni réservation à venir.</p>}
+          <ul>{entrees.map(ligne)}</ul>
+        </>
+      ) : (
+        <>
+          <CalendrierPlanning sejours={sejours} reservations={reservations} choisi={jour} onChoisir={choisirJour} />
+          {jour && (
+            <>
+              <TitreJour ref={titreJour} tabIndex={-1}>Le {formatDateCourt(jour)}</TitreJour>
+              {duJour.length === 0 && <p>Ni location ni gardien disponible ce jour-là.</p>}
+              <ul>{duJour.map(ligne)}</ul>
+            </>
+          )}
+        </>
+      )}
     </>
   )
 }

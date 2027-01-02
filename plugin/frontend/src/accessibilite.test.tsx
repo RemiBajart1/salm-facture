@@ -1,5 +1,5 @@
 import { AccueilGardien } from './components/gardien/AccueilGardien'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import axe from 'axe-core'
 import { http, HttpResponse } from 'msw'
@@ -168,6 +168,13 @@ describe('accessibilité des écrans', () => {
     await cliquer(/Réserver une date de garde, voir le planning/)
     await cliquer(/^➕? ?Réserver une date de garde$/)
     await screen.findByLabelText("Heure d'arrivée")
+    expect(await violations()).toEqual([])
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Calendrier' }))
+    await screen.findAllByRole('table')
+    expect(await violations()).toEqual([])
+    await userEvent.click(within(screen.getAllByRole('table')[1]!).getAllByRole('button')[0]!)
+    await screen.findByRole('heading', { level: 2, name: /^Le / })
     expect(await violations()).toEqual([])
   })
 
