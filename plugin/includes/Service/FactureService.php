@@ -891,7 +891,9 @@ class FactureService {
     }
 
     private function a_regler( array $document ): bool {
-        return ( $document['statut'] ?? '' ) !== 'PAYEE' && ( $document['type'] ?? 'FACTURE' ) !== 'AVOIR' && ! empty( $document['sejour_id'] );
+        // Le lien paie le solde du séjour : jamais sur une facture d'acompte, d'un autre montant.
+        return ( $document['statut'] ?? '' ) !== 'PAYEE' && ! in_array( $document['type'] ?? 'FACTURE', [ 'AVOIR', 'ACOMPTE' ], true )
+            && ! empty( $document['sejour_id'] );
     }
 
     /**
