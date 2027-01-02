@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { adresseComplete } from '../../utils/adresse'
 import styles from './Gardien.module.css'
 import { ErrorBanner } from '../common/ErrorBanner'
 import { LoadingSpinner } from '../common/LoadingSpinner'
@@ -37,7 +38,7 @@ export function ReservationGardien({ sejourId }: { sejourId: string }) {
     ['Nom', sejour.nomLocataire],
     ['Email', sejour.emailLocataire],
     ['Téléphone', sejour.telephoneLocataire],
-    ['Adresse', sejour.adresseLocataire],
+    ['Adresse', adresseComplete(sejour.adresseLocataire, sejour.codePostalLocataire, sejour.villeLocataire)],
     ['Objet', sejour.objetSejour],
     ['Arrivée', horaire(sejour.dateArrivee, sejour.heureArriveePrevue)],
     ['Départ', horaire(sejour.dateDepart, sejour.heureDepartPrevu)],

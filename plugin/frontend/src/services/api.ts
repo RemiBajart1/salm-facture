@@ -1,4 +1,5 @@
-import type { Acompte, DocumentHistorique,
+import type {
+  CoordonneesLocataire, Acompte, DocumentHistorique,
   Sejour,
   Gardien,
   Creneau,
@@ -173,6 +174,8 @@ function mapSejour(s: any): Sejour {
     objetSejour:           s.objet_sejour ?? null,
     nomGroupe:             s.nom_groupe ?? null,
     adresseLocataire:      s.locataire_adresse_snapshot ?? null,
+    codePostalLocataire:   s.locataire_code_postal_snapshot ?? null,
+    villeLocataire:        s.locataire_ville_snapshot ?? null,
     categories:            (s.categories ?? []).map(mapSejourCategorie),
     ...(s.gardiens && {
       gardiens:     s.gardiens.map(mapGardien),
@@ -310,6 +313,8 @@ function toWPCreateSejour(data: CreateSejourRequest): Record<string, unknown> {
       email:     data.emailLocataire,
       telephone: data.telephoneLocataire,
       adresse:   data.adresseLocataire,
+      code_postal: data.codePostalLocataire,
+      ville:     data.villeLocataire,
     },
     date_debut:              data.dateArrivee,
     date_fin:                data.dateDepart,
@@ -340,6 +345,8 @@ function toWPUpdateSejour(data: UpdateSejourRequest): Record<string, unknown> {
       email:     data.emailLocataire,
       telephone: data.telephoneLocataire,
       adresse:   data.adresseLocataire,
+      code_postal: data.codePostalLocataire,
+      ville:     data.villeLocataire,
     }
   }
   if (data.dateArrivee)    out.date_debut            = data.dateArrivee
@@ -529,8 +536,8 @@ export const sejourApi = {
     return mapFacture(await envoyer<unknown>(`/sejours/${id}/facture/regler`, form))
   },
 
-  patchCoordonnees: async (id: string, adresse: string) => {
-    await request<unknown>('PATCH', `/sejours/${id}/coordonnees`, { adresse })
+  patchCoordonnees: async (id: string, { codePostal, ...coordonnees }: CoordonneesLocataire) => {
+    await request<unknown>('PATCH', `/sejours/${id}/coordonnees`, { ...coordonnees, code_postal: codePostal })
   },
 
   getFacture: async (id: string) =>
@@ -576,6 +583,8 @@ function mapLocataire(l: any): Locataire {
     email:     l.email,
     telephone: l.telephone,
     adresse:   l.adresse,
+    codePostal: l.code_postal,
+    ville:     l.ville,
     createdAt: l.created_at,
   }
 }
