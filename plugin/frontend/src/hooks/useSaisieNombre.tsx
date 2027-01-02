@@ -15,7 +15,9 @@ export function useSaisieNombre(format: FormatSaisie, valeur: string, refus?: st
   // Champ vidé ou rempli par l'écran (ajout réussi, recopie) : le message n'a plus d'objet.
   if (valeur !== affichee) {
     setAffichee(valeur)
-    if (valeur !== concernee) setErreur('')
+    // « 05 » réécrit « 5 » reste la même saisie : l'avertissement doit rester lisible.
+    const memeNombre = valeur !== '' && Number(valeur) === Number(concernee)
+    if (valeur !== concernee && !memeNombre) setErreur('')
   }
 
   const message = refus || erreur

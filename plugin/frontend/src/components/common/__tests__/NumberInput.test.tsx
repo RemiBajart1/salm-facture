@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -89,6 +90,18 @@ describe('NumberInput', () => {
     expect(onChange).toHaveBeenLastCalledWith(5)
     expect(screen.getByRole('alert')).toBeInTheDocument()
     expect(champ).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('garde l’avertissement quand « 05 » est réécrit « 5 »', async () => {
+    function Champ() {
+      const [valeur, setValeur] = useState(0)
+      return <NumberInput libelle="Effectif" value={valeur} onChange={setValeur} />
+    }
+    render(<Champ />)
+    const champ = screen.getByRole('textbox')
+    await userEvent.type(champ, ',5')
+    expect(champ).toHaveValue('5')
+    expect(screen.getByRole('alert')).toHaveTextContent('virgule')
   })
 
   it('signale une valeur ramenée au maximum', () => {

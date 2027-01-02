@@ -486,7 +486,7 @@ class SejourService {
 
     private function nombre( mixed $valeur ): int {
         $nb = filter_var( $valeur, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 0 ] ] );
-        if ( $nb === false ) throw new InvalidInputException( 'Les effectifs doivent être des nombres positifs.' );
+        if ( $nb === false ) throw new InvalidInputException( 'Les effectifs et les quantités doivent être des nombres positifs.' );
         return $nb;
     }
 

@@ -80,6 +80,7 @@ export function ItemsSupplements() {
   }
 
   const handleStartEdit = (item: ConfigItem) => {
+    setRefusPrix(null)
     setEditingId(item.id)
     setEditNom(item.designation)
     setEditPrix(item.prixUnitaire.toFixed(2).replace('.', ','))

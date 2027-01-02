@@ -25,6 +25,7 @@ export function BonReservationSection({ sejour, onConfirme }: Props) {
   const afficher = (recu: Reservation) => {
     setData(recu)
     setMontant(String(recu.acompte))
+    setRefus('')
   }
 
   // Rechargé quand le séjour est modifié : l'acompte proposé en dépend.

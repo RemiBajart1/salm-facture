@@ -80,6 +80,7 @@ export function TarifsPersonne() {
   }
 
   const handleStartEdit = (t: TarifPersonne) => {
+    setRefusPrix(null)
     setEditingId(t.id)
     setEditNom(t.nom)
     setEditPrix(t.prixNuit.toFixed(2).replace('.', ','))
