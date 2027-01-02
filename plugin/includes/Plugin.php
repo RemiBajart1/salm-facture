@@ -228,8 +228,10 @@ class Plugin {
         Migration221::run();
         Migration222::run();
         Migration223::run();
-        Migration224::run();
-        update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+        // Conversion interrompue : la version n'est pas enregistrée, elle sera rejouée.
+        if ( Migration224::run() ) {
+            update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+        }
     }
 
     /** Rappels de garde : une fois par jour, par le planificateur de WordPress. */
@@ -272,8 +274,10 @@ class Plugin {
             Migration221::run();
             Migration222::run();
             Migration223::run();
-            Migration224::run();
-            update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+            // Conversion interrompue : la version n'est pas enregistrée, elle sera rejouée.
+            if ( Migration224::run() ) {
+                update_option( self::DB_VERSION_OPTION, self::DB_VERSION );
+            }
         }
     }
 

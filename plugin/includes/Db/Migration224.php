@@ -12,16 +12,19 @@ class Migration224 {
 
     private const FAITE = 'locagest_migration_224';
 
-    public static function run(): void {
+    /** @return bool faux si la conversion est à rejouer */
+    public static function run(): bool {
         global $wpdb;
         $table = $wpdb->prefix . 'locagest_checklist_item';
 
         // Une seule fois : un item supprimé ensuite par l'administrateur ne doit pas revenir.
-        if ( get_option( self::FAITE ) ) return;
+        if ( get_option( self::FAITE ) ) return true;
 
         $colonne = $wpdb->get_row( "SHOW COLUMNS FROM {$table} LIKE 'type'" );
         if ( ! str_contains( (string) ( $colonne->Type ?? '' ), "'POUBELLES_ORDURES'" ) ) {
-            $wpdb->query( "ALTER TABLE {$table} MODIFY COLUMN type ENUM('CASE','NOMBRE','TEXTE','LITRES','TEMPERATURE','POUBELLES','POUBELLES_ORDURES','POUBELLES_RECYCLABLE') NOT NULL DEFAULT 'CASE'" );
+            $modifiee = $wpdb->query( "ALTER TABLE {$table} MODIFY COLUMN type ENUM('CASE','NOMBRE','TEXTE','LITRES','TEMPERATURE','POUBELLES','POUBELLES_ORDURES','POUBELLES_RECYCLABLE') NOT NULL DEFAULT 'CASE'" );
+            // Sans les nouveaux types, MariaDB enregistrerait un type vide sans erreur.
+            if ( $modifiee === false ) return false;
         }
 
         // Tout ou rien, témoin compris : interrompue, la conversion se rejoue en entier.
@@ -38,10 +41,11 @@ class Migration224 {
         );
         if ( ! $reussie ) {
             $wpdb->query( 'ROLLBACK' );
-            return;
+            return false;
         }
         update_option( self::FAITE, 1 );
         $wpdb->query( 'COMMIT' );
+        return true;
     }
 
     /** @param array{string,string} $ordures @param array{string,string} $recyclable */
@@ -50,7 +54,7 @@ class Migration224 {
         $table = $wpdb->prefix . 'locagest_checklist_item';
 
         // Item renommé, supprimé ou retypé : rien à convertir.
-        $item = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE libelle = %s AND type = 'POUBELLES' LIMIT 1", $libelle ), ARRAY_A );
+        $item = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$table} WHERE libelle = %s AND type = 'POUBELLES' LIMIT 1 FOR UPDATE", $libelle ), ARRAY_A );
         if ( ! $item ) return true;
 
         $decales = $wpdb->query( $wpdb->prepare( "UPDATE {$table} SET ordre = ordre + 1 WHERE checklist_id = %d AND ordre > %d", $item['checklist_id'], $item['ordre'] ) );
