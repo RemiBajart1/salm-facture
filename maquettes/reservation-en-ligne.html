@@ -70,6 +70,7 @@ input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;font:inh
 .check{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
 .check input{width:24px;height:24px;flex:none}
 .liste input[type=checkbox]{width:24px;height:24px}
+#modif .liste input{min-width:64px}
 .check label{font-weight:400}
 .aide{font-size:.88rem;color:var(--muted)}
 .btn{font:inherit;font-weight:600;padding:11px 22px;border-radius:9px;border:1px solid var(--forest);background:var(--forest);color:#fff;cursor:pointer;min-height:44px}
@@ -251,7 +252,7 @@ Votre réservation du {date_arrivee} au {date_depart} est confirmée.</textarea>
 <dialog id="modif" aria-labelledby="tmod">
   <h2 id="tmod">Tarifs et personnes</h2>
   <form method="dialog">
-    <figure class="scroll"><figcaption class="sr">Tarifs et effectifs de la réservation</figcaption><table class="liste">
+    <figure class="scroll"><figcaption class="sr">Tarifs et effectifs</figcaption><table class="liste"><caption class="sr">Tarifs et effectifs de la réservation</caption>
       <thead><tr><th scope="col">Catégorie</th><th scope="col">Prix par nuit (€)</th><th scope="col">Personnes</th></tr></thead>
       <tbody>
         <tr><th scope="row">Extérieur</th><td><label class="sr" for="px1">Prix Extérieur</label><input id="px1" inputmode="decimal" value="18"></td><td><label class="sr" for="n1">Personnes Extérieur</label><input id="n1" inputmode="numeric" value="30"></td></tr>
@@ -322,7 +323,7 @@ document.getElementById('mois').addEventListener('click',e=>{
     else{debut=d;fin=null;msg=`Arrivée le ${enLettres(d)}. Choisissez maintenant le jour de départ.`}
   }else{
     // Rotation : on peut arriver le jour d'un départ et partir le jour d'une arrivée, jamais les traverser
-    let libre=true;
+    let libre=!(+d===+debut&&etat(d));   // une journée occupe la date entière
     for(const x=new Date(debut);x<=d;x.setDate(x.getDate()+1)){const k=etat(x);if(['pris','att','ind','jour'].includes(k)||(k==='arr'&&x<d)||(k==='dep'&&x>debut))libre=false}
     if(libre){fin=d;const n=Math.round((fin-debut)/864e5);msg=`Du ${enLettres(debut)} au ${enLettres(fin)} 2027 : ${n===0?'la journée, sans nuit':n+' nuit'+(n>1?'s':'')}.`}
     else erreur='Certaines dates de cette période sont déjà prises. Choisissez un autre départ.';

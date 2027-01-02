@@ -54,7 +54,7 @@ Champs séparés par `~`, chacun `type^nom^valeur`.
 
 | Cas | Règle |
 |---|---|
-| Heure d'arrivée | `1400`, `14h`, `14`, `14:00` → 14:00 ; illisible → vide, saisie d'origine dans `notes` |
+| Heure d'arrivée | `1400`, `14h`, `14`, `14:00` → 14:00 ; illisible → vide, saisie d'origine dans `notes` ; autres minutes (16:45) conservées *(proposé)* |
 | `Gardien1`, `remark` | ajoutés à `notes` *(proposé)* |
 | Email vide ou invalide | signalé en prévisualisation ; le resp. location le complète avant de reprendre |
 | Même email dans plusieurs réservations reprises | *(proposé)* une seule fiche, avec les coordonnées de la demande la plus récente |
